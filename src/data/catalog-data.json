@@ -1,0 +1,4781 @@
+{
+  "streamDomains": {
+    "hongniu": "https://hn.bfvvs.com"
+  },
+  "cast": {},
+  "media": [
+    {
+      "id": "never-a-thief",
+      "contentId": "NP101",
+      "watchId": "W101",
+      "shareId": "S101",
+      "tmdbId": 1500522,
+      "kind": "movie",
+      "title": "Never a Thief",
+      "year": 2025,
+      "country": "China",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.4,
+      "votes": "12.8k",
+      "durationMinutes": 120,
+      "durationLabel": "2h",
+      "ageRating": "13+",
+      "synopsisSw": "Never a Thief (Imetafsiriwa kwa Kiswahili) — An insurance investigator infiltrates a Pacific island relic-smuggling gang with his lock-picking skills, navigates perilous heists to help police bust the syndicate, and unravels ...",
+      "synopsisEn": "An insurance investigator infiltrates a Pacific island relic-smuggling gang with his lock-picking skills, navigates perilous heists to help police bust the syndicate, and unravels ...",
+      "image": "https://image.tmdb.org/t/p/w500/ui5Ujx256vAI5JbXzeTGVwMkVhs.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/vuq5EfA9ED9vnxQgEV4zWEAFmKJ.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/9d14eb59-d3a0-4b01-9010-ba9bc5492865/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Never a Thief — Tazama sasa kwenye NeliPlay.",
+          "en": "Never a Thief — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "invincible-swordsman",
+      "contentId": "NP102",
+      "watchId": "W102",
+      "shareId": "S102",
+      "tmdbId": 1416651,
+      "kind": "movie",
+      "title": "Invincible Swordsman",
+      "year": 2025,
+      "country": "China",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.6,
+      "votes": "18.4k",
+      "durationMinutes": 118,
+      "durationLabel": "1h 58m",
+      "ageRating": "13+",
+      "synopsisSw": "Invincible Swordsman (Imetafsiriwa kwa Kiswahili) — Linghu Chong, a swordsman longing to leave the martial arts world, is drawn back into the clash between good and evil. On his journey, he unexpectedly crosses paths with Dongfang B...",
+      "synopsisEn": "Linghu Chong, a swordsman longing to leave the martial arts world, is drawn back into the clash between good and evil. On his journey, he unexpectedly crosses paths with Dongfang B...",
+      "image": "https://image.tmdb.org/t/p/w500/7CJ38uqEGEC0IkqVUE5FSzWywAj.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/eLAXARUSBAFAofE7u7ULMob2QWS.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/4bec01b2-c551-4b5c-baf1-32ac620f4bcc/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Invincible Swordsman — Tazama sasa kwenye NeliPlay.",
+          "en": "Invincible Swordsman — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "inside-furioza",
+      "contentId": "NP103",
+      "watchId": "W103",
+      "shareId": "S103",
+      "tmdbId": 1072699,
+      "kind": "movie",
+      "title": "Inside Furioza",
+      "year": 2025,
+      "country": "Poland",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.9,
+      "votes": "9.2k",
+      "durationMinutes": 166,
+      "durationLabel": "2h 46m",
+      "ageRating": "13+",
+      "synopsisSw": "Inside Furioza (Imetafsiriwa kwa Kiswahili) — In the wake of murder, new Furioza leader Golden claims the reins of his violent and formidable hooligan gang and takes on a new focus across borders...",
+      "synopsisEn": "In the wake of murder, new Furioza leader Golden claims the reins of his violent and formidable hooligan gang and takes on a new focus across borders...",
+      "image": "https://image.tmdb.org/t/p/w500/dbe1zKVKNBIczdmRcm7jxEphYLz.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/2yo2k8CmgZxfBQYAZ8TnHIYzEme.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "popular": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/2e9c968f-271f-45f4-ac90-216fcf8dd638/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Inside Furioza — Tazama sasa kwenye NeliPlay.",
+          "en": "Inside Furioza — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "affinity",
+      "contentId": "NP104",
+      "watchId": "W104",
+      "shareId": "S104",
+      "tmdbId": 1480295,
+      "kind": "movie",
+      "title": "Affinity",
+      "year": 2025,
+      "country": "Chile",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "5.4k",
+      "durationMinutes": 81,
+      "durationLabel": "1h 21m",
+      "ageRating": "13+",
+      "synopsisSw": "Affinity (Imetafsiriwa kwa Kiswahili) — Chilean martial-arts star Marko Zaror is Bruno, an ex-SEAL struggling with PTSD. He lives a life in fear of his demons until one day when he discovers a beautiful woman with no pas...",
+      "synopsisEn": "Chilean martial-arts star Marko Zaror is Bruno, an ex-SEAL struggling with PTSD. He lives a life in fear of his demons until one day when he discovers a beautiful woman with no pas...",
+      "image": "https://image.tmdb.org/t/p/w500/WKwQOPh2mQPRL12jSu2yFHk4A7.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/ekpdjcuVVU2LIFM3EyePYykYZ4b.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/7735279f-692f-456f-8a91-cf8145ed905a/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Affinity — Tazama sasa kwenye NeliPlay.",
+          "en": "Affinity — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "play-dirty",
+      "contentId": "NP105",
+      "watchId": "W105",
+      "shareId": "S105",
+      "tmdbId": 941109,
+      "kind": "movie",
+      "title": "Play Dirty",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.2,
+      "votes": "24.1k",
+      "durationMinutes": 128,
+      "durationLabel": "2h 8m",
+      "ageRating": "13+",
+      "synopsisSw": "Play Dirty (Imetafsiriwa kwa Kiswahili) — Expert thief Parker gets a shot at a major heist, but to pull it off he and his team must outsmart a South American dictator, the New York mob, and the world's richest man...",
+      "synopsisEn": "Expert thief Parker gets a shot at a major heist, but to pull it off he and his team must outsmart a South American dictator, the New York mob, and the world's richest man...",
+      "image": "https://image.tmdb.org/t/p/w500/ovZ0zq0NwRghtWI1oLaM0lWuoEw.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/k6tdiMTO39RQj3dhfspuzprfoe0.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ce6ed963-a4fc-43fd-9583-1a80311bf683/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Play Dirty — Tazama sasa kwenye NeliPlay.",
+          "en": "Play Dirty — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-clouds",
+      "contentId": "NP106",
+      "watchId": "W106",
+      "shareId": "S106",
+      "kind": "movie",
+      "title": "The Clouds",
+      "year": 2025,
+      "country": "Spain",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "4.1k",
+      "durationMinutes": 101,
+      "durationLabel": "1h 41m",
+      "ageRating": "13+",
+      "synopsisSw": "The Clouds (Imetafsiriwa kwa Kiswahili) — Pablo Prieto leads a gang of thieves whose time is running out. Hunted by a relentless judge, will Pablo be able to escape his fate or will he have to pay for his crimes?...",
+      "synopsisEn": "Pablo Prieto leads a gang of thieves whose time is running out. Hunted by a relentless judge, will Pablo be able to escape his fate or will he have to pay for his crimes?...",
+      "image": "https://image.tmdb.org/t/p/w600_and_h900_face/lH54bfA72eJSEPK96lxLn8J49tP.jpg",
+      "backdropImage": "https://media.themoviedb.org/t/p/w533_and_h300_face/eX4D4EpRsK3RgqckJSFf5l1hriM.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/b1af2f8d-e3a1-42f0-ba8b-89785d835654/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Clouds — Tazama sasa kwenye NeliPlay.",
+          "en": "The Clouds — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-twits",
+      "contentId": "NP107",
+      "watchId": "W107",
+      "shareId": "S107",
+      "tmdbId": 927254,
+      "kind": "movie",
+      "title": "The Twits",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "14.5k",
+      "durationMinutes": 99,
+      "durationLabel": "1h 39m",
+      "ageRating": "PG",
+      "synopsisSw": "The Twits (Imetafsiriwa kwa Kiswahili) — When the meanest, nastiest villains pull a trick to take over their town, two brave children team up with a family of magical animals to bring them down...",
+      "synopsisEn": "When the meanest, nastiest villains pull a trick to take over their town, two brave children team up with a family of magical animals to bring them down...",
+      "image": "https://image.tmdb.org/t/p/w500/zNP1nMRFqa9qAkpCkLeHa1V7kDR.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/i4o2aPGlnsxfPmDPF5lmlgjScyv.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/371bbd82-61c8-427e-b8ac-e15a1e041f89/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Twits — Tazama sasa kwenye NeliPlay.",
+          "en": "The Twits — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "stolen-girl",
+      "contentId": "NP108",
+      "watchId": "W108",
+      "shareId": "S108",
+      "tmdbId": 1280450,
+      "kind": "movie",
+      "title": "Stolen Girl",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Drama"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.7,
+      "votes": "8.9k",
+      "durationMinutes": 110,
+      "durationLabel": "1h 50m",
+      "ageRating": "13+",
+      "synopsisSw": "Stolen Girl (Imetafsiriwa kwa Kiswahili) — In 1993, Maureen’s six-year-old daughter Amina is snuck out of the country by her ex-husband, Karim. After years of unsuccessful attempts to find her, Maureen intersects with a pro...",
+      "synopsisEn": "In 1993, Maureen’s six-year-old daughter Amina is snuck out of the country by her ex-husband, Karim. After years of unsuccessful attempts to find her, Maureen intersects with a pro...",
+      "image": "https://image.tmdb.org/t/p/w500/njU663VbT88zZjsJYizfWcam6sS.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/qcDDn7WeKBenM4nLlOPXAeJ4hpg.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/845977c0-04d7-46d5-aa30-01a5bbaab994/play_720p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Stolen Girl — Tazama sasa kwenye NeliPlay.",
+          "en": "Stolen Girl — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "death-stranding",
+      "contentId": "NP109",
+      "watchId": "W109",
+      "shareId": "S109",
+      "tmdbId": 1172012,
+      "kind": "movie",
+      "title": "Death Stranding",
+      "year": 2024,
+      "country": "China",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "6.3k",
+      "durationMinutes": 97,
+      "durationLabel": "1h 37m",
+      "ageRating": "13+",
+      "synopsisSw": "Death Stranding (Imetafsiriwa kwa Kiswahili) — Around the turn of the millennium and with the entire city in chaos, the government decides to eradicate the corrupt underground entertainment industry and money laundering practic...",
+      "synopsisEn": "Around the turn of the millennium and with the entire city in chaos, the government decides to eradicate the corrupt underground entertainment industry and money laundering practic...",
+      "image": "https://image.tmdb.org/t/p/w500/fH8RLXpAT1V32DebOdPCv45rbuZ.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/xSJgMtKbHBEJ3Ezr7GsrTHaZRNo.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/8522ac9a-9cf8-4252-a498-ebfd0af0ae83/play_360p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Death Stranding — Tazama sasa kwenye NeliPlay.",
+          "en": "Death Stranding — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "minions-monsters",
+      "contentId": "NP110",
+      "watchId": "W110",
+      "shareId": "S110",
+      "tmdbId": 1315772,
+      "kind": "movie",
+      "title": "Minions & Monsters",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.3,
+      "votes": "21.6k",
+      "durationMinutes": 90,
+      "durationLabel": "1h 30m",
+      "ageRating": "PG",
+      "synopsisSw": "Minions & Monsters (Imetafsiriwa kwa Kiswahili) — This is the rambunctious, ridiculous and totally true story of how the Minions conquered Hollywood, became movie stars, lost everything, unleashed monsters onto the world and then ...",
+      "synopsisEn": "This is the rambunctious, ridiculous and totally true story of how the Minions conquered Hollywood, became movie stars, lost everything, unleashed monsters onto the world and then ...",
+      "image": "https://image.tmdb.org/t/p/w500/4LwvU9SZc8QQzW1X1FAPhNbXnEU.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/kkcwhgSFd81QDlXo8ytrpHPQjhy.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/0d39c2e3-4c5a-46c7-82be-1f1be373fc65/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Minions & Monsters — Tazama sasa kwenye NeliPlay.",
+          "en": "Minions & Monsters — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-devil-s-mouth",
+      "contentId": "NP111",
+      "watchId": "W111",
+      "shareId": "S111",
+      "tmdbId": 1481343,
+      "kind": "movie",
+      "title": "The Devil's Mouth",
+      "year": 2025,
+      "country": "Thailand",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.3,
+      "votes": "6.7k",
+      "durationMinutes": 106,
+      "durationLabel": "1h 46m",
+      "ageRating": "13+",
+      "synopsisSw": "The Devil's Mouth (Imetafsiriwa kwa Kiswahili) — A group of college friends' Thailand adventure turns deadly when they become trapped in submerged caves with a dangerous predator. As oxygen runs low, past conflicts emerge in thei...",
+      "synopsisEn": "A group of college friends' Thailand adventure turns deadly when they become trapped in submerged caves with a dangerous predator. As oxygen runs low, past conflicts emerge in thei...",
+      "image": "https://image.tmdb.org/t/p/w500/lH8k9uCWYn2b2gsYleqYBDPbWa8.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/pLyaH6k69OJHnONSmN3R7Peh6HE.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/18f40b13-987f-489b-b5fc-536d81aa6e1d/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Devil's Mouth — Tazama sasa kwenye NeliPlay.",
+          "en": "The Devil's Mouth — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-debt-collector",
+      "contentId": "NP112",
+      "watchId": "W112",
+      "shareId": "S112",
+      "tmdbId": 1630409,
+      "kind": "movie",
+      "title": "The Debt Collector",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "7.8k",
+      "durationMinutes": 134,
+      "durationLabel": "2h 14m",
+      "ageRating": "13+",
+      "synopsisSw": "The Debt Collector (Imetafsiriwa kwa Kiswahili) — Tormented by past mistakes and a terminal diagnosis, an ex-debt collector returns to the underworld to protect the victims of a violent organization...",
+      "synopsisEn": "Tormented by past mistakes and a terminal diagnosis, an ex-debt collector returns to the underworld to protect the victims of a violent organization...",
+      "image": "https://image.tmdb.org/t/p/w500/qADBUb5ybrkRVGZEFF8Z4RuOwys.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/dk68ykaNd3HdrDJyPJqEGsgvag7.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/768a4666-7cd9-407d-bbd6-66e16f9227cf/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Debt Collector — Tazama sasa kwenye NeliPlay.",
+          "en": "The Debt Collector — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "colony",
+      "contentId": "NP113",
+      "watchId": "W113",
+      "shareId": "S113",
+      "tmdbId": 1375646,
+      "kind": "movie",
+      "title": "Colony",
+      "year": 2025,
+      "country": "South Korea",
+      "genres": [
+        "Sci-Fi"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.1,
+      "votes": "15.2k",
+      "durationMinutes": 123,
+      "durationLabel": "2h 3m",
+      "ageRating": "13+",
+      "synopsisSw": "Colony (Imetafsiriwa kwa Kiswahili) — Professor Se-jeong is thrust into a bloody nightmare when a rapidly mutating virus is released during a biotech conference causing authorities to seal the facility. Trapped inside ...",
+      "synopsisEn": "Professor Se-jeong is thrust into a bloody nightmare when a rapidly mutating virus is released during a biotech conference causing authorities to seal the facility. Trapped inside ...",
+      "image": "https://image.tmdb.org/t/p/w500/tN799oUR0f1gUKDYdMNrDaY7I51.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/hpBGCnzOvdtQoMyE48gvwp2y5yx.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/bbed11e0-85b7-479e-b8f9-8d8223ae75cf/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Colony — Tazama sasa kwenye NeliPlay.",
+          "en": "Colony — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "evolution",
+      "contentId": "NP114",
+      "watchId": "W114",
+      "shareId": "S114",
+      "tmdbId": 1571101,
+      "kind": "movie",
+      "title": "Evolution",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "8.1k",
+      "durationMinutes": 94,
+      "durationLabel": "1h 34m",
+      "ageRating": "PG",
+      "synopsisSw": "Evolution (Imetafsiriwa kwa Kiswahili) — When an alien substance mixes Zoe’s DNA with that of her exotic pets, a hilarious adventure begins where humans turn into animals, animals turn into humans, and everyone must come ...",
+      "synopsisEn": "When an alien substance mixes Zoe’s DNA with that of her exotic pets, a hilarious adventure begins where humans turn into animals, animals turn into humans, and everyone must come ...",
+      "image": "https://image.tmdb.org/t/p/w500/8tMZOnlFUa6zxlEF84QfghXnjuD.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/zihczzQLrtNufyLoofytqQi6yep.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a24cad57-92af-4203-a054-aa82a4419312/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Evolution — Tazama sasa kwenye NeliPlay.",
+          "en": "Evolution — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "72-hours",
+      "contentId": "NP115",
+      "watchId": "W115",
+      "shareId": "S115",
+      "tmdbId": 949838,
+      "kind": "movie",
+      "title": "72 HOURS",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Comedy"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.2,
+      "votes": "11.3k",
+      "durationMinutes": 105,
+      "durationLabel": "1h 45m",
+      "ageRating": "13+",
+      "synopsisSw": "72 HOURS (Imetafsiriwa kwa Kiswahili) — To save his career, a 40-year-old ad exec joins a crew of twentysomethings for a wild Miami bachelor party after they mistakenly add him to a group chat...",
+      "synopsisEn": "To save his career, a 40-year-old ad exec joins a crew of twentysomethings for a wild Miami bachelor party after they mistakenly add him to a group chat...",
+      "image": "https://image.tmdb.org/t/p/w500/9Bu1PW2R1XayqRqnl0aDOgMcrdS.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/hL5EIk48251OXlbIbRJq3yaBHk8.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/686a718f-168b-4c1a-ad58-9a3a2637cdfd/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "72 HOURS — Tazama sasa kwenye NeliPlay.",
+          "en": "72 HOURS — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "no-ordinary-heist",
+      "contentId": "NP116",
+      "watchId": "W116",
+      "shareId": "S116",
+      "tmdbId": 1624961,
+      "kind": "movie",
+      "title": "No Ordinary Heist",
+      "year": 2025,
+      "country": "Ireland",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "5.9k",
+      "durationMinutes": 99,
+      "durationLabel": "1h 39m",
+      "ageRating": "13+",
+      "synopsisSw": "No Ordinary Heist (Imetafsiriwa kwa Kiswahili) — Inspired by the true 2004 Northern Bank robbery, two feuding bank employees are forced to execute Ireland’s biggest heist after criminals kidnap their families and threaten to kill...",
+      "synopsisEn": "Inspired by the true 2004 Northern Bank robbery, two feuding bank employees are forced to execute Ireland’s biggest heist after criminals kidnap their families and threaten to kill...",
+      "image": "https://image.tmdb.org/t/p/w500/eA2uQxSMqyljAtt920084tDrw6G.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/9fyXrAPfVlN4W5nH7MFiHy9SD1y.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/4a485491-6808-43d0-b71e-f37361fbe5ec/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "No Ordinary Heist — Tazama sasa kwenye NeliPlay.",
+          "en": "No Ordinary Heist — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "husbands-in-action",
+      "contentId": "NP117",
+      "watchId": "W117",
+      "shareId": "S117",
+      "tmdbId": 1451344,
+      "kind": "movie",
+      "title": "Husbands in Action",
+      "year": 2025,
+      "country": "South Korea",
+      "genres": [
+        "Comedy"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.8,
+      "votes": "9.8k",
+      "durationMinutes": 110,
+      "durationLabel": "1h 50m",
+      "ageRating": "13+",
+      "synopsisSw": "Husbands in Action (Imetafsiriwa kwa Kiswahili) — A detective teams up with his ex-wife's new husband to chase down her kidnappers. Can this unlikely duo put aside their differences for one wild rescue?...",
+      "synopsisEn": "A detective teams up with his ex-wife's new husband to chase down her kidnappers. Can this unlikely duo put aside their differences for one wild rescue?...",
+      "image": "https://image.tmdb.org/t/p/w500/ciLsGoyr0B8demTLDbLJmEUOHI5.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/doasZ6ROBhD0xIRsvAFdTeZsKhp.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a3f8a964-4f7a-4739-a2e2-7e216e0e7758/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Husbands in Action — Tazama sasa kwenye NeliPlay.",
+          "en": "Husbands in Action — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "apex",
+      "contentId": "NP118",
+      "watchId": "W118",
+      "shareId": "S118",
+      "tmdbId": 1318447,
+      "kind": "movie",
+      "title": "Apex",
+      "year": 2026,
+      "country": "Australia",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8,
+      "votes": "10.4k",
+      "durationMinutes": 96,
+      "durationLabel": "1h 36m",
+      "ageRating": "13+",
+      "synopsisSw": "Apex (Imetafsiriwa kwa Kiswahili) — A grieving woman pushing her limits on a solo adventure in the Australian wild is ensnared in a twisted game with a cunning killer who thinks she's prey...",
+      "synopsisEn": "A grieving woman pushing her limits on a solo adventure in the Australian wild is ensnared in a twisted game with a cunning killer who thinks she's prey...",
+      "image": "https://image.tmdb.org/t/p/w500/eTp7gSPkSF3Aw79mNx1NkBP1PZT.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/9nzfyiYbmTUXWC4B2kwjl4NAlqO.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/186a689c-f52b-4c14-a506-0e89d64ec822/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Apex — Tazama sasa kwenye NeliPlay.",
+          "en": "Apex — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "steppenwolf",
+      "contentId": "NP119",
+      "watchId": "W119",
+      "shareId": "S119",
+      "tmdbId": 1023122,
+      "kind": "movie",
+      "title": "Steppenwolf",
+      "year": 2024,
+      "country": "Kazakhstan",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.7,
+      "votes": "4.6k",
+      "durationMinutes": 102,
+      "durationLabel": "1h 42m",
+      "ageRating": "13+",
+      "synopsisSw": "Steppenwolf (Imetafsiriwa kwa Kiswahili) — Tamara is searching for her missing son in a small town consumed by riots and violence. In a desperate attempt to get him back, she decides to offer a reward to an amoral former in...",
+      "synopsisEn": "Tamara is searching for her missing son in a small town consumed by riots and violence. In a desperate attempt to get him back, she decides to offer a reward to an amoral former in...",
+      "image": "https://image.tmdb.org/t/p/w500/gbtZpT3VfyUmSlga3wWHDtBJ7kW.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/2J6DSeuMQqVyoPGPg5wW8Eh9XHo.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/aa85405e-62bb-4587-97b7-813bd49f7e98/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Steppenwolf — Tazama sasa kwenye NeliPlay.",
+          "en": "Steppenwolf — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "disclosure-day",
+      "contentId": "NP120",
+      "watchId": "W120",
+      "shareId": "S120",
+      "tmdbId": 1275779,
+      "kind": "movie",
+      "title": "Disclosure Day",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Sci-Fi"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.5,
+      "votes": "19.7k",
+      "durationMinutes": 146,
+      "durationLabel": "2h 26m",
+      "ageRating": "13+",
+      "synopsisSw": "Disclosure Day (Imetafsiriwa kwa Kiswahili) — A cybersecurity expert becomes a whistleblower after uncovering secrets about aliens, putting him on the run from a corporation. Meanwhile, a meteorologist experiencing strange phe...",
+      "synopsisEn": "A cybersecurity expert becomes a whistleblower after uncovering secrets about aliens, putting him on the run from a corporation. Meanwhile, a meteorologist experiencing strange phe...",
+      "image": "https://image.tmdb.org/t/p/w500/AnJ8IQJI23hNpYXVNaythu061Ru.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/flxau5Iu7bChQHsESqvGZ3FQRaI.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "featured": true,
+      "popular": true,
+      "isNew": true,
+      "streamUrl": "https://archive.org/details/tmnt2003ai_202409/Teenage+Mutant+Ninja+Turtles+(2003)+-+S01E25+-+The+Search+for+Splinter+Part+1+%5B1080p+DVDRip+Upscale+V2%5D%5BSX%5D.mkv",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Disclosure Day — Tazama sasa kwenye NeliPlay.",
+          "en": "Disclosure Day — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "wish",
+      "contentId": "NP121",
+      "watchId": "W121",
+      "shareId": "S121",
+      "tmdbId": 1022796,
+      "kind": "movie",
+      "title": "Wish",
+      "year": 2023,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "32.5k",
+      "durationMinutes": 95,
+      "durationLabel": "1h 35m",
+      "ageRating": "PG",
+      "synopsisSw": "Wish (Imetafsiriwa kwa Kiswahili) — Asha, a sharp-witted idealist, makes a wish so powerful that it is answered by a cosmic force – a little ball of boundless energy called Star. Together, Asha and Star confront a mo...",
+      "synopsisEn": "Asha, a sharp-witted idealist, makes a wish so powerful that it is answered by a cosmic force – a little ball of boundless energy called Star. Together, Asha and Star confront a mo...",
+      "image": "https://image.tmdb.org/t/p/w500/nesuSdJakNkf0zs7OfoasB6Clxf.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/ehumsuIBbgAe1hg343oszCLrAfI.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/bee5e87a-8ab8-42e0-8cb8-2c68eaa7702d/playlist.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Wish — Tazama sasa kwenye NeliPlay.",
+          "en": "Wish — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-spongebob-movie-search-for-squarepants",
+      "contentId": "NP122",
+      "watchId": "W122",
+      "shareId": "S122",
+      "tmdbId": 991494,
+      "kind": "movie",
+      "title": "The SpongeBob Movie: Search for SquarePants",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.9,
+      "votes": "16.8k",
+      "durationMinutes": 88,
+      "durationLabel": "1h 28m",
+      "ageRating": "PG",
+      "synopsisSw": "The SpongeBob Movie: Search for SquarePants (Imetafsiriwa kwa Kiswahili) — Desperate to be a big guy, SpongeBob sets out to prove his bravery to Mr. Krabs by following The Flying Dutchman – a mysterious swashbuckling ghost pirate – on a seafaring adventur...",
+      "synopsisEn": "Desperate to be a big guy, SpongeBob sets out to prove his bravery to Mr. Krabs by following The Flying Dutchman – a mysterious swashbuckling ghost pirate – on a seafaring adventur...",
+      "image": "https://image.tmdb.org/t/p/w500/xJnOMMsFASxNiFnG7v3TNIQ3ife.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/pMxO1beNNFYMDM7RcDyKW5Wheuz.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/473380b8-0347-4fc6-a24d-963d80a888d0/play_720p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The SpongeBob Movie: Search for SquarePants — Tazama sasa kwenye NeliPlay.",
+          "en": "The SpongeBob Movie: Search for SquarePants — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "pets-on-a-train",
+      "contentId": "NP123",
+      "watchId": "W123",
+      "shareId": "S123",
+      "tmdbId": 1107216,
+      "kind": "movie",
+      "title": "Pets on a Train",
+      "year": 2025,
+      "country": "France",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "7.4k",
+      "durationMinutes": 86,
+      "durationLabel": "1h 26m",
+      "ageRating": "PG",
+      "synopsisSw": "Pets on a Train (Imetafsiriwa kwa Kiswahili) — When a train unexpectedly starts up, taking only pets with it, the animals discover that Hans, a badger with a grudge is behind it all. While the crash seems inevitable, the animal...",
+      "synopsisEn": "When a train unexpectedly starts up, taking only pets with it, the animals discover that Hans, a badger with a grudge is behind it all. While the crash seems inevitable, the animal...",
+      "image": "https://image.tmdb.org/t/p/w500/b10qy1KwrfmH0MGS2rBUJ0BxgYB.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/3Gjo73aMqNWxNdBa7PeEj7AXJ3E.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/6011567d-a1ad-4884-8191-8318bffdf07e/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Pets on a Train — Tazama sasa kwenye NeliPlay.",
+          "en": "Pets on a Train — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "zootopia-2",
+      "contentId": "NP124",
+      "watchId": "W124",
+      "shareId": "S124",
+      "tmdbId": 1084242,
+      "kind": "movie",
+      "title": "Zootopia 2",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.7,
+      "votes": "48.3k",
+      "durationMinutes": 108,
+      "durationLabel": "1h 48m",
+      "ageRating": "PG",
+      "synopsisSw": "Zootopia 2 (Imetafsiriwa kwa Kiswahili) — After cracking the biggest case in Zootopia's history, rookie cops Judy Hopps and Nick Wilde find themselves on the twisting trail of a great mystery when Gary De'Snake arrives and...",
+      "synopsisEn": "After cracking the biggest case in Zootopia's history, rookie cops Judy Hopps and Nick Wilde find themselves on the twisting trail of a great mystery when Gary De'Snake arrives and...",
+      "image": "https://image.tmdb.org/t/p/w500/oJ7g2CifqpStmoYQyaLQgEU32qO.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/lgotja3xMoJZbynwHfcQcJAEMWH.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/afdebdfd-ad76-4a6d-a0bc-ce088408cb33/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Zootopia 2 — Tazama sasa kwenye NeliPlay.",
+          "en": "Zootopia 2 — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "in-your-dreams",
+      "contentId": "NP125",
+      "watchId": "W125",
+      "shareId": "S125",
+      "tmdbId": 1117857,
+      "kind": "movie",
+      "title": "In Your Dreams",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.8,
+      "votes": "13.1k",
+      "durationMinutes": 87,
+      "durationLabel": "1h 27m",
+      "ageRating": "PG",
+      "synopsisSw": "In Your Dreams (Imetafsiriwa kwa Kiswahili) — Stevie and her little brother Elliot journey into the wildly absurd landscape of their own dreams to ask the Sandman to grant them the perfect family...",
+      "synopsisEn": "Stevie and her little brother Elliot journey into the wildly absurd landscape of their own dreams to ask the Sandman to grant them the perfect family...",
+      "image": "https://image.tmdb.org/t/p/w500/ug0TqgmByPCEYzR9lQWQmyAa7sw.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/cTuFz80FozP54Aob9TYl4mF1wKk.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/0ae84d0a-607d-4918-96c5-c3dcb7b3160b/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "In Your Dreams — Tazama sasa kwenye NeliPlay.",
+          "en": "In Your Dreams — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "gladiator-underground",
+      "contentId": "NP126",
+      "watchId": "W126",
+      "shareId": "S126",
+      "tmdbId": 1499984,
+      "kind": "movie",
+      "title": "Gladiator Underground",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.3,
+      "votes": "5.2k",
+      "durationMinutes": 91,
+      "durationLabel": "1h 31m",
+      "ageRating": "13+",
+      "synopsisSw": "Gladiator Underground (Imetafsiriwa kwa Kiswahili) — Two brothers compete in the world's deadliest underground fighting tournament, where they must decide whether to play by the rules or to cast their honor aside and team up to bring...",
+      "synopsisEn": "Two brothers compete in the world's deadliest underground fighting tournament, where they must decide whether to play by the rules or to cast their honor aside and team up to bring...",
+      "image": "https://image.tmdb.org/t/p/w500/qLN16AeIjS5P5Kk5B6pBi1Mh1mi.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/O50sdY6JEwpU7cQRaFtTO9eSAk.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/564bdd2e-6cc6-443f-8b18-009220ea53a5/play_720p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Gladiator Underground — Tazama sasa kwenye NeliPlay.",
+          "en": "Gladiator Underground — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-orphans",
+      "contentId": "NP127",
+      "watchId": "W127",
+      "shareId": "S127",
+      "tmdbId": 1244975,
+      "kind": "movie",
+      "title": "The Orphans",
+      "year": 2025,
+      "country": "France",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "6.1k",
+      "durationMinutes": 95,
+      "durationLabel": "1h 35m",
+      "ageRating": "13+",
+      "synopsisSw": "The Orphans (Imetafsiriwa kwa Kiswahili) — Gab and Driss, childhood friends on bad terms since they left the orphanage, now have opposite lives - one is a cop with the IGPN, the other a fixer for thugs. When their first lov...",
+      "synopsisEn": "Gab and Driss, childhood friends on bad terms since they left the orphanage, now have opposite lives - one is a cop with the IGPN, the other a fixer for thugs. When their first lov...",
+      "image": "https://image.tmdb.org/t/p/w500/gEV2G1oXTJVSFZLgMdUwVLTvWZE.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/z4hZZQ1GRuNGdeeWfKZIt8PXrmX.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/e5130ea8-9979-4cc1-9f22-b0f31e164de4/play_720p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Orphans — Tazama sasa kwenye NeliPlay.",
+          "en": "The Orphans — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-rip",
+      "contentId": "NP128",
+      "watchId": "W128",
+      "shareId": "S128",
+      "tmdbId": 1306368,
+      "kind": "movie",
+      "title": "The Rip",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.2,
+      "votes": "17.9k",
+      "durationMinutes": 113,
+      "durationLabel": "1h 53m",
+      "ageRating": "13+",
+      "synopsisSw": "The Rip (Imetafsiriwa kwa Kiswahili) — Trust frays when a team of Miami cops discovers millions in cash inside a run-down stash house, calling everyone — and everything — into question...",
+      "synopsisEn": "Trust frays when a team of Miami cops discovers millions in cash inside a run-down stash house, calling everyone — and everything — into question...",
+      "image": "https://image.tmdb.org/t/p/w500/4wsYWH73Hb1B6noGIFaRQSAkuXj.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/kwNIQW7egAmI66sb0zIugMbpCfU.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/b4af45e9-69ec-4008-8667-99a4c051a545/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Rip — Tazama sasa kwenye NeliPlay.",
+          "en": "The Rip — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "anaconda",
+      "contentId": "NP129",
+      "watchId": "W129",
+      "shareId": "S129",
+      "tmdbId": 1252428,
+      "kind": "movie",
+      "title": "Anaconda",
+      "year": 2025,
+      "country": "China",
+      "genres": [
+        "Adventure"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "8.4k",
+      "durationMinutes": 84,
+      "durationLabel": "1h 24m",
+      "ageRating": "13+",
+      "synopsisSw": "Anaconda (Imetafsiriwa kwa Kiswahili) — A struggling circus crew gets deceived by its former partner, as it embarks on a tour in Thailand. During the journey through a Southeast Asian rainforest, they encounter attacks b...",
+      "synopsisEn": "A struggling circus crew gets deceived by its former partner, as it embarks on a tour in Thailand. During the journey through a Southeast Asian rainforest, they encounter attacks b...",
+      "image": "https://image.tmdb.org/t/p/w500/pPfsEXzfk2URkQ1OxhUShAXdxMr.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/gSVk4r8Q4R8aeGY0hhEG3bE0QzL.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/609c464b-a98a-468a-9af1-71f2213dc611/play_720p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Anaconda — Tazama sasa kwenye NeliPlay.",
+          "en": "Anaconda — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-internship",
+      "contentId": "NP130",
+      "watchId": "W130",
+      "shareId": "S130",
+      "tmdbId": 1584215,
+      "kind": "movie",
+      "title": "The Internship",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "7.5k",
+      "durationMinutes": 91,
+      "durationLabel": "1h 31m",
+      "ageRating": "13+",
+      "synopsisSw": "The Internship (Imetafsiriwa kwa Kiswahili) — A CIA-trained assassin recruits other graduates from her secret childhood program, The Internship, to violently destroy the organization. The CIA fights back with deadly force...",
+      "synopsisEn": "A CIA-trained assassin recruits other graduates from her secret childhood program, The Internship, to violently destroy the organization. The CIA fights back with deadly force...",
+      "image": "https://image.tmdb.org/t/p/w500/fYqSOkix4rbDiZW0ACNnvZCpT6X.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/eUERZRVjCTNdgnESlQxyaOJ2d4K.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a4828a3c-54bf-4ebd-b3ef-4fcb79e9f9e7/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Internship — Tazama sasa kwenye NeliPlay.",
+          "en": "The Internship — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "dust-bunny",
+      "contentId": "NP131",
+      "watchId": "W131",
+      "shareId": "S131",
+      "tmdbId": 1043197,
+      "kind": "movie",
+      "title": "Dust Bunny",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.8,
+      "votes": "11.2k",
+      "durationMinutes": 106,
+      "durationLabel": "1h 46m",
+      "ageRating": "13+",
+      "synopsisSw": "Dust Bunny (Imetafsiriwa kwa Kiswahili) — Ten-year-old Aurora asks her hitman neighbor to kill the monster under her bed that she claims ate her family. To protect her, he must battle an onslaught of assassins while accept...",
+      "synopsisEn": "Ten-year-old Aurora asks her hitman neighbor to kill the monster under her bed that she claims ate her family. To protect her, he must battle an onslaught of assassins while accept...",
+      "image": "https://image.tmdb.org/t/p/w500/qa5aZpO8tQqhlDaE0flalS1TuIS.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/AecGG1XVCmkk7fT10ko3FC0dLIP.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ce150f59-81ed-48a3-b2bc-4991dcded7c1/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Dust Bunny — Tazama sasa kwenye NeliPlay.",
+          "en": "Dust Bunny — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "killer-whale",
+      "contentId": "NP132",
+      "watchId": "W132",
+      "shareId": "S132",
+      "tmdbId": 1412598,
+      "kind": "movie",
+      "title": "Killer Whale",
+      "year": 2025,
+      "country": "Australia",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.2,
+      "votes": "4.9k",
+      "durationMinutes": 89,
+      "durationLabel": "1h 29m",
+      "ageRating": "13+",
+      "synopsisSw": "Killer Whale (Imetafsiriwa kwa Kiswahili) — Follows best friends Maddie and Trish as they find themselves trapped in a remote lagoon with the dangerous killer whale named Ceto...",
+      "synopsisEn": "Follows best friends Maddie and Trish as they find themselves trapped in a remote lagoon with the dangerous killer whale named Ceto...",
+      "image": "https://image.tmdb.org/t/p/w500/xC6zdIoIHjhOIFmjNyGgtzhuhiF.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/ykigHs1OIyqqV04zfFqIlSHp546.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/6c7f4de3-33cf-4eeb-9088-bc0af954b6ad/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Killer Whale — Tazama sasa kwenye NeliPlay.",
+          "en": "Killer Whale — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "dead-to-rights",
+      "contentId": "NP133",
+      "watchId": "W133",
+      "shareId": "S133",
+      "tmdbId": 1500536,
+      "kind": "movie",
+      "title": "Dead to Rights",
+      "year": 2025,
+      "country": "China",
+      "genres": [
+        "War"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.5,
+      "votes": "22.4k",
+      "durationMinutes": 137,
+      "durationLabel": "2h 17m",
+      "ageRating": "13+",
+      "synopsisSw": "Dead to Rights (Imetafsiriwa kwa Kiswahili) — During the 1937 Nanjing Massacre, a postman poses as a photo developer, helping Japanese forces while secretly sheltering Chinese refugees. He later risks his life evacuating them ...",
+      "synopsisEn": "During the 1937 Nanjing Massacre, a postman poses as a photo developer, helping Japanese forces while secretly sheltering Chinese refugees. He later risks his life evacuating them ...",
+      "image": "https://image.tmdb.org/t/p/w500/rx9xTly73NssFHPg9gKrX9tJdDI.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/iyIYSfyMTRlaLQWzKWxNRPVkt8Z.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "popular": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/b9004c21-183c-4568-90a3-e0245dfa199d/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Dead to Rights — Tazama sasa kwenye NeliPlay.",
+          "en": "Dead to Rights — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-jurassic-games-extinction",
+      "contentId": "NP134",
+      "watchId": "W134",
+      "shareId": "S134",
+      "tmdbId": 1496378,
+      "kind": "movie",
+      "title": "The Jurassic Games: Extinction",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Sci-Fi"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.1,
+      "votes": "6.4k",
+      "durationMinutes": 102,
+      "durationLabel": "1h 42m",
+      "ageRating": "13+",
+      "synopsisSw": "The Jurassic Games: Extinction (Imetafsiriwa kwa Kiswahili) — In this thrilling sequel to The Jurassic Games, 10 death row inmates enter a deadly VR show to battle dinosaurs for a second chance at life. But when the system malfunctions, the c...",
+      "synopsisEn": "In this thrilling sequel to The Jurassic Games, 10 death row inmates enter a deadly VR show to battle dinosaurs for a second chance at life. But when the system malfunctions, the c...",
+      "image": "https://image.tmdb.org/t/p/w500/oaspw8GHJHGJRDvVVERmt8iDb5K.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/sGxY8a2TdWGXQZaZmBHTTDZtYi1.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/9acaafda-35c3-44ef-9efc-188e0ab94ddf/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Jurassic Games: Extinction — Tazama sasa kwenye NeliPlay.",
+          "en": "The Jurassic Games: Extinction — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-avenger",
+      "contentId": "NP135",
+      "watchId": "W135",
+      "shareId": "S135",
+      "tmdbId": 194798,
+      "kind": "movie",
+      "title": "The Avenger",
+      "year": 1962,
+      "country": "Italy",
+      "genres": [
+        "War"
+      ],
+      "language": "Italian",
+      "swahiliNarrated": false,
+      "rating": 6.8,
+      "votes": "2.1k",
+      "durationMinutes": 105,
+      "durationLabel": "1h 45m",
+      "ageRating": "13+",
+      "synopsisSw": "Aeneas leads escapees from the Trojan war to new land in Italy, and must deal with new threats to his people...",
+      "synopsisEn": "Aeneas leads escapees from the Trojan war to new land in Italy, and must deal with new threats to his people...",
+      "image": "https://image.tmdb.org/t/p/w500/pTCn0tRqC13guWjgTtjPGHV3Bw6.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/sVcHpxD2JKpTgrql2kKOqdWSGwm.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "streamUrl": "https://dn600303.us.archive.org/0/items/Avenger_201605/Avenger.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Avenger — Tazama sasa kwenye NeliPlay.",
+          "en": "The Avenger — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "hi-five",
+      "contentId": "NP136",
+      "watchId": "W136",
+      "shareId": "S136",
+      "tmdbId": 793058,
+      "kind": "movie",
+      "title": "Hi-Five",
+      "year": 2025,
+      "country": "South Korea",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8,
+      "votes": "14.6k",
+      "durationMinutes": 119,
+      "durationLabel": "1h 59m",
+      "ageRating": "13+",
+      "synopsisSw": "Hi-Five (Imetafsiriwa kwa Kiswahili) — In the dead of night, a body donated for organ transplants mysteriously disintegrates into ashes. Soon after, five recipients, given a heart, corneas, lungs, liver, and kidneys, be...",
+      "synopsisEn": "In the dead of night, a body donated for organ transplants mysteriously disintegrates into ashes. Soon after, five recipients, given a heart, corneas, lungs, liver, and kidneys, be...",
+      "image": "https://image.tmdb.org/t/p/w500/xhSn3NkcBpqzUx9NOYa6CdSwwXZ.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/imAihjOnerraFPxAeKOlugUu1YE.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "popular": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/70eda3b5-84f7-427a-9025-c9b1bb960e61/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Hi-Five — Tazama sasa kwenye NeliPlay.",
+          "en": "Hi-Five — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "baby-assassins",
+      "contentId": "NP137",
+      "watchId": "W137",
+      "shareId": "S137",
+      "tmdbId": 847143,
+      "kind": "movie",
+      "title": "Baby Assassins",
+      "year": 2021,
+      "country": "Japan",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.8,
+      "votes": "9.5k",
+      "durationMinutes": 95,
+      "durationLabel": "1h 35m",
+      "ageRating": "13+",
+      "synopsisSw": "Baby Assassins (Imetafsiriwa kwa Kiswahili) — Two high school girls who are about to graduate also happen to be highly-skilled assassins. When the organization they work for orders them to share a room, their relationship quic...",
+      "synopsisEn": "Two high school girls who are about to graduate also happen to be highly-skilled assassins. When the organization they work for orders them to share a room, their relationship quic...",
+      "image": "https://image.tmdb.org/t/p/w500/4A3hk4sT4EETeu7XqbLKFDFtFFu.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/zVkfZ8Wa7u9zKHsKujv95Kjlpez.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/81edcb74-41a6-43fd-9dec-a9bafac4eb78/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Baby Assassins — Tazama sasa kwenye NeliPlay.",
+          "en": "Baby Assassins — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-bad-guys-2",
+      "contentId": "NP138",
+      "watchId": "W138",
+      "shareId": "S138",
+      "tmdbId": 1175942,
+      "kind": "movie",
+      "title": "The Bad Guys 2",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.1,
+      "votes": "26.7k",
+      "durationMinutes": 104,
+      "durationLabel": "1h 44m",
+      "ageRating": "PG",
+      "synopsisSw": "The Bad Guys 2 (Imetafsiriwa kwa Kiswahili) — The now-reformed Bad Guys are trying (very, very hard) to be good, but instead find themselves hijacked into a high-stakes, globe-trotting heist, masterminded by a new team of crim...",
+      "synopsisEn": "The now-reformed Bad Guys are trying (very, very hard) to be good, but instead find themselves hijacked into a high-stakes, globe-trotting heist, masterminded by a new team of crim...",
+      "image": "https://image.tmdb.org/t/p/w500/26oSPnq0ct59l07QOXZKyzsiRtN.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/jvpkBenB6hv19WWYVlaiow8zklq.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/42949c61-bced-44bf-9149-6635654035d0/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Bad Guys 2 — Tazama sasa kwenye NeliPlay.",
+          "en": "The Bad Guys 2 — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "bride-hard",
+      "contentId": "NP139",
+      "watchId": "W139",
+      "shareId": "S139",
+      "tmdbId": 1124619,
+      "kind": "movie",
+      "title": "Bride Hard",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Comedy"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.3,
+      "votes": "10.8k",
+      "durationMinutes": 105,
+      "durationLabel": "1h 45m",
+      "ageRating": "13+",
+      "synopsisSw": "Bride Hard (Imetafsiriwa kwa Kiswahili) — Sam is a secret agent whose toughest mission to date is pleasing her bride-to-be best friend at a lavish destination wedding. When a team of mercenaries crashes the party and takes...",
+      "synopsisEn": "Sam is a secret agent whose toughest mission to date is pleasing her bride-to-be best friend at a lavish destination wedding. When a team of mercenaries crashes the party and takes...",
+      "image": "https://image.tmdb.org/t/p/w500/3mExdWLSxAiUCb4NMcYmxSkO7n4.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/2DcD4Hh80SW7YVpwckkiEFRZX06.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/e22662e5-2c25-44ef-9c15-5f4cdbce3ab0/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Bride Hard — Tazama sasa kwenye NeliPlay.",
+          "en": "Bride Hard — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "forgive-us-all",
+      "contentId": "NP140",
+      "watchId": "W140",
+      "shareId": "S140",
+      "tmdbId": 1443894,
+      "kind": "movie",
+      "title": "Forgive Us All",
+      "year": 2025,
+      "country": "New Zealand",
+      "genres": [
+        "Horror"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.2,
+      "votes": "4.3k",
+      "durationMinutes": 93,
+      "durationLabel": "1h 33m",
+      "ageRating": "13+",
+      "synopsisSw": "Forgive Us All (Imetafsiriwa kwa Kiswahili) — In a post-apocalyptic world, a virus has transformed humans into violently deranged cannibals. A bereaved mother has lost everything and takes refuge in an isolated mountain cabin,...",
+      "synopsisEn": "In a post-apocalyptic world, a virus has transformed humans into violently deranged cannibals. A bereaved mother has lost everything and takes refuge in an isolated mountain cabin,...",
+      "image": "https://image.tmdb.org/t/p/w500/bT7sMDsvWNeIGgZ6ZsisNdBcHdq.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/l3qnMiVwuWxBikOpBcYpUHKUBdN.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/3766fcd4-76dd-4dbf-8d1b-80f1eb3883f0/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Forgive Us All — Tazama sasa kwenye NeliPlay.",
+          "en": "Forgive Us All — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "battle-of-the-wolf",
+      "contentId": "NP141",
+      "watchId": "W141",
+      "shareId": "S141",
+      "tmdbId": 1531905,
+      "kind": "movie",
+      "title": "Battle of the Wolf",
+      "year": 2025,
+      "country": "China",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.7,
+      "votes": "8.8k",
+      "durationMinutes": 120,
+      "durationLabel": "2h",
+      "ageRating": "13+",
+      "synopsisSw": "Battle of the Wolf (Imetafsiriwa kwa Kiswahili) — Flight attendants Zhang Zhiyong and Yang Man team up to battle international criminals on a flight home, protecting passengers and thwarting a terrorist plot...",
+      "synopsisEn": "Flight attendants Zhang Zhiyong and Yang Man team up to battle international criminals on a flight home, protecting passengers and thwarting a terrorist plot...",
+      "image": "https://image.tmdb.org/t/p/w500/oyH3Lj4iIqhaSqK4JRRPE79m3vS.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/ochlEwMqvNQaL9lw4ZcpsfvGuiv.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/61b7e1b4-13b0-4842-8341-4c01a8752931/play_360p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Battle of the Wolf — Tazama sasa kwenye NeliPlay.",
+          "en": "Battle of the Wolf — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "under-fire-2025",
+      "contentId": "NP142",
+      "watchId": "W142",
+      "shareId": "S142",
+      "kind": "movie",
+      "title": "Under Fire (2025)",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Comedy"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "6.2k",
+      "durationMinutes": 120,
+      "durationLabel": "2h",
+      "ageRating": "13+",
+      "synopsisSw": "Under Fire (2025) (Imetafsiriwa kwa Kiswahili) — At a Mexican border drug deal, dealers Griff and Abbott meet for an exchange. Both unexpectedly flash badges - Griff's FBI, Abbott's DEA - revealing they're unknowingly working the...",
+      "synopsisEn": "At a Mexican border drug deal, dealers Griff and Abbott meet for an exchange. Both unexpectedly flash badges - Griff's FBI, Abbott's DEA - revealing they're unknowingly working the...",
+      "image": "https://m.media-amazon.com/images/M/MV5BMzgyNTEzNGEtMjBkZi00NTNmLWI1NmMtMTdjMjBjMzk1ZGExXkEyXkFqcGc@._V1_FMjpg_UY3000_.jpg",
+      "backdropImage": "https://m.media-amazon.com/images/M/MV5BNmFlOWM4M2EtOGRiNi00MzkyLWJiNTktNzliZmU2ZDg2YTZhXkEyXkFqcGc@._V1_QL75_UX388_.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a06e963c-848a-4f32-bfd2-65c25d4b2888/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Under Fire (2025) — Tazama sasa kwenye NeliPlay.",
+          "en": "Under Fire (2025) — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "bang",
+      "contentId": "NP143",
+      "watchId": "W143",
+      "shareId": "S143",
+      "tmdbId": 1491902,
+      "kind": "movie",
+      "title": "Bang",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "5.7k",
+      "durationMinutes": 88,
+      "durationLabel": "1h 28m",
+      "ageRating": "13+",
+      "synopsisSw": "Bang (Imetafsiriwa kwa Kiswahili) — Follows a ruthless hitman who, after narrowly escaping a fatal attempt on his life, betrays his gang in an effort to find forgiveness but ends up becoming a target himself...",
+      "synopsisEn": "Follows a ruthless hitman who, after narrowly escaping a fatal attempt on his life, betrays his gang in an effort to find forgiveness but ends up becoming a target himself...",
+      "image": "https://image.tmdb.org/t/p/w500/8SUzKOqe2ectvhYdSnR7Vq2F3n1.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/sW0X1265yuRHUorLKCrJDv9TJD7.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/5c44f4c6-c76b-4ac3-b9bb-1caf4e60625a/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Bang — Tazama sasa kwenye NeliPlay.",
+          "en": "Bang — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "elio",
+      "contentId": "NP144",
+      "watchId": "W144",
+      "shareId": "S144",
+      "tmdbId": 1022787,
+      "kind": "movie",
+      "title": "Elio",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.9,
+      "votes": "29.4k",
+      "durationMinutes": 98,
+      "durationLabel": "1h 38m",
+      "ageRating": "PG",
+      "synopsisSw": "Elio (Imetafsiriwa kwa Kiswahili) — Elio, a space fanatic with an active imagination, finds himself on a cosmic misadventure where he must form new bonds with eccentric alien lifeforms, navigate a crisis of intergala...",
+      "synopsisEn": "Elio, a space fanatic with an active imagination, finds himself on a cosmic misadventure where he must form new bonds with eccentric alien lifeforms, navigate a crisis of intergala...",
+      "image": "https://image.tmdb.org/t/p/w500/7z8jDiTZZco9moIKpTUImFtTy7o.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/ukPu5xYOBAnh5H46uK4aQOirW2b.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/36fdecd1-938a-4de0-9eef-7f778015c137/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Elio — Tazama sasa kwenye NeliPlay.",
+          "en": "Elio — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "president-down",
+      "contentId": "NP145",
+      "watchId": "W145",
+      "shareId": "S145",
+      "tmdbId": 1539746,
+      "kind": "movie",
+      "title": "President Down",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.2,
+      "votes": "4.8k",
+      "durationMinutes": 96,
+      "durationLabel": "1h 36m",
+      "ageRating": "13+",
+      "synopsisSw": "President Down (Imetafsiriwa kwa Kiswahili) — A secret message warning that the President's pacemaker is compromised sends her team scrambling to stop an unseen enemy demanding $100M by midnight...",
+      "synopsisEn": "A secret message warning that the President's pacemaker is compromised sends her team scrambling to stop an unseen enemy demanding $100M by midnight...",
+      "image": "https://image.tmdb.org/t/p/w500/fGhd4DurS1rhmNOb7b9EeobQTPe.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/mDjsakfVVKMPJyMmxbA9dddFIjQ.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a3bb0bf2-7e79-4b2b-b381-0187a91228c5/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "President Down — Tazama sasa kwenye NeliPlay.",
+          "en": "President Down — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "prisoner-of-war",
+      "contentId": "NP146",
+      "watchId": "W146",
+      "shareId": "S146",
+      "tmdbId": 1328803,
+      "kind": "movie",
+      "title": "Prisoner of War",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "War"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "8.2k",
+      "durationMinutes": 113,
+      "durationLabel": "1h 53m",
+      "ageRating": "13+",
+      "synopsisSw": "Prisoner of War (Imetafsiriwa kwa Kiswahili) — British RAF Wing Commander James Wright is captured by the Japanese during WWII and forced to fight in brutal hand-to-hand combat. The Japanese soldiers get more than they bargaine...",
+      "synopsisEn": "British RAF Wing Commander James Wright is captured by the Japanese during WWII and forced to fight in brutal hand-to-hand combat. The Japanese soldiers get more than they bargaine...",
+      "image": "https://image.tmdb.org/t/p/w500/uHNuUIdF35dRSLQQ5Ej0aOhmvB3.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/dztZteSrSSt5Po1w1PUdsY8P9yw.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/111dabb6-e9eb-4cfd-9bec-1965b7aae8ba/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Prisoner of War — Tazama sasa kwenye NeliPlay.",
+          "en": "Prisoner of War — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "yadang-the-snitch",
+      "contentId": "NP147",
+      "watchId": "W147",
+      "shareId": "S147",
+      "tmdbId": 1137179,
+      "kind": "movie",
+      "title": "Yadang: The Snitch",
+      "year": 2025,
+      "country": "South Korea",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.9,
+      "votes": "12.1k",
+      "durationMinutes": 123,
+      "durationLabel": "2h 3m",
+      "ageRating": "13+",
+      "synopsisSw": "Yadang: The Snitch (Imetafsiriwa kwa Kiswahili) — Navigating both the criminal underworld and law enforcement agencies, professional snitches called \"yadang\" provide covert information about the drug world to prosecutors and polic...",
+      "synopsisEn": "Navigating both the criminal underworld and law enforcement agencies, professional snitches called \"yadang\" provide covert information about the drug world to prosecutors and polic...",
+      "image": "https://image.tmdb.org/t/p/w500/y7dsDbG8zVWkrkyOhA6ckZXX1uC.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/9pdoEzieGdUTlRWTAO7QP8q1tIo.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a94e1349-7bf9-4ba8-bf61-9386d1639829/play_360p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Yadang: The Snitch — Tazama sasa kwenye NeliPlay.",
+          "en": "Yadang: The Snitch — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "sisu-road-to-revenge",
+      "contentId": "NP148",
+      "watchId": "W148",
+      "shareId": "S148",
+      "tmdbId": 1223601,
+      "kind": "movie",
+      "title": "Sisu: Road to Revenge",
+      "year": 2025,
+      "country": "Finland",
+      "genres": [
+        "War"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.3,
+      "votes": "18.9k",
+      "durationMinutes": 89,
+      "durationLabel": "1h 29m",
+      "ageRating": "13+",
+      "synopsisSw": "Sisu: Road to Revenge (Imetafsiriwa kwa Kiswahili) — Returning to the house where his family was brutally murdered during the war, \"the man who refuses to die\" dismantles it, loads it on a truck, and is determined to rebuild it somew...",
+      "synopsisEn": "Returning to the house where his family was brutally murdered during the war, \"the man who refuses to die\" dismantles it, loads it on a truck, and is determined to rebuild it somew...",
+      "image": "https://image.tmdb.org/t/p/w500/roCMOuMQ55Z2TxVx1vZZTevlo0n.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/10MiMMNzWeE53cHhSlfroPiO8vi.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "popular": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/1f2b56cd-7360-4a5e-8940-a7923ae8004b/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Sisu: Road to Revenge — Tazama sasa kwenye NeliPlay.",
+          "en": "Sisu: Road to Revenge — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "survival",
+      "contentId": "NP149",
+      "watchId": "W149",
+      "shareId": "S149",
+      "tmdbId": 1530356,
+      "kind": "movie",
+      "title": "Survival",
+      "year": 2025,
+      "country": "China",
+      "genres": [
+        "War"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "7.1k",
+      "durationMinutes": 107,
+      "durationLabel": "1h 47m",
+      "ageRating": "13+",
+      "synopsisSw": "Survival (Imetafsiriwa kwa Kiswahili) — The story of the Northeast Anti-Japanese Allied Forces' rearguard regiment's breakout, reorganization and return to the Northeast battlefield from 1938 to 1945...",
+      "synopsisEn": "The story of the Northeast Anti-Japanese Allied Forces' rearguard regiment's breakout, reorganization and return to the Northeast battlefield from 1938 to 1945...",
+      "image": "https://image.tmdb.org/t/p/w500/6exPHCZWoJRP8jomAGdAWskMk9o.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/jcVdFM6KTRLMFSKFsXkfkqxdLDc.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/23aaa049-52d5-4fa7-afd0-ef8a3051b400/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Survival — Tazama sasa kwenye NeliPlay.",
+          "en": "Survival — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "escobank",
+      "contentId": "NP150",
+      "watchId": "W150",
+      "shareId": "S150",
+      "tmdbId": 1426083,
+      "kind": "movie",
+      "title": "Escobank",
+      "year": 2025,
+      "country": "Colombia",
+      "genres": [
+        "Adventure"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.3,
+      "votes": "5.8k",
+      "durationMinutes": 97,
+      "durationLabel": "1h 37m",
+      "ageRating": "13+",
+      "synopsisSw": "Escobank (Imetafsiriwa kwa Kiswahili) — A ragtag group of misfits, veterans and ex-cons embark on a perilous journey in the jungles of Colombia to find the buried barrels of cash left behind by legendary drug kingpin Pab...",
+      "synopsisEn": "A ragtag group of misfits, veterans and ex-cons embark on a perilous journey in the jungles of Colombia to find the buried barrels of cash left behind by legendary drug kingpin Pab...",
+      "image": "https://image.tmdb.org/t/p/w500/5G0pPDxAKWgQy24NHBGl8LYPxIH.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/cDiEVwx3VWNRny0ctFVVmCuCFSo.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/e6051697-390b-40f5-987b-17bcd686331c/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Escobank — Tazama sasa kwenye NeliPlay.",
+          "en": "Escobank — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "predator-badlands",
+      "contentId": "NP151",
+      "watchId": "W151",
+      "shareId": "S151",
+      "tmdbId": 1242898,
+      "kind": "movie",
+      "title": "Predator: Badlands",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Sci-Fi"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.4,
+      "votes": "34.2k",
+      "durationMinutes": 107,
+      "durationLabel": "1h 47m",
+      "ageRating": "13+",
+      "synopsisSw": "Predator: Badlands (Imetafsiriwa kwa Kiswahili) — Cast out from his clan, a young Predator finds an unlikely ally in a damaged android and embarks on a treacherous journey in search of the ultimate adversary...",
+      "synopsisEn": "Cast out from his clan, a young Predator finds an unlikely ally in a damaged android and embarks on a treacherous journey in search of the ultimate adversary...",
+      "image": "https://image.tmdb.org/t/p/w500/pHpq9yNUIo6aDoCXEBzjSolywgz.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/82lM4GJ9uuNvNDOEpxFy77uv4Ak.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a63a91d4-1bfd-4417-a087-c0ecb604b317/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Predator: Badlands — Tazama sasa kwenye NeliPlay.",
+          "en": "Predator: Badlands — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "my-super-heroine",
+      "contentId": "NP152",
+      "watchId": "W152",
+      "shareId": "S152",
+      "tmdbId": 1380356,
+      "kind": "movie",
+      "title": "My Super Heroine",
+      "year": 2025,
+      "country": "China",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "6.9k",
+      "durationMinutes": 120,
+      "durationLabel": "2h",
+      "ageRating": "13+",
+      "synopsisSw": "My Super Heroine (Imetafsiriwa kwa Kiswahili) — In the early days of the Republic, legendary martial artist Ye Ruzhou suffers a severe injury, losing her memory and winding up in the impoverished alley of Minfu Lane. By a twist ...",
+      "synopsisEn": "In the early days of the Republic, legendary martial artist Ye Ruzhou suffers a severe injury, losing her memory and winding up in the impoverished alley of Minfu Lane. By a twist ...",
+      "image": "https://image.tmdb.org/t/p/w500/iCXGcf17popICEjdeJ4BNmtnuVp.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/4RImd3sZ1tIq7emF0XJwCOox3j2.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/828f1e5d-b39f-43b2-99ad-0ca4cb687b11/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "My Super Heroine — Tazama sasa kwenye NeliPlay.",
+          "en": "My Super Heroine — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-pickup",
+      "contentId": "NP153",
+      "watchId": "W153",
+      "shareId": "S153",
+      "tmdbId": 1106289,
+      "kind": "movie",
+      "title": "The Pickup",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Comedy"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "13.7k",
+      "durationMinutes": 94,
+      "durationLabel": "1h 34m",
+      "ageRating": "13+",
+      "synopsisSw": "The Pickup (Imetafsiriwa kwa Kiswahili) — A routine cash pickup takes a wild turn when mismatched armored truck drivers Russell and Travis are ambushed by ruthless criminals led by savvy mastermind Zoe...",
+      "synopsisEn": "A routine cash pickup takes a wild turn when mismatched armored truck drivers Russell and Travis are ambushed by ruthless criminals led by savvy mastermind Zoe...",
+      "image": "https://image.tmdb.org/t/p/w500/vFWvWhfAvij8UIngg2Vf6JV95Cr.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/y7tjLYcq2ZGy2DNG0ODhGX9Tm60.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/04656195-b38d-4dbf-bcb2-c1bfdd7d9908/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Pickup — Tazama sasa kwenye NeliPlay.",
+          "en": "The Pickup — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "hostile-takeover",
+      "contentId": "NP154",
+      "watchId": "W154",
+      "shareId": "S154",
+      "tmdbId": 1319895,
+      "kind": "movie",
+      "title": "Hostile Takeover",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Comedy"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.3,
+      "votes": "6.0k",
+      "durationMinutes": 89,
+      "durationLabel": "1h 29m",
+      "ageRating": "13+",
+      "synopsisSw": "Hostile Takeover (Imetafsiriwa kwa Kiswahili) — Follows Pete, a professional hitman, as he faces a group of assassins after the boss of a crime syndicate suspects disloyalty due to his attendance at Workaholics Anonymous meeting...",
+      "synopsisEn": "Follows Pete, a professional hitman, as he faces a group of assassins after the boss of a crime syndicate suspects disloyalty due to his attendance at Workaholics Anonymous meeting...",
+      "image": "https://image.tmdb.org/t/p/w500/vntwlS3CAKfoLTs90GaoK6lymBC.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/w5XLCxf5WzsqGC94r4O2wOlCY59.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/84a7dca5-e957-45ae-b70a-9c32f62c6823/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Hostile Takeover — Tazama sasa kwenye NeliPlay.",
+          "en": "Hostile Takeover — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "40-acres",
+      "contentId": "NP155",
+      "watchId": "W155",
+      "shareId": "S155",
+      "tmdbId": 1319951,
+      "kind": "movie",
+      "title": "40 Acres",
+      "year": 2024,
+      "country": "Canada",
+      "genres": [
+        "Sci-Fi"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "5.6k",
+      "durationMinutes": 113,
+      "durationLabel": "1h 53m",
+      "ageRating": "13+",
+      "synopsisSw": "40 Acres (Imetafsiriwa kwa Kiswahili) — Hailey Freeman and her family are the last descendants of African American farmers who settled in rural Canada after the Civil War. In a famine-decimated near future, they now stru...",
+      "synopsisEn": "Hailey Freeman and her family are the last descendants of African American farmers who settled in rural Canada after the Civil War. In a famine-decimated near future, they now stru...",
+      "image": "https://image.tmdb.org/t/p/w500/3zCEo21Y9wVFBgGhgDVWCyvMZ47.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/6m3K1hizm5yoguOsAcIjNSECn5b.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/55833d63-0f9a-4f9e-a541-0956bff3139f/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "40 Acres — Tazama sasa kwenye NeliPlay.",
+          "en": "40 Acres — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "dangerous-animals",
+      "contentId": "NP156",
+      "watchId": "W156",
+      "shareId": "S156",
+      "tmdbId": 1285965,
+      "kind": "movie",
+      "title": "Dangerous Animals",
+      "year": 2025,
+      "country": "Australia",
+      "genres": [
+        "Horror"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "7.9k",
+      "durationMinutes": 98,
+      "durationLabel": "1h 38m",
+      "ageRating": "13+",
+      "synopsisSw": "Dangerous Animals (Imetafsiriwa kwa Kiswahili) — A savvy and free-spirited surfer is abducted by a shark-obsessed serial killer. Held captive on his boat, she must figure out how to escape before he carries out a ritualistic feed...",
+      "synopsisEn": "A savvy and free-spirited surfer is abducted by a shark-obsessed serial killer. Held captive on his boat, she must figure out how to escape before he carries out a ritualistic feed...",
+      "image": "https://image.tmdb.org/t/p/w500/9tk3Si960hg4E49eMt81dS7Qe9Z.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/i5kvIf73Vrxu4lYF6rby0yw4FX2.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/775b631f-367b-4be8-8ca3-ac7abfb3038d/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Dangerous Animals — Tazama sasa kwenye NeliPlay.",
+          "en": "Dangerous Animals — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "ghost-killer",
+      "contentId": "NP157",
+      "watchId": "W157",
+      "shareId": "S157",
+      "tmdbId": 1330435,
+      "kind": "movie",
+      "title": "Ghost Killer",
+      "year": 2024,
+      "country": "Japan",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.7,
+      "votes": "6.5k",
+      "durationMinutes": 105,
+      "durationLabel": "1h 45m",
+      "ageRating": "13+",
+      "synopsisSw": "Ghost Killer (Imetafsiriwa kwa Kiswahili) — After being possessed by the ghost of vengeful hitman Kudo, college student Fumika Matsuoka agrees to help him finish his quest for revenge from beyond the grave...",
+      "synopsisEn": "After being possessed by the ghost of vengeful hitman Kudo, college student Fumika Matsuoka agrees to help him finish his quest for revenge from beyond the grave...",
+      "image": "https://image.tmdb.org/t/p/w500/uKIG4f25QHUpBmBv0MPWOzKMGAM.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/vgXjOkMhlGeeAlacqtyQwBkARdS.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/b36ea1bd-806b-49d4-8230-a97357461ed1/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Ghost Killer — Tazama sasa kwenye NeliPlay.",
+          "en": "Ghost Killer — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "kpop-demon-hunters",
+      "contentId": "NP158",
+      "watchId": "W158",
+      "shareId": "S158",
+      "tmdbId": 803796,
+      "kind": "movie",
+      "title": "KPop Demon Hunters",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.6,
+      "votes": "41.5k",
+      "durationMinutes": 96,
+      "durationLabel": "1h 36m",
+      "ageRating": "PG",
+      "synopsisSw": "KPop Demon Hunters (Imetafsiriwa kwa Kiswahili) — When K-pop superstars Rumi, Mira and Zoey aren't selling out stadiums, they're using their secret powers to protect their fans from supernatural threats...",
+      "synopsisEn": "When K-pop superstars Rumi, Mira and Zoey aren't selling out stadiums, they're using their secret powers to protect their fans from supernatural threats...",
+      "image": "https://image.tmdb.org/t/p/w500/zT7Lhw3BhJbMkRqm9Zlx2YGMsY0.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/w3Bi0wygeFQctn6AqFTwhGNXRwL.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/bc93a0df-1f41-4caf-8be7-fa5b0b637a34/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "KPop Demon Hunters — Tazama sasa kwenye NeliPlay.",
+          "en": "KPop Demon Hunters — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "a-line-of-fire",
+      "contentId": "NP159",
+      "watchId": "W159",
+      "shareId": "S159",
+      "tmdbId": 1367575,
+      "kind": "movie",
+      "title": "A Line of Fire",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.1,
+      "votes": "4.4k",
+      "durationMinutes": 86,
+      "durationLabel": "1h 26m",
+      "ageRating": "13+",
+      "synopsisSw": "A Line of Fire (Imetafsiriwa kwa Kiswahili) — After working as a secret agent in the FBI for ten years, Jack 'Cash' Conry left it all behind after his wife passed in order to dedicate himself to his two daughters. Despite a fu...",
+      "synopsisEn": "After working as a secret agent in the FBI for ten years, Jack 'Cash' Conry left it all behind after his wife passed in order to dedicate himself to his two daughters. Despite a fu...",
+      "image": "https://image.tmdb.org/t/p/w500/jSG2mg1998DUAam6X9EA6SeJmqD.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/z8tNyAAnGk2d1XmO1L4i34UmP19.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/99c8458f-9a67-46a0-b27a-2c58a740fed6/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "A Line of Fire — Tazama sasa kwenye NeliPlay.",
+          "en": "A Line of Fire — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "red-sonja",
+      "contentId": "NP160",
+      "watchId": "W160",
+      "shareId": "S160",
+      "tmdbId": 13494,
+      "kind": "movie",
+      "title": "Red Sonja",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Adventure"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "11.6k",
+      "durationMinutes": 111,
+      "durationLabel": "1h 51m",
+      "ageRating": "13+",
+      "synopsisSw": "Red Sonja (Imetafsiriwa kwa Kiswahili) — A young girl rises from the ashes of tragedy to become the most feared warrior woman of all time: the She-Devil with a Sword...",
+      "synopsisEn": "A young girl rises from the ashes of tragedy to become the most feared warrior woman of all time: the She-Devil with a Sword...",
+      "image": "https://image.tmdb.org/t/p/w500/aE3yh4y0h96CZZpLo0UDFMWZAA9.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/xSD0q1FiuZkvHuy7uscOLbmd1hR.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/94e71b4a-221b-4910-b4f3-1f4b0b0740dc/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Red Sonja — Tazama sasa kwenye NeliPlay.",
+          "en": "Red Sonja — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "mission-impossible-the-final-reckoning",
+      "contentId": "NP161",
+      "watchId": "W161",
+      "shareId": "S161",
+      "tmdbId": 575265,
+      "kind": "movie",
+      "title": "Mission: Impossible - The Final Reckoning",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.8,
+      "votes": "62.4k",
+      "durationMinutes": 170,
+      "durationLabel": "2h 50m",
+      "ageRating": "13+",
+      "synopsisSw": "Mission: Impossible - The Final Reckoning (Imetafsiriwa kwa Kiswahili) — Ethan Hunt and team continue their search for the terrifying AI known as the Entity — which has infiltrated intelligence networks all over the globe — with the world's governments ...",
+      "synopsisEn": "Ethan Hunt and team continue their search for the terrifying AI known as the Entity — which has infiltrated intelligence networks all over the globe — with the world's governments ...",
+      "image": "https://image.tmdb.org/t/p/w500/iKPsC9EFUafRP9SrUznI61getVP.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/538U9snNc2fpnOmYXAPUh3zn31H.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/7320395d-3702-4ba3-907e-c9cd07741956/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Mission: Impossible - The Final Reckoning — Tazama sasa kwenye NeliPlay.",
+          "en": "Mission: Impossible - The Final Reckoning — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "superheroes-on-a-motorcycle-ride-over-the-sea-al",
+      "contentId": "NP162",
+      "watchId": "W162",
+      "shareId": "S162",
+      "kind": "movie",
+      "title": "Superheroes On A Motorcycle Ride Over The Sea Along The Supper& Spider-Man Bridge GTA 5",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "English",
+      "swahiliNarrated": false,
+      "rating": 7,
+      "votes": "3.2k",
+      "durationMinutes": 127,
+      "durationLabel": "2h 7m",
+      "ageRating": "PG",
+      "synopsisSw": "Superheroes On A Motorcycle Ride Over The Sea Along The Supper& Spider-Man Bridge GTA 5 — watch now in high definition on NeliPlay.",
+      "synopsisEn": "Superheroes On A Motorcycle Ride Over The Sea Along The Supper& Spider-Man Bridge GTA 5 — watch now in high definition on NeliPlay.",
+      "image": "https://i.ytimg.com/vi/sD-JEof5SY8/maxresdefault.jpg",
+      "backdropImage": "https://i.ytimg.com/vi/sD-JEof5SY8/maxresdefault.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://www.youtube.com/watch?v=sD-JEof5SY8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Superheroes On A Motorcycle Ride Over The Sea Along The Supper& Spider-Man Bridge GTA 5 — Tazama sasa kwenye NeliPlay.",
+          "en": "Superheroes On A Motorcycle Ride Over The Sea Along The Supper& Spider-Man Bridge GTA 5 — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "spidey-s-best-moments",
+      "contentId": "NP163",
+      "watchId": "W163",
+      "shareId": "S163",
+      "kind": "movie",
+      "title": "Spidey's Best Moments",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "8.7k",
+      "durationMinutes": 120,
+      "durationLabel": "2h",
+      "ageRating": "PG",
+      "synopsisSw": "Spidey's Best Moments (Imetafsiriwa kwa Kiswahili) — Go webs go! Watch Marvel's Spidey and his Amazing Friends: Spidey, Ghost Spider and Spin save the day in these best moments! ...",
+      "synopsisEn": "Go webs go! Watch Marvel's Spidey and his Amazing Friends: Spidey, Ghost Spider and Spin save the day in these best moments! ...",
+      "image": "https://i.ytimg.com/vi/bqSgbSmrJdk/mqdefault.jpg",
+      "backdropImage": "https://i.ytimg.com/vi/bqSgbSmrJdk/mqdefault.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://www.youtube.com/watch?v=bqSgbSmrJdk",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Spidey's Best Moments — Tazama sasa kwenye NeliPlay.",
+          "en": "Spidey's Best Moments — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "goten-s-great-adventure-dragon-ballz-movie-2026",
+      "contentId": "NP164",
+      "watchId": "W164",
+      "shareId": "S164",
+      "kind": "movie",
+      "title": "Goten's Great Adventure : Dragon Ballz Movie (2026)",
+      "year": 2026,
+      "country": "Japan",
+      "genres": [
+        "Animation"
+      ],
+      "language": "English",
+      "swahiliNarrated": false,
+      "rating": 8.1,
+      "votes": "14.3k",
+      "durationMinutes": 82,
+      "durationLabel": "1h 22m",
+      "ageRating": "PG",
+      "synopsisSw": "GOTEN’S GREAT ADVENTURE 🔥⚡ Get ready for an incredible adventure filled with action, powerful enemies, friendship, comedy, and unexpected battles! When a new adventure begins, Got...",
+      "synopsisEn": "GOTEN’S GREAT ADVENTURE 🔥⚡ Get ready for an incredible adventure filled with action, powerful enemies, friendship, comedy, and unexpected battles! When a new adventure begins, Got...",
+      "image": "https://poaflix.b-cdn.net/images/verticalBanner-1789131945540.webp",
+      "backdropImage": "https://poaflix.b-cdn.net/images/horizontalBanner-1789131944068.webp",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-876436aa-094.b-cdn.net/7ddc8bd6-2ab2-49f5-bb0d-d5cc3dcb0e33/playlist.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Goten's Great Adventure : Dragon Ballz Movie (2026) — Tazama sasa kwenye NeliPlay.",
+          "en": "Goten's Great Adventure : Dragon Ballz Movie (2026) — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "mutiny",
+      "contentId": "NP165",
+      "watchId": "W165",
+      "shareId": "S165",
+      "tmdbId": 1288445,
+      "kind": "movie",
+      "title": "Mutiny",
+      "year": 2026,
+      "country": "UK",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8,
+      "votes": "15.8k",
+      "durationMinutes": 96,
+      "durationLabel": "1h 36m",
+      "ageRating": "13+",
+      "synopsisSw": "Mutiny (Imetafsiriwa kwa Kiswahili) — After witnessing his billionaire boss' murder and being framed for the crime, Cole Reed boards a cargo ship on a one-man crusade to avenge his boss' death only to discover an inter...",
+      "synopsisEn": "After witnessing his billionaire boss' murder and being framed for the crime, Cole Reed boards a cargo ship on a one-man crusade to avenge his boss' death only to discover an inter...",
+      "image": "https://image.tmdb.org/t/p/w500/pu2VxGlpGwffOx292w18b1tv96j.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/e2QAGrEmbpmZpMymDRkDisJkvg9.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/7ec156c3-01ef-43d3-a611-0a80760fd579/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Mutiny — Tazama sasa kwenye NeliPlay.",
+          "en": "Mutiny — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "malaikat-malam",
+      "contentId": "NP166",
+      "watchId": "W166",
+      "shareId": "S166",
+      "tmdbId": 1535392,
+      "kind": "movie",
+      "title": "Malaikat Malam",
+      "year": 2025,
+      "country": "Malaysia",
+      "genres": [
+        "Drama"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "5.1k",
+      "durationMinutes": 111,
+      "durationLabel": "1h 51m",
+      "ageRating": "13+",
+      "synopsisSw": "Malaikat Malam (Imetafsiriwa kwa Kiswahili) — Azam, a motorcycle workshop owner, balances his daily life activities between caring for his older brother who struggles with depression, participating in illegal street racing, an...",
+      "synopsisEn": "Azam, a motorcycle workshop owner, balances his daily life activities between caring for his older brother who struggles with depression, participating in illegal street racing, an...",
+      "image": "https://image.tmdb.org/t/p/w500/5fCCZlanV8DMGhz9vGKIqYVPHaG.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/n4lmOJZw2TDIzLF6EbQQAAUNdp5.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/2d66ee3a-8902-4d82-b15a-e8970f64e8ca/play_240p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Malaikat Malam — Tazama sasa kwenye NeliPlay.",
+          "en": "Malaikat Malam — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "for-my-country",
+      "contentId": "NP167",
+      "watchId": "W167",
+      "shareId": "S167",
+      "tmdbId": 1522838,
+      "kind": "movie",
+      "title": "For My Country",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "War"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.3,
+      "votes": "3.9k",
+      "durationMinutes": 120,
+      "durationLabel": "2h",
+      "ageRating": "13+",
+      "synopsisSw": "For My Country (Imetafsiriwa kwa Kiswahili) — For My Country — watch now in high definition on NeliPlay.",
+      "synopsisEn": "For My Country — watch now in high definition on NeliPlay.",
+      "image": "https://image.tmdb.org/t/p/w500/zvRXLLJSNdonMkAlyrmCX8sqYFy.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/cvVgE985VarjDjXkUrOSqbvAbQr.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/af9a7ddb-fb2c-40f7-a138-c4d160ed3f86/play_720p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "For My Country — Tazama sasa kwenye NeliPlay.",
+          "en": "For My Country — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "badland-rising",
+      "contentId": "NP168",
+      "watchId": "W168",
+      "shareId": "S168",
+      "tmdbId": 1325614,
+      "kind": "movie",
+      "title": "Badland Rising",
+      "year": 2025,
+      "country": "UK",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.2,
+      "votes": "4.5k",
+      "durationMinutes": 97,
+      "durationLabel": "1h 37m",
+      "ageRating": "13+",
+      "synopsisSw": "Badland Rising (Imetafsiriwa kwa Kiswahili) — An ordinary bloke embarks on a 19-hour drive home, unaware of being pursued by two unhinged criminals. Once he discovers their motive, his journey turns into a brutal fight for sur...",
+      "synopsisEn": "An ordinary bloke embarks on a 19-hour drive home, unaware of being pursued by two unhinged criminals. Once he discovers their motive, his journey turns into a brutal fight for sur...",
+      "image": "https://image.tmdb.org/t/p/w500/u7rRl06V3320RSeBcircpaeePnr.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/kcw0kaZiGCu9RhroFlnjA1g04Yz.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/6f98d7d5-9c96-4b11-9bad-05e7c49613d8/play_360p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Badland Rising — Tazama sasa kwenye NeliPlay.",
+          "en": "Badland Rising — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "alarum",
+      "contentId": "NP169",
+      "watchId": "W169",
+      "shareId": "S169",
+      "tmdbId": 1249289,
+      "kind": "movie",
+      "title": "Alarum",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.1,
+      "votes": "9.1k",
+      "durationMinutes": 95,
+      "durationLabel": "1h 35m",
+      "ageRating": "13+",
+      "synopsisSw": "Alarum (Imetafsiriwa kwa Kiswahili) — Two married spies caught in the crosshairs of an international intelligence network will stop at nothing to obtain a critical asset. Joe and Lara are agents living off the grid who...",
+      "synopsisEn": "Two married spies caught in the crosshairs of an international intelligence network will stop at nothing to obtain a critical asset. Joe and Lara are agents living off the grid who...",
+      "image": "https://image.tmdb.org/t/p/w500/ckyYZf5cGTSOwF8LWIRqeThyh18.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/qSOMdbZ6AOdHR999HWwVAh6ALFI.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/8d20aca0-0139-49a1-becd-5c8cf5513527/play_360p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Alarum — Tazama sasa kwenye NeliPlay.",
+          "en": "Alarum — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "blade-of-the-47-ronin",
+      "contentId": "NP170",
+      "watchId": "W170",
+      "shareId": "S170",
+      "tmdbId": 732459,
+      "kind": "movie",
+      "title": "Blade of the 47 Ronin",
+      "year": 2022,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 6.9,
+      "votes": "7.3k",
+      "durationMinutes": 106,
+      "durationLabel": "1h 46m",
+      "ageRating": "13+",
+      "synopsisSw": "Blade of the 47 Ronin (Imetafsiriwa kwa Kiswahili) — A new class of warriors emerges among the Samurai clans to keep a sought-after sword from falling into the wrong hands...",
+      "synopsisEn": "A new class of warriors emerges among the Samurai clans to keep a sought-after sword from falling into the wrong hands...",
+      "image": "https://image.tmdb.org/t/p/w500/bIp7UbNKaBBxA9086jLCCRuXA6W.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/2CWJTgfU8SGRZ25hn8L6iujATvk.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/8ebefed1-7c32-475c-9788-bf2fd4d05632/play_360p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Blade of the 47 Ronin — Tazama sasa kwenye NeliPlay.",
+          "en": "Blade of the 47 Ronin — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-mongoose",
+      "contentId": "NP171",
+      "watchId": "W171",
+      "shareId": "S171",
+      "tmdbId": 1294189,
+      "kind": "movie",
+      "title": "The Mongoose",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.7,
+      "votes": "10.2k",
+      "durationMinutes": 99,
+      "durationLabel": "1h 39m",
+      "ageRating": "13+",
+      "synopsisSw": "The Mongoose (Imetafsiriwa kwa Kiswahili) — A falsely accused war hero with nothing to lose leads police on an epic televised cross-country car chase, helped by members of his former Special Forces Army battalion and closely...",
+      "synopsisEn": "A falsely accused war hero with nothing to lose leads police on an epic televised cross-country car chase, helped by members of his former Special Forces Army battalion and closely...",
+      "image": "https://image.tmdb.org/t/p/w500/eSS5mvSG84UUuvtbHel5Yu3Wik4.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/iRIhPqqoUHiFBxn8oYf3gCQnaKk.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/8d94d1de-2adf-4bd6-9be8-fba65326b798/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Mongoose — Tazama sasa kwenye NeliPlay.",
+          "en": "The Mongoose — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "motor-city",
+      "contentId": "NP172",
+      "watchId": "W172",
+      "shareId": "S172",
+      "tmdbId": 87513,
+      "kind": "movie",
+      "title": "Motor City",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Crime"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.8,
+      "votes": "8.5k",
+      "durationMinutes": 104,
+      "durationLabel": "1h 44m",
+      "ageRating": "13+",
+      "synopsisSw": "Motor City (Imetafsiriwa kwa Kiswahili) — In 1970s Detroit, John Miller falls for a local gangster's girl and lands in prison for a crime he didn't commit. With his life ruined, Miller plots revenge against the man who too...",
+      "synopsisEn": "In 1970s Detroit, John Miller falls for a local gangster's girl and lands in prison for a crime he didn't commit. With his life ruined, Miller plots revenge against the man who too...",
+      "image": "https://image.tmdb.org/t/p/w500/rKws4iqKhrzWHVLHnwtMnCpEHhF.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/l7asYmqOad01F2u0oCMM8nQjoEP.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/d96a16ba-ee47-4ada-b780-4fc810d25d54/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Motor City — Tazama sasa kwenye NeliPlay.",
+          "en": "Motor City — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "mayday",
+      "contentId": "NP173",
+      "watchId": "W173",
+      "shareId": "S173",
+      "tmdbId": 1137844,
+      "kind": "movie",
+      "title": "Mayday",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "War"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8,
+      "votes": "16.4k",
+      "durationMinutes": 111,
+      "durationLabel": "1h 51m",
+      "ageRating": "13+",
+      "synopsisSw": "Mayday (Imetafsiriwa kwa Kiswahili) — When a U.S. Navy pilot on a top-secret mission during the Cold War gets trapped behind enemy lines, his only chance at survival is to form an alliance with an eccentric ex-KGB agen...",
+      "synopsisEn": "When a U.S. Navy pilot on a top-secret mission during the Cold War gets trapped behind enemy lines, his only chance at survival is to form an alliance with an eccentric ex-KGB agen...",
+      "image": "https://image.tmdb.org/t/p/w500/hVXjX1jLZ1ljFSNGXpjJfbTUOa7.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/g7Ccid5kuD7A8hXWlsQiNfwOxaD.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/c08e40d4-643f-4d84-a89f-1c1759c58891/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Mayday — Tazama sasa kwenye NeliPlay.",
+          "en": "Mayday — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-runner",
+      "contentId": "NP174",
+      "watchId": "W174",
+      "shareId": "S174",
+      "tmdbId": 1386315,
+      "kind": "movie",
+      "title": "The Runner",
+      "year": 2025,
+      "country": "UK",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.4,
+      "votes": "5.3k",
+      "durationMinutes": 86,
+      "durationLabel": "1h 26m",
+      "ageRating": "13+",
+      "synopsisSw": "The Runner (Imetafsiriwa kwa Kiswahili) — Maia Marten, a brilliant London lawyer, has her life shattered by a single call on her morning run: her son has been taken. To get him back, she must keep running, obey every ruthl...",
+      "synopsisEn": "Maia Marten, a brilliant London lawyer, has her life shattered by a single call on her morning run: her son has been taken. To get him back, she must keep running, obey every ruthl...",
+      "image": "https://image.tmdb.org/t/p/w500/uxCaBoYXsDC4A0SqTm3SISj0OwK.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/jzBWExXacS33rMQ2zLBrqIVweyG.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a04ddc9d-1d5d-4b0f-8d99-691acaea2de3/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Runner — Tazama sasa kwenye NeliPlay.",
+          "en": "The Runner — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "paw-patrol-the-dino-movie",
+      "contentId": "NP175",
+      "watchId": "W175",
+      "shareId": "S175",
+      "tmdbId": 1185806,
+      "kind": "movie",
+      "title": "PAW Patrol: The Dino Movie",
+      "year": 2026,
+      "country": "Canada",
+      "genres": [
+        "Animation"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.9,
+      "votes": "14.0k",
+      "durationMinutes": 88,
+      "durationLabel": "1h 28m",
+      "ageRating": "PG",
+      "synopsisSw": "PAW Patrol: The Dino Movie (Imetafsiriwa kwa Kiswahili) — The Paw Patrol lands on a mysterious dinosaur island after a storm, where they meet Rex, a stranded pup. When Humdinger's reckless mining triggers a volcano, the team faces their b...",
+      "synopsisEn": "The Paw Patrol lands on a mysterious dinosaur island after a storm, where they meet Rex, a stranded pup. When Humdinger's reckless mining triggers a volcano, the team faces their b...",
+      "image": "https://image.tmdb.org/t/p/w500/qnin56Syy5rbG7KCaxWY7SPuy6p.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/6TSxLmwT7j1ugtKi8NyMmdzWAGj.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ca6d9220-8ab9-4beb-981c-60b7907e6a50/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "PAW Patrol: The Dino Movie — Tazama sasa kwenye NeliPlay.",
+          "en": "PAW Patrol: The Dino Movie — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "insidious-out-of-the-further",
+      "contentId": "NP176",
+      "watchId": "W176",
+      "shareId": "S176",
+      "tmdbId": 1291595,
+      "kind": "movie",
+      "title": "Insidious: Out of the Further",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Horror"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.8,
+      "votes": "12.5k",
+      "durationMinutes": 106,
+      "durationLabel": "1h 46m",
+      "ageRating": "13+",
+      "synopsisSw": "Insidious: Out of the Further (Imetafsiriwa kwa Kiswahili) — Gemma, a young mother raising her daughter in the house she grew up in, discovers she can travel into The Further, where she possesses an ability to bring what lives there back to ...",
+      "synopsisEn": "Gemma, a young mother raising her daughter in the house she grew up in, discovers she can travel into The Further, where she possesses an ability to bring what lives there back to ...",
+      "image": "https://image.tmdb.org/t/p/w500/4tTrW9dXCByS5wt2pXVWb58zNjz.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/p40lmrdI4blcAPZQMTPaiy5v5Ym.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ee2145f2-09fc-4862-9393-f0b356612cb6/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Insidious: Out of the Further — Tazama sasa kwenye NeliPlay.",
+          "en": "Insidious: Out of the Further — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "ninja-wars-blackfox-vs-shogun-s-ninja",
+      "contentId": "NP177",
+      "watchId": "W177",
+      "shareId": "S177",
+      "tmdbId": 1593380,
+      "kind": "movie",
+      "title": "Ninja Wars: BlackFox vs Shogun's Ninja",
+      "year": 2025,
+      "country": "Japan",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.5,
+      "votes": "4.7k",
+      "durationMinutes": 100,
+      "durationLabel": "1h 40m",
+      "ageRating": "13+",
+      "synopsisSw": "Ninja Wars: BlackFox vs Shogun's Ninja (Imetafsiriwa kwa Kiswahili) — Rikka Isurugi (Chihiro Yamamoto), head of the Fox Clan, is investigating the \"White Lotus,\" a mysterious cult suspected of plotting a rebellion against the Shogunate. During her mi...",
+      "synopsisEn": "Rikka Isurugi (Chihiro Yamamoto), head of the Fox Clan, is investigating the \"White Lotus,\" a mysterious cult suspected of plotting a rebellion against the Shogunate. During her mi...",
+      "image": "https://image.tmdb.org/t/p/w500/1lkVoZZiZ6LIKCEeCojblCf8eYP.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/6MqW1z9Mna9U66tzyx3dieVqtXL.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/d106b99e-51cc-4453-9a9b-acea1f10f55f/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Ninja Wars: BlackFox vs Shogun's Ninja — Tazama sasa kwenye NeliPlay.",
+          "en": "Ninja Wars: BlackFox vs Shogun's Ninja — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "hope",
+      "contentId": "NP178",
+      "watchId": "W178",
+      "shareId": "S178",
+      "tmdbId": 1058424,
+      "kind": "movie",
+      "title": "Hope",
+      "year": 2026,
+      "country": "South Korea",
+      "genres": [
+        "Sci-Fi"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 8.2,
+      "votes": "13.9k",
+      "durationMinutes": 157,
+      "durationLabel": "2h 37m",
+      "ageRating": "13+",
+      "synopsisSw": "Hope (Imetafsiriwa kwa Kiswahili) — In the remote South Korean village of Hope Harbor, police chief Bum-seok and officer Sung-ae are called to investigate a mysterious creature wreaking havoc on the community. But al...",
+      "synopsisEn": "In the remote South Korean village of Hope Harbor, police chief Bum-seok and officer Sung-ae are called to investigate a mysterious creature wreaking havoc on the community. But al...",
+      "image": "https://image.tmdb.org/t/p/w500/6VY1ZKgpsc8CfGsQcCGiYEgHdH0.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/j96rurZqmBjyY37Fncl3IB0qJNe.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/4065067a-dd18-4d4f-89e5-6525c89d7d3c/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Hope — Tazama sasa kwenye NeliPlay.",
+          "en": "Hope — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "legend-of-the-white-dragon",
+      "contentId": "NP179",
+      "watchId": "W179",
+      "shareId": "S179",
+      "tmdbId": 843352,
+      "kind": "movie",
+      "title": "Legend of the White Dragon",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "9.4k",
+      "durationMinutes": 97,
+      "durationLabel": "1h 37m",
+      "ageRating": "13+",
+      "synopsisSw": "Legend of the White Dragon (Imetafsiriwa kwa Kiswahili) — Forced to hide in the shadows, fugitive hero Erik Reed must clear his name to reunite with his family. Standing in his way is a mysterious villain obsessed with destroying the Whit...",
+      "synopsisEn": "Forced to hide in the shadows, fugitive hero Erik Reed must clear his name to reunite with his family. Standing in his way is a mysterious villain obsessed with destroying the Whit...",
+      "image": "https://image.tmdb.org/t/p/w500/k0L5ZQP4PjdNziVGvcOeaihXyCc.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/iBfpVJCn2nKSkuWjv1Wp4GTiqoG.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/7277462c-cdeb-491e-99af-d13880598f4d/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Legend of the White Dragon — Tazama sasa kwenye NeliPlay.",
+          "en": "Legend of the White Dragon — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "matchbox-the-movie",
+      "contentId": "NP180",
+      "watchId": "W180",
+      "shareId": "S180",
+      "tmdbId": 1148365,
+      "kind": "movie",
+      "title": "Matchbox the Movie",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Adventure"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.8,
+      "votes": "11.8k",
+      "durationMinutes": 127,
+      "durationLabel": "2h 7m",
+      "ageRating": "13+",
+      "synopsisSw": "Matchbox the Movie (Imetafsiriwa kwa Kiswahili) — When a group of former childhood friends reconnect, their reunion takes a wild turn as they stumble upon a dangerous international plot—and must save the world...",
+      "synopsisEn": "When a group of former childhood friends reconnect, their reunion takes a wild turn as they stumble upon a dangerous international plot—and must save the world...",
+      "image": "https://image.tmdb.org/t/p/w500/aHhHRz6nOpwkqJs5ASeRGAdK2dt.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/jdJsnhHfkIi3J7jwfiCFT4gXNx5.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/9b158355-a980-4899-ac90-9bf978afaf83/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Matchbox the Movie — Tazama sasa kwenye NeliPlay.",
+          "en": "Matchbox the Movie — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-last-house",
+      "contentId": "NP181",
+      "watchId": "W181",
+      "shareId": "S181",
+      "tmdbId": 1284041,
+      "kind": "movie",
+      "title": "The Last House",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Horror"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.3,
+      "votes": "4.8k",
+      "durationMinutes": 110,
+      "durationLabel": "1h 50m",
+      "ageRating": "13+",
+      "synopsisSw": "The Last House (Imetafsiriwa kwa Kiswahili) — A family suddenly sealed inside their home must work together to survive against dwindling resources and the ominous threat keeping them trapped...",
+      "synopsisEn": "A family suddenly sealed inside their home must work together to survive against dwindling resources and the ominous threat keeping them trapped...",
+      "image": "https://image.tmdb.org/t/p/w500/wVvLthGKtnBVq1Cov86h8iB1SeQ.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/1RhfevWmWCVHtEqxWBEjPOC5KG1.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "rings"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/661cd770-c9b3-42f9-a64a-e135e128ca2c/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Last House — Tazama sasa kwenye NeliPlay.",
+          "en": "The Last House — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "onslaught",
+      "contentId": "NP182",
+      "watchId": "W182",
+      "shareId": "S182",
+      "tmdbId": 1284046,
+      "kind": "movie",
+      "title": "Onslaught",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Action"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.9,
+      "votes": "11.0k",
+      "durationMinutes": 92,
+      "durationLabel": "1h 32m",
+      "ageRating": "13+",
+      "synopsisSw": "Onslaught (Imetafsiriwa kwa Kiswahili) — When a rogue squad of genetically engineered super soldiers break loose in the desert, a badass Army sniper must unleash hell to protect her young daughter...",
+      "synopsisEn": "When a rogue squad of genetically engineered super soldiers break loose in the desert, a badass Army sniper must unleash hell to protect her young daughter...",
+      "image": "https://image.tmdb.org/t/p/w500/eAs7G3yFaULpfwfVdGvPo5HmFJS.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/pmPXXniQlb4EdYY0gVZO90rf54F.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/af00bd09-378d-4ead-bff2-856460882985/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Onslaught — Tazama sasa kwenye NeliPlay.",
+          "en": "Onslaught — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "atlas-king",
+      "contentId": "NP183",
+      "watchId": "W183",
+      "shareId": "S183",
+      "tmdbId": 1510517,
+      "kind": "movie",
+      "title": "Atlas King",
+      "year": 2025,
+      "country": "USA",
+      "genres": [
+        "Drama"
+      ],
+      "language": "Swahili Narrated",
+      "swahiliNarrated": true,
+      "rating": 7.6,
+      "votes": "6.8k",
+      "durationMinutes": 120,
+      "durationLabel": "2h",
+      "ageRating": "13+",
+      "synopsisSw": "Atlas King (Imetafsiriwa kwa Kiswahili) — Ex-fighter returns from exile to bury his best friend and confront old rivalries. Reuniting with his godson, a streetwise enforcer entangled with a powerful crime syndicate, the tw...",
+      "synopsisEn": "Ex-fighter returns from exile to bury his best friend and confront old rivalries. Reuniting with his godson, a streetwise enforcer entangled with a powerful crime syndicate, the tw...",
+      "image": "https://image.tmdb.org/t/p/w500/kiqTyCJxng3X6KFiyQ4GqJa0N8e.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/original/qbSUXnjEMO09BT7cKsLCb1SsZid.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#18181B",
+        "gradientVia": "#27272A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "isNew": true,
+      "streamUrl": "https://vz-6aac71b9-360.b-cdn.net/b916f0bd-59e5-4acc-bf30-500497d75af2/play_480p.mp4",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Atlas King — Tazama sasa kwenye NeliPlay.",
+          "en": "Atlas King — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "wilderness-jungle",
+      "contentId": "NP184",
+      "watchId": "W184",
+      "shareId": "S184",
+      "tmdbId": 791523,
+      "kind": "movie",
+      "title": "Wilderness Jungle",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Animation"
+      ],
+      "language": "English",
+      "swahiliNarrated": false,
+      "rating": 8.4,
+      "votes": "24.6k",
+      "durationMinutes": 132,
+      "durationLabel": "2h 12m",
+      "ageRating": "13+",
+      "synopsisSw": "Wilderness Jungle (Wildwood) — Prue na rafiki yake Curtis wanaingia kwenye msitu wa ajabu kumwokoa mdogo wake aliyetekwa, ambako wanakutana na jeshi la wanyama na siri za kale.",
+      "synopsisEn": "Teenage girl Prue and her classmate Curtis venture into an enchanted, forbidden forest outside Portland in search of her kidnapped baby brother, encountering warring creatures and an outcast with dark magic.",
+      "image": "https://upload.wikimedia.org/wikipedia/en/a/aa/Wildwood_2026_poster.jpg",
+      "backdropImage": "https://upload.wikimedia.org/wikipedia/en/a/aa/Wildwood_2026_poster.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#132A1E",
+        "gradientVia": "#1F3F2B",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "canopy"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/aKrAgARe/index.m3u8",
+      "sourceProvider": "hongniu",
+      "streamUrl": "https://hn.bfvvs.com/play/aKrAgARe/index.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Wilderness Jungle — Tazama sasa kwenye NeliPlay.",
+          "en": "Wilderness Jungle — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "how-to-rob-a-bank",
+      "contentId": "NP185",
+      "watchId": "W185",
+      "shareId": "S185",
+      "tmdbId": 1437511,
+      "kind": "movie",
+      "title": "How to Rob a Bank",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Crime"
+      ],
+      "language": "English",
+      "swahiliNarrated": false,
+      "rating": 7.9,
+      "votes": "19.2k",
+      "durationMinutes": 114,
+      "durationLabel": "1h 54m",
+      "ageRating": "13+",
+      "synopsisSw": "How to Rob a Bank — Kundi la wezi wa benki wanakwepa polisi kwa kuweka matukio yao mtandaoni huku msako mkali wa polisi ukizidi kuwasogelea.",
+      "synopsisEn": "A daring crew of bank robbers turns every heist into a viral social-media spectacle while relentless federal agents close in on their hideout.",
+      "artworkTheme": {
+        "gradientFrom": "#23121E",
+        "gradientVia": "#331A2B",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "city"
+      },
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/b2kGyRzd/index.m3u8",
+      "sourceProvider": "hongniu",
+      "streamUrl": "https://hn.bfvvs.com/play/b2kGyRzd/index.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "How to Rob a Bank — Tazama sasa kwenye NeliPlay.",
+          "en": "How to Rob a Bank — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "an-angel-in-my-stocking",
+      "contentId": "NP186",
+      "watchId": "W186",
+      "shareId": "S186",
+      "tmdbId": 1773280,
+      "kind": "movie",
+      "title": "An Angel in My Stocking",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Drama"
+      ],
+      "language": "English",
+      "swahiliNarrated": false,
+      "rating": 7.5,
+      "votes": "8.4k",
+      "durationMinutes": 90,
+      "durationLabel": "1h 30m",
+      "ageRating": "PG",
+      "synopsisSw": "An Angel in My Stocking — Wakati wa dhoruba ya baridi msimu wa sikukuu, Amanda anakwama katika mji mdogo akiwa na mume wake wa zamani huku mgeni wa ajabu akidai kuwa malaika wake mlezi.",
+      "synopsisEn": "Stranded in a snowed-in mountain town during the holidays, Amanda ends up stuck with her ex-husband while a quirky traveler insisting he is her guardian angel guides them toward a second chance.",
+      "artworkTheme": {
+        "gradientFrom": "#26161C",
+        "gradientVia": "#38212A",
+        "gradientTo": "#0A0A0C",
+        "accent": "#FF7A1A",
+        "motif": "horizon"
+      },
+      "isNew": true,
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/aQWAPQZd/index.m3u8",
+      "sourceProvider": "hongniu",
+      "streamUrl": "https://hn.bfvvs.com/play/aQWAPQZd/index.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "An Angel in My Stocking — Tazama sasa kwenye NeliPlay.",
+          "en": "An Angel in My Stocking — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "klara-and-the-sun",
+      "contentId": "NP187",
+      "watchId": "W187",
+      "shareId": "S187",
+      "tmdbId": 858035,
+      "kind": "movie",
+      "title": "Klara and the Sun",
+      "year": 2026,
+      "country": "USA",
+      "genres": [
+        "Sci-Fi"
+      ],
+      "language": "English",
+      "swahiliNarrated": false,
+      "rating": 8.1,
+      "votes": "21.4k",
+      "durationMinutes": 116,
+      "durationLabel": "1h 56m",
+      "ageRating": "PG",
+      "synopsisSw": "Klara and the Sun — Klara, roboti rafiki anayetumia nishati ya jua, anaangalia dunia kwa matumaini huku akijitahidi kumlinda msichana mgonjwa Josie kutokana na upweke.",
+      "synopsisEn": "From her place in a store window, solar-powered Artificial Friend Klara observes human behavior and hopes to be chosen by a customer, ultimately bonding with young Josie in a near-future world.",
+      "image": "https://upload.wikimedia.org/wikipedia/en/7/77/Klara_and_the_Sun_%28film%29_poster.jpg",
+      "backdropImage": "https://upload.wikimedia.org/wikipedia/en/7/77/Klara_and_the_Sun_%28film%29_poster.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#2B1E12",
+        "gradientVia": "#3D2919",
+        "gradientTo": "#0A0A0C",
+        "accent": "#FF7A1A",
+        "motif": "rings"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/b4xW1M0b/index.m3u8",
+      "sourceProvider": "hongniu",
+      "streamUrl": "https://hn.bfvvs.com/play/b4xW1M0b/index.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Klara and the Sun — Tazama sasa kwenye NeliPlay.",
+          "en": "Klara and the Sun — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "secret-soldier",
+      "contentId": "NP188",
+      "watchId": "W188",
+      "shareId": "S188",
+      "imdbId": "tt37563690",
+      "kind": "movie",
+      "title": "Secret Soldier",
+      "year": 2026,
+      "country": "India",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Telugu",
+      "swahiliNarrated": false,
+      "rating": 7.8,
+      "votes": "11.3k",
+      "durationMinutes": 136,
+      "durationLabel": "2h 16m",
+      "ageRating": "13+",
+      "synopsisSw": "Secret Soldier — Mzalendo anayeishi maisha ya siri na rafiki yake wanapambana kufichua njama nzito ya usalama wa taifa katikati ya usaliti na ujasusi.",
+      "synopsisEn": "A conflicted operative and his reluctant friend navigate a high-stakes web of deception, identity crisis, and betrayal to stop a dangerous national security conspiracy.",
+      "artworkTheme": {
+        "gradientFrom": "#1B1829",
+        "gradientVia": "#28233C",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "storm"
+      },
+      "isNew": true,
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/dwpnGJze/index.m3u8",
+      "sourceProvider": "hongniu",
+      "streamUrl": "https://hn.bfvvs.com/play/dwpnGJze/index.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Secret Soldier — Tazama sasa kwenye NeliPlay.",
+          "en": "Secret Soldier — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "papers",
+      "contentId": "NP189",
+      "watchId": "W189",
+      "shareId": "S189",
+      "tmdbId": 1237601,
+      "kind": "movie",
+      "title": "Papers",
+      "year": 2025,
+      "country": "Spain",
+      "genres": [
+        "Thriller"
+      ],
+      "language": "Spanish",
+      "swahiliNarrated": false,
+      "rating": 7.7,
+      "votes": "9.6k",
+      "durationMinutes": 118,
+      "durationLabel": "1h 58m",
+      "ageRating": "13+",
+      "synopsisSw": "Papers (Papeles) — Ana Méndez, mkurugenzi wa sheria katika kampuni ya kifedha, anakimbia vyombo vya dola baada ya kuvuja kwa mamilioni ya nyaraka za siri.",
+      "synopsisEn": "Inspired by the Panama Papers leak, legal director Ana Méndez sees her world collapse overnight when millions of confidential offshore files surface, forcing her to flee global authorities.",
+      "artworkTheme": {
+        "gradientFrom": "#151D29",
+        "gradientVia": "#1F2B3D",
+        "gradientTo": "#0A0A0C",
+        "accent": "#3B82F6",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/en5Gvwpd/index.m3u8",
+      "sourceProvider": "hongniu",
+      "streamUrl": "https://hn.bfvvs.com/play/en5Gvwpd/index.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "Papers — Tazama sasa kwenye NeliPlay.",
+          "en": "Papers — Now streaming on NeliPlay."
+        }
+      ]
+    },
+    {
+      "id": "the-wave",
+      "contentId": "NP190",
+      "watchId": "W190",
+      "shareId": "S190",
+      "tmdbId": 1229563,
+      "kind": "movie",
+      "title": "The Wave",
+      "year": 2025,
+      "country": "Chile",
+      "genres": [
+        "Drama"
+      ],
+      "language": "Spanish",
+      "swahiliNarrated": false,
+      "rating": 7.8,
+      "votes": "10.5k",
+      "durationMinutes": 112,
+      "durationLabel": "1h 52m",
+      "ageRating": "13+",
+      "synopsisSw": "The Wave (La ola) — Mwanafunzi wa muziki Julia anajiunga na vuguvugu la wanafunzi nchini Chile kupigania haki na mabadiliko kupitia sauti na nyimbo.",
+      "synopsisEn": "A passionate music student becomes an unexpected voice inside Chile's historic 2018 student movement, turning personal courage into a soaring musical drama.",
+      "artworkTheme": {
+        "gradientFrom": "#1D1629",
+        "gradientVia": "#2D213F",
+        "gradientTo": "#0A0A0C",
+        "accent": "#F41E83",
+        "motif": "ocean"
+      },
+      "isNew": true,
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/ejRAojWe/index.m3u8",
+      "sourceProvider": "hongniu",
+      "streamUrl": "https://hn.bfvvs.com/play/ejRAojWe/index.m3u8",
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 9,
+          "sw": "The Wave — Tazama sasa kwenye NeliPlay.",
+          "en": "The Wave — Now streaming on NeliPlay."
+        }
+      ]
+    }
+  ],
+  "liveChannels": [
+    {
+      "id": "bein-sports",
+      "contentId": "LV101",
+      "watchId": "WL101",
+      "shareId": "SL101",
+      "name": "beIN Sports XTRA",
+      "country": "Global",
+      "categorySw": "Michezo · Soka",
+      "categoryEn": "Sports · Football",
+      "currentShowSw": "Michezo na Habari Live",
+      "currentShowEn": "Live Sports & Highlights",
+      "nextShowSw": "Uchambuzi wa Mechi",
+      "nextShowEn": "Matchday Highlights",
+      "descriptionSw": "Mechi za moja kwa moja za kimataifa na uchambuzi wa michezo.",
+      "descriptionEn": "International football matches, leagues, and live sports coverage.",
+      "viewers": "28.5k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/commons/d/d6/BeIN_Sports_logo_%28vertical_version%29.svg",
+      "streamUrl": "https://bein-xtra-bein.amagi.tv/playlist.m3u8",
+      "shortCode": "BN",
+      "streamTag": "sports"
+    },
+    {
+      "id": "espn-7",
+      "contentId": "LV102",
+      "watchId": "WL102",
+      "shareId": "SL102",
+      "name": "ESPN 2 HD",
+      "country": "USA",
+      "categorySw": "Michezo · Kimataifa",
+      "categoryEn": "Sports · International",
+      "currentShowSw": "SportsCenter Live",
+      "currentShowEn": "ESPN Live Action",
+      "nextShowSw": "Mechi ya Usiku",
+      "nextShowEn": "Prime Matchup",
+      "descriptionSw": "Matangazo ya michezo mbalimbali moja kwa moja kutoka ESPN.",
+      "descriptionEn": "Live international sports broadcasts and match highlights.",
+      "viewers": "14.7k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/7/7f/ESPN_7_logo.svg/960px-ESPN_7_logo.svg.png",
+      "streamUrl": "http://85.237.89.160:9590/usa-s/ESPN-2-HD/index.m3u8",
+      "shortCode": "E7",
+      "streamTag": "sports"
+    },
+    {
+      "id": "fox-sports-news",
+      "contentId": "LV103",
+      "watchId": "WL103",
+      "shareId": "SL103",
+      "name": "Fox Sports News",
+      "country": "USA",
+      "categorySw": "Habari za Michezo",
+      "categoryEn": "Sports News",
+      "currentShowSw": "Fox Sports Bulletin",
+      "currentShowEn": "Fox Sports News Live",
+      "nextShowSw": "Uchambuzi wa Ligi",
+      "nextShowEn": "League Wrap Up",
+      "descriptionSw": "Habari za hivi punde za michezo na matokeo ya ligi duniani.",
+      "descriptionEn": "24/7 breaking sports news, scores, and studio commentary.",
+      "viewers": "10.1k",
+      "previewImage": "https://i.imgur.com/FhMQrJk.png",
+      "streamUrl": "https://skynewsau-live-premium.akamaized.net/hls/live/2105307/foxsportsnews/live_1080p.m3u8",
+      "shortCode": "FS",
+      "streamTag": "sports"
+    },
+    {
+      "id": "nbc-sports-now",
+      "contentId": "LV104",
+      "watchId": "WL104",
+      "shareId": "SL104",
+      "name": "NBC Sports NOW",
+      "country": "USA",
+      "categorySw": "Michezo · Live",
+      "categoryEn": "Sports · Live",
+      "currentShowSw": "NBC Sports Studio Live",
+      "currentShowEn": "NBC Sports NOW",
+      "nextShowSw": "Highlights & Analysis",
+      "nextShowEn": "Post-Game Analysis",
+      "descriptionSw": "Matangazo ya moja kwa moja ya michezo na uchambuzi kutoka NBC.",
+      "descriptionEn": "Live sports talk, events, and highlights from NBC Sports.",
+      "viewers": "12.3k",
+      "previewImage": "https://i.imgur.com/EzNf2Yx.png",
+      "streamUrl": "https://d4whmvwm0rdvi.cloudfront.net/10007/99993008/hls/master.m3u8?ads.xumo_channelId=99993008",
+      "shortCode": "NB",
+      "streamTag": "sports"
+    },
+    {
+      "id": "real-madrid-tv",
+      "contentId": "LV105",
+      "watchId": "WL105",
+      "shareId": "SL105",
+      "name": "Real Madrid TV",
+      "country": "Spain",
+      "categorySw": "Michezo · Klabu",
+      "categoryEn": "Sports · Football Club",
+      "currentShowSw": "Real Madrid Live Feed",
+      "currentShowEn": "Real Madrid TV English",
+      "nextShowSw": "Mazoezi na Mechi",
+      "nextShowEn": "Training & Match Classics",
+      "descriptionSw": "Habari za klabu ya Real Madrid, mahojiano ya wachezaji na mechi.",
+      "descriptionEn": "Official Real Madrid club channel featuring training, interviews, and classics.",
+      "viewers": "17.6k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSqZKGMKFxGg4ztxI_Saar2JHCDDdg9gX31gx1tZ5CKgDpTm-RMQuKfSodr&s=10",
+      "streamUrl": "https://rmtv.akamaized.net/hls/live/2043154/rmtv-en-web/bitrate_3.m3u8",
+      "shortCode": "RM",
+      "streamTag": "sports"
+    },
+    {
+      "id": "mutv",
+      "contentId": "LV106",
+      "watchId": "WL106",
+      "shareId": "SL106",
+      "name": "MUTV",
+      "country": "UK",
+      "categorySw": "Michezo · Klabu",
+      "categoryEn": "Sports · Football Club",
+      "currentShowSw": "Manchester United TV",
+      "currentShowEn": "MUTV Live Studio",
+      "nextShowSw": "Matchday Review",
+      "nextShowEn": "United Matchday Review",
+      "descriptionSw": "Kituo rasmi cha Manchester United — mechi za kihistoria na mahojiano.",
+      "descriptionEn": "Official Manchester United network with live studio shows and highlights.",
+      "viewers": "18.9k",
+      "previewImage": "https://d2n0069hmnqmmx.cloudfront.net/epgdata/1.0/newchanlogos/512/512/skychb1834.png",
+      "streamUrl": "https://fastly.live.brightcove.com/6374054671112/eu-west-1/6058004203001/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJob3N0IjoiYXplMnp5LmVncmVzcy55ODN1ZWIiLCJhY2NvdW50X2lkIjoiNjA1ODAwNDIwMzAwMSIsImVobiI6ImZhc3RseS5saXZlLmJyaWdodGNvdmUuY29tIiwiaXNzIjoiYmxpdmUtcGxheWJhY2stc291cmNlLWFwaSIsInN1YiI6InBhdGhtYXB0b2tlbiIsImF1ZCI6WyI2MDU4MDA0MjAzMDAxIl0sImp0aSI6IjYzNzQwNTQ2NzExMTIifQ.3FmuTna3DAmY7xlhK5fk6LMrosrtrR5VsU2QOgYO5y4/chunklist__1.m3u8",
+      "shortCode": "MU",
+      "streamTag": "sports"
+    },
+    {
+      "id": "fifa-women",
+      "contentId": "LV107",
+      "watchId": "WL107",
+      "shareId": "SL107",
+      "name": "FIFA+ Women",
+      "country": "Global",
+      "categorySw": "Michezo · Soka la Wanawake",
+      "categoryEn": "Sports · Football",
+      "currentShowSw": "FIFA+ Women’s Football",
+      "currentShowEn": "FIFA+ Women Live",
+      "nextShowSw": "World Cup Classics",
+      "nextShowEn": "Tournament Highlights",
+      "descriptionSw": "Mechi za soka la wanawake, makala maalum na historia ya FIFA.",
+      "descriptionEn": "Dedicated FIFA+ stream showcasing women’s international football.",
+      "viewers": "7.4k",
+      "previewImage": "https://i.ibb.co/LhpwRm8V/GB3800009-F0-20251028-T010335-SQUARE.png",
+      "streamUrl": "https://95cedebd.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fRklGQVBsdXNFbmdsaXNoX0hMUw/playlist.m3u8",
+      "shortCode": "FW",
+      "streamTag": "sports"
+    },
+    {
+      "id": "bek-sports",
+      "contentId": "LV108",
+      "watchId": "WL108",
+      "shareId": "SL108",
+      "name": "BEK Sports",
+      "country": "USA",
+      "categorySw": "Michezo · Live",
+      "categoryEn": "Sports · Network",
+      "currentShowSw": "BEK Live Sports",
+      "currentShowEn": "BEK Sports Broadcast",
+      "nextShowSw": "Evening Match",
+      "nextShowEn": "Prime Sports Coverage",
+      "descriptionSw": "Matangazo ya michezo na mashindano ya moja kwa moja.",
+      "descriptionEn": "Regional and collegiate live sports coverage.",
+      "viewers": "5.8k",
+      "previewImage": "https://cdn.tvpassport.com/image/station/100x100/beksports.png",
+      "streamUrl": "https://cdn3.wowza.com/5/ZWQ1K2NYTmpFbGsr/BEK-WOWZA-1/smil:BEKPRIMEW.smil/chunklist_b3596000_slENG.m3u8",
+      "shortCode": "BK",
+      "streamTag": "sports"
+    },
+    {
+      "id": "inter-tv",
+      "contentId": "LV109",
+      "watchId": "WL109",
+      "shareId": "SL109",
+      "name": "Inter TV",
+      "country": "Italy",
+      "categorySw": "Michezo · Klabu",
+      "categoryEn": "Sports · Football Club",
+      "currentShowSw": "Inter Milan Live",
+      "currentShowEn": "Inter TV Broadcast",
+      "nextShowSw": "Serie A Archive",
+      "nextShowEn": "Match Analysis",
+      "descriptionSw": "Kituo cha Inter Milan — habari, mazoezi na historia ya klabu.",
+      "descriptionEn": "Official Inter Milan club television with match highlights and news.",
+      "viewers": "9.5k",
+      "previewImage": "https://i.imgur.com/FUTqh2L.png",
+      "streamUrl": "https://d3k8wzt41aflvx.cloudfront.net/INTERTV/Live_aac128.m3u8",
+      "shortCode": "IN",
+      "streamTag": "sports"
+    },
+    {
+      "id": "red-bull-tv",
+      "contentId": "LV110",
+      "watchId": "WL110",
+      "shareId": "SL110",
+      "name": "Red Bull TV",
+      "country": "Global",
+      "categorySw": "Michezo · Matukio",
+      "categoryEn": "Sports · Action",
+      "currentShowSw": "Extreme Sports Live",
+      "currentShowEn": "Red Bull Live Events",
+      "nextShowSw": "Motorsport & Adventure",
+      "nextShowEn": "World Rally & Cliff Diving",
+      "descriptionSw": "Matukio ya kusisimua ya michezo, mbio za magari na tamasha za muziki.",
+      "descriptionEn": "Global extreme sports, motorsports, and adventure documentaries.",
+      "viewers": "13.2k",
+      "previewImage": "https://i.postimg.cc/8c78JM28/image.png",
+      "streamUrl": "https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8",
+      "shortCode": "RB",
+      "streamTag": "sports"
+    },
+    {
+      "id": "tnt-sports-1",
+      "contentId": "LV111",
+      "watchId": "WL111",
+      "shareId": "SL111",
+      "name": "TNT Sports 1 HD",
+      "country": "UK",
+      "categorySw": "Michezo · HD",
+      "categoryEn": "Sports · HD",
+      "currentShowSw": "TNT Sports 1 Live",
+      "currentShowEn": "TNT Sports 1 HD",
+      "nextShowSw": "Champions Highlights",
+      "nextShowEn": "Matchday Live",
+      "descriptionSw": "Matangazo ya moja kwa moja ya michezo katika ubora wa HD.",
+      "descriptionEn": "Live HD sports action and studio coverage.",
+      "viewers": "22.4k",
+      "previewImage": "https://i.ibb.co/R4NBCtMm/4ae6eef1-b7ab-4fcd-bc20-18ac49124d95.jpg",
+      "streamUrl": "https://cdn3.wowza.com/5/ZWQ1K2NYTmpFbGsr/BEK-WOWZA-1/smil:BEKPRIMEW.smil/playlist.m3u8",
+      "shortCode": "T1",
+      "streamTag": "sports"
+    },
+    {
+      "id": "tnt-sports-2",
+      "contentId": "LV112",
+      "watchId": "WL112",
+      "shareId": "SL112",
+      "name": "TNT Sports 2 HD",
+      "country": "UK",
+      "categorySw": "Michezo · HD",
+      "categoryEn": "Sports · HD",
+      "currentShowSw": "TNT Sports 2 Live",
+      "currentShowEn": "TNT Sports 2 HD",
+      "nextShowSw": "Combat & Athletics",
+      "nextShowEn": "Evening Arena Live",
+      "descriptionSw": "Michezo ya moja kwa moja, ndondi, soka na riadha.",
+      "descriptionEn": "Live sports network covering football, combat sports, and athletics.",
+      "viewers": "16.8k",
+      "previewImage": "https://i.ibb.co/R4NBCtMm/4ae6eef1-b7ab-4fcd-bc20-18ac49124d95.jpg",
+      "streamUrl": "https://dpv6ceilvhyrw.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-7ufe851j0vqbg/playlist.m3u8",
+      "shortCode": "T2",
+      "streamTag": "sports"
+    },
+    {
+      "id": "baby-tv",
+      "contentId": "LV113",
+      "watchId": "WL113",
+      "shareId": "SL113",
+      "name": "Baby TV",
+      "country": "Global",
+      "categorySw": "Watoto · Katuni",
+      "categoryEn": "Kids · Preschool",
+      "currentShowSw": "Vipindi vya Watoto Wadogo",
+      "currentShowEn": "Early Learning Songs & Cartoons",
+      "nextShowSw": "Hadithi za Kulala",
+      "nextShowEn": "Bedtime Melodies",
+      "descriptionSw": "Vipindi salama na vya kujifunza kwa watoto wadogo.",
+      "descriptionEn": "Gentle educational cartoons and nursery songs for toddlers.",
+      "viewers": "9.1k",
+      "previewImage": "https://i.ibb.co/B0D1MgZ/Baby-TV-logo.png",
+      "streamUrl": "https://stmv1.srvif.com/gospelcartoon/gospelcartoon/playlist.m3u8",
+      "shortCode": "BT",
+      "streamTag": "kids"
+    },
+    {
+      "id": "cartoon-network",
+      "contentId": "LV114",
+      "watchId": "WL114",
+      "shareId": "SL114",
+      "name": "Cartoon Network",
+      "country": "USA",
+      "categorySw": "Watoto · Katuni",
+      "categoryEn": "Kids · Animation",
+      "currentShowSw": "Cartoon Network Live",
+      "currentShowEn": "Classic & New Cartoons",
+      "nextShowSw": "Adventure Time Marathon",
+      "nextShowEn": "Adventure Time",
+      "descriptionSw": "Katuni pendwa za watoto na familia saa 24.",
+      "descriptionEn": "Non-stop animated adventures and comedy series for kids.",
+      "viewers": "21.3k",
+      "previewImage": "https://i.ibb.co/8gV4tq4g/1000221079.png",
+      "streamUrl": "https://cdn4.skygo.mn/live/disk1/Cartoon_Network/HLSv3-FTA/Cartoon_Network.m3u8",
+      "shortCode": "CN",
+      "streamTag": "kids"
+    },
+    {
+      "id": "cbeebies",
+      "contentId": "LV115",
+      "watchId": "WL115",
+      "shareId": "SL115",
+      "name": "PBS Kids",
+      "country": "UK",
+      "categorySw": "Watoto · Elimu",
+      "categoryEn": "Kids · Learning",
+      "currentShowSw": "Vipindi vya Elimu na Watoto",
+      "currentShowEn": "Educational Kids Shows",
+      "nextShowSw": "Storytime Hour",
+      "nextShowEn": "Bedtime Stories",
+      "descriptionSw": "Kituo cha katuni na elimu kwa watoto 24/7.",
+      "descriptionEn": "24/7 educational kids entertainment and animated adventures.",
+      "viewers": "8.2k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/en/thumb/5/5f/PBS_Kids_logo.svg/512px-PBS_Kids_logo.svg.png",
+      "streamUrl": "https://livestream.pbskids.org/out/v1/14507d931bbe48a69287e4850e53443c/est.m3u8",
+      "shortCode": "CB",
+      "streamTag": "kids"
+    },
+    {
+      "id": "lego-channel",
+      "contentId": "LV116",
+      "watchId": "WL116",
+      "shareId": "SL116",
+      "name": "LEGO Channel",
+      "country": "Global",
+      "categorySw": "Watoto · Ubunifu",
+      "categoryEn": "Kids · Animation",
+      "currentShowSw": "LEGO Ninjago & Friends",
+      "currentShowEn": "LEGO Animated Adventures",
+      "nextShowSw": "LEGO City Builders",
+      "nextShowEn": "LEGO City Stories",
+      "descriptionSw": "Filamu fupi na katuni za ubunifu wa LEGO.",
+      "descriptionEn": "Action-packed LEGO Ninjago, City, and Friends episodes.",
+      "viewers": "7.6k",
+      "previewImage": "https://i.imgur.com/xePwW13.png",
+      "streamUrl": "https://dltiqboxjw21d.cloudfront.net/index.m3u8",
+      "shortCode": "LG",
+      "streamTag": "kids"
+    },
+    {
+      "id": "moonbug-kids",
+      "contentId": "LV117",
+      "watchId": "WL117",
+      "shareId": "SL117",
+      "name": "Moonbug Kids",
+      "country": "UK",
+      "categorySw": "Watoto · Nyimbo",
+      "categoryEn": "Kids · Family",
+      "currentShowSw": "CoComelon & Blippi",
+      "currentShowEn": "Moonbug Kids Favorites",
+      "nextShowSw": "Little Angel Songs",
+      "nextShowEn": "Sing-Along Hour",
+      "descriptionSw": "Vipindi maarufu vya watoto na nyimbo za kujifunza.",
+      "descriptionEn": "Popular kids shows, nursery rhymes, and playful learning.",
+      "viewers": "14.5k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSYUJh9fLEdYSmF93ijEnWQCBG8EBZCH3l22pG_RpHydg&s=10",
+      "streamUrl": "https://mumbai-edge.smartplaytv.in/Moonbug/tracks-v1a1/mono.m3u8",
+      "shortCode": "MB",
+      "streamTag": "kids"
+    },
+    {
+      "id": "nick-jr",
+      "contentId": "LV118",
+      "watchId": "WL118",
+      "shareId": "SL118",
+      "name": "Nick Jr.",
+      "country": "USA",
+      "categorySw": "Watoto · Katuni",
+      "categoryEn": "Kids · Preschool",
+      "currentShowSw": "PAW Patrol & Friends",
+      "currentShowEn": "Nick Jr. Live",
+      "nextShowSw": "Blaze & The Monster Machines",
+      "nextShowEn": "Afternoon Adventures",
+      "descriptionSw": "Katuni za PAW Patrol, Dora na vipindi vingine vya watoto.",
+      "descriptionEn": "Preschool favorites including PAW Patrol and interactive adventures.",
+      "viewers": "16.1k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Nick_Jr._logo_2023_(outline).svg/960px-Nick_Jr._logo_2023_(outline).svg.png",
+      "streamUrl": "https://stream8.cinerama.uz/1501/tracks-v1a1/mono.m3u8",
+      "shortCode": "NJ",
+      "streamTag": "kids"
+    },
+    {
+      "id": "mr-bean",
+      "contentId": "LV119",
+      "watchId": "WL119",
+      "shareId": "SL119",
+      "name": "Mr Bean Live Action",
+      "country": "UK",
+      "categorySw": "Vichekesho · Familia",
+      "categoryEn": "Comedy · Classic",
+      "currentShowSw": "Mr Bean Classic Episodes",
+      "currentShowEn": "Mr Bean Live Action",
+      "nextShowSw": "Mr Bean Holiday Special",
+      "nextShowEn": "Mr Bean Comedy Hour",
+      "descriptionSw": "Vipindi vya vichekesho vya Mr Bean saa 24 kwa familia nzima.",
+      "descriptionEn": "Non-stop classic Mr Bean live-action comedy episodes.",
+      "viewers": "19.8k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRWM8SdLFRvr2dkOeHaGo6UYkc20lkllZzmcoKYa8gB1A&s",
+      "streamUrl": "https://amg00627-amg00627c40-rakuten-uk-5725.playouts.now.amagi.tv/ts-eu-w1-n2/playlist/amg00627-banijayfast-mrbeanpopupcc-rakutenuk/cb543d177c6c64869cd43e61cef343a3f9591fde1d6988693eb5518975d1073edce2a59caa08ff16388f1ede7f0a66413a3e951fda77118fd87eb141453c5728cfffe729a2c05616b7db083429b56a062a866a68ac39437ed0e21f48a238b6720a5aa82a66443d80b846ac7354db80148b61299bce8c37683f03409a5e5afba358b1ebb05f4cdd65f4b14e55c17c40b59f43c8821da689dd539d5e8274f1119ac4f3ddd5438bd0f30493758a82f931581fadba3bfbfd5cb8c09b67309d03592c7c74c0d3597ad35efc21625aeaf6c8be1f9f59aedb6fe9324698cd91f1951af1cbd301566c52ff6898ff083518a2d6526226efc1a198c430208255faaee8dc7e4654977e776ac677d12e2739dfa88544c48b229fb8278aa37a5d16f4d114cbd3e2d8af878444ca719187ecce690b0e4214128a58959f6ff020c937fd9d446f0f1b04e5b17df0abf512706e468d851ef31618b2d4c2c3fc0629c56d1e15b9358f1555229c7a3c3cd62cff9b2e65c67359d27b6ead2a40ea28cbb122f1a8ccf6466ae5aca06ccb2fbee544828c41c30b1b560db4fe2925356f75c2e16b0870348372edddceee601a428bd3c8edcb47371733750a5b6b836cfc3c39a6e31f49cc00dfad25b9b1e9673d1e0075/87/1280x720_3329040/index.m3u8",
+      "shortCode": "MB",
+      "streamTag": "general"
+    },
+    {
+      "id": "bbc-news",
+      "contentId": "LV120",
+      "watchId": "WL120",
+      "shareId": "SL120",
+      "name": "BBC News",
+      "country": "UK",
+      "categorySw": "Habari · Dunia",
+      "categoryEn": "News · Global",
+      "currentShowSw": "BBC World News Live",
+      "currentShowEn": "BBC World News Bulletin",
+      "nextShowSw": "Focus on Africa",
+      "nextShowEn": "Focus on Africa",
+      "descriptionSw": "Habari za kimataifa na ripoti kutoka Afrika na duniani kote.",
+      "descriptionEn": "24-hour international breaking news and global analysis from the BBC.",
+      "viewers": "23.4k",
+      "previewImage": "https://yt3.googleusercontent.com/v4JamQ9B-PUiJHjmZQs9UwTaoLQW8vijJMMpV5QvA2wHQ6iwWM8Q1s6O4jgTl0dtDigVWAi7SA=s900-c-k-c0x00ffffff-no-rj",
+      "streamUrl": "https://vs-hls-push-ww-live.akamaized.net/x=4/i=urn:bbc:pips:service:bbc_news_channel_hd/t=3840/v=pv14/b=5070016/main.m3u8",
+      "shortCode": "BB",
+      "streamTag": "news"
+    },
+    {
+      "id": "cnn-international",
+      "contentId": "LV121",
+      "watchId": "WL121",
+      "shareId": "SL121",
+      "name": "Al Jazeera English",
+      "country": "USA",
+      "categorySw": "Habari · Dunia",
+      "categoryEn": "News · Global",
+      "currentShowSw": "Habari za Dunia Live",
+      "currentShowEn": "Global News Live",
+      "nextShowSw": "Quest Means Business",
+      "nextShowEn": "Global Markets Update",
+      "descriptionSw": "Taarifa za habari za kimataifa na makala 24/7.",
+      "descriptionEn": "24/7 international breaking news, live reports, and documentaries.",
+      "viewers": "18.1k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/en/thumb/f/f2/Aljazeera_eng.svg/512px-Aljazeera_eng.svg.png",
+      "streamUrl": "https://live-hls-apps-aje-fa.getaj.net/AJE/index.m3u8",
+      "shortCode": "CN",
+      "streamTag": "news"
+    },
+    {
+      "id": "sabc-news",
+      "contentId": "LV122",
+      "watchId": "WL122",
+      "shareId": "SL122",
+      "name": "SABC News",
+      "country": "South Africa",
+      "categorySw": "Habari · Afrika",
+      "categoryEn": "News · Africa",
+      "currentShowSw": "SABC News Live",
+      "currentShowEn": "South Africa & Continent News",
+      "nextShowSw": "The Globe Tonight",
+      "nextShowEn": "Evening Current Affairs",
+      "descriptionSw": "Habari kutoka Afrika Kusini na bara zima la Afrika.",
+      "descriptionEn": "Live South African and pan-African news, politics, and economy.",
+      "viewers": "9.4k",
+      "previewImage": "https://yt3.googleusercontent.com/x5Bgc7UBYZvOHvp3UG91lZbV6ND0YCOi2a026vLPDGIU5GF2qp5JnHnCeLyPegWhEjM5njpN=s900-c-k-c0x00ffffff-no-rj",
+      "streamUrl": "https://sabconetanw.cdn.mangomolo.com/news/smil:news.stream.smil/chunklist_b250000_t64MjQwcA==.m3u8",
+      "shortCode": "SB",
+      "streamTag": "news"
+    },
+    {
+      "id": "wwe-network",
+      "contentId": "LV123",
+      "watchId": "WL123",
+      "shareId": "SL123",
+      "name": "WWE Network TV",
+      "country": "USA",
+      "categorySw": "Michezo · Mieleka",
+      "categoryEn": "Sports · Wrestling",
+      "currentShowSw": "WWE Live Arena",
+      "currentShowEn": "WWE Classics & Highlights",
+      "nextShowSw": "Championship Matches",
+      "nextShowEn": "Main Event Replay",
+      "descriptionSw": "Mapambano ya WWE, matukio makubwa na historia ya mabingwa.",
+      "descriptionEn": "Classic matches, championship rivalries, and WWE specials.",
+      "viewers": "25.2k",
+      "previewImage": "https://i.ibb.co/zW4Jvp6z/WWE-official-logo-svg.png",
+      "streamUrl": "https://dpv6ceilvhyrw.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-7ufe851j0vqbg/playlist.m3u8",
+      "shortCode": "WW",
+      "streamTag": "sports"
+    },
+    {
+      "id": "1-kzn-tv",
+      "contentId": "LV124",
+      "watchId": "WL124",
+      "shareId": "SL124",
+      "name": "Africanews",
+      "country": "Africa",
+      "categorySw": "Habari · Afrika",
+      "categoryEn": "News · Africa",
+      "currentShowSw": "Habari za Afrika Live",
+      "currentShowEn": "Africanews Live Bulletin",
+      "nextShowSw": "Local News & Culture",
+      "nextShowEn": "Community Spotlight",
+      "descriptionSw": "Habari za bara la Afrika na uchambuzi wa kimataifa moja kwa moja.",
+      "descriptionEn": "Pan-African breaking news, business, and live reports.",
+      "viewers": "4.7k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Africanews._logo_2016.svg/512px-Africanews._logo_2016.svg.png",
+      "streamUrl": "https://cdn-euronews.akamaized.net/live/eds/africanews-en/25049/index.m3u8",
+      "shortCode": "KZ",
+      "streamTag": "general"
+    },
+    {
+      "id": "cape-town-tv",
+      "contentId": "LV125",
+      "watchId": "WL125",
+      "shareId": "SL125",
+      "name": "K24 Live",
+      "country": "Kenya",
+      "categorySw": "Habari · Afrika Mashariki",
+      "categoryEn": "News · East Africa",
+      "currentShowSw": "Matangazo ya Afrika Mashariki",
+      "currentShowEn": "East Africa Live Broadcast",
+      "nextShowSw": "Arts & Culture Show",
+      "nextShowEn": "Local Documentaries",
+      "descriptionSw": "Habari, vipindi vya jamii na michezo kutoka Afrika Mashariki.",
+      "descriptionEn": "News, current affairs, and entertainment from East Africa.",
+      "viewers": "4.1k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/K24_TV_Logo.png/512px-K24_TV_Logo.png",
+      "streamUrl": "https://livecdn.premiumfree.tv/afxpstr/K24Backup/index.m3u8",
+      "shortCode": "CT",
+      "streamTag": "general"
+    },
+    {
+      "id": "soweto-tv",
+      "contentId": "LV126",
+      "watchId": "WL126",
+      "shareId": "SL126",
+      "name": "NTV Live",
+      "country": "East Africa",
+      "categorySw": "Habari na Burudani",
+      "categoryEn": "News & Entertainment",
+      "currentShowSw": "Taarifa na Vipindi Live",
+      "currentShowEn": "Live News & Talk Shows",
+      "nextShowSw": "Muziki wa Mjini",
+      "nextShowEn": "Evening Urban Mix",
+      "descriptionSw": "Habari mpya na burudani moja kwa moja kutoka Afrika Mashariki.",
+      "descriptionEn": "Live news coverage, drama, and talk shows.",
+      "viewers": "6.3k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/en/thumb/5/59/NTV_Kenya_logo.png/512px-NTV_Kenya_logo.png",
+      "streamUrl": "https://60417ddeaf0d9.streamlock.net/ntv/videontv/playlist.m3u8",
+      "shortCode": "SW",
+      "streamTag": "general"
+    },
+    {
+      "id": "yahoo-finance",
+      "contentId": "LV127",
+      "watchId": "WL127",
+      "shareId": "SL127",
+      "name": "Bloomberg Originals",
+      "country": "USA",
+      "categorySw": "Biashara · Masoko",
+      "categoryEn": "News · Finance",
+      "currentShowSw": "Uchumi na Teknolojia Live",
+      "currentShowEn": "Global Finance & Tech Live",
+      "nextShowSw": "Closing Bell Analysis",
+      "nextShowEn": "Tech & Stocks Wrap",
+      "descriptionSw": "Habari za fedha, masoko na teknolojia duniani.",
+      "descriptionEn": "Global markets, technology, and documentary series live.",
+      "viewers": "7.9k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Bloomberg_logo.svg/512px-Bloomberg_logo.svg.png",
+      "streamUrl": "https://86fdc85a.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/TEctZ2JfQmxvb21iZXJnT3JpZ2luYWxzX0hMUw/playlist.m3u8",
+      "shortCode": "YF",
+      "streamTag": "news"
+    },
+    {
+      "id": "wild-network",
+      "contentId": "LV128",
+      "watchId": "WL128",
+      "shareId": "SL128",
+      "name": "WILD Network TV",
+      "country": "Global",
+      "categorySw": "Asili · Wanyamapori",
+      "categoryEn": "Nature · Documentary",
+      "currentShowSw": "Wilderness Chronicles",
+      "currentShowEn": "WILD Network Live",
+      "nextShowSw": "Savannah Giants",
+      "nextShowEn": "Ocean Explorers",
+      "descriptionSw": "Makala za wanyamapori, mazingira na uvumbuzi wa asili.",
+      "descriptionEn": "Wildlife documentaries and outdoor exploration around the clock.",
+      "viewers": "6.5k",
+      "previewImage": "https://yt3.googleusercontent.com/ZBZVBI42wYc6U1UTNnIkdjrdtB1WKUeAXDhbTwvDk8zjbeGIvMmdxAHOtzOzC75wHtITnqvSGw=s900-c-k-c0x00ffffff-no-rj",
+      "streamUrl": "https://dfhsahpa45kk2.cloudfront.net/scheduler/scheduleMaster/476/variant/22100055.m3u8",
+      "shortCode": "WN",
+      "streamTag": "general"
+    },
+    {
+      "id": "tom-and-jerry",
+      "contentId": "LV129",
+      "watchId": "WL129",
+      "shareId": "SL129",
+      "name": "Tom and Jerry",
+      "country": "USA",
+      "categorySw": "Watoto · Katuni",
+      "categoryEn": "Kids · Classic Cartoons",
+      "currentShowSw": "Tom & Jerry 24/7",
+      "currentShowEn": "Tom and Jerry Marathon",
+      "nextShowSw": "Classic Chase Collection",
+      "nextShowEn": "Comedy Shorts",
+      "descriptionSw": "Katuni za Tom and Jerry mfululizo bila kukoma.",
+      "descriptionEn": "24/7 classic Tom and Jerry animated episodes for all ages.",
+      "viewers": "26.1k",
+      "previewImage": "https://i.pinimg.com/564x/d2/d0/c6/d2d0c69e6ec56ef717b9bbc23fc8e2fc.jpg",
+      "streamUrl": "https://183.giatvcdn.com/giatvplayout7/giatv-208314/playlist.m3u8",
+      "shortCode": "TJ",
+      "streamTag": "kids"
+    },
+    {
+      "id": "pop-animation",
+      "contentId": "LV130",
+      "watchId": "WL130",
+      "shareId": "SL130",
+      "name": "POP Animation Network",
+      "country": "UK",
+      "categorySw": "Watoto · Katuni",
+      "categoryEn": "Kids · Animation",
+      "currentShowSw": "POP Animation Live",
+      "currentShowEn": "POP Kids Adventures",
+      "nextShowSw": "Superheroes Hour",
+      "nextShowEn": "Cartoon Showcase",
+      "descriptionSw": "Vipindi vya katuni na matukio ya kufurahisha kwa watoto.",
+      "descriptionEn": "High-energy animated series and kids entertainment.",
+      "viewers": "8.4k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSDr0lcgVyDkVpdt6fh7yCYby-shZUQ3K3e_pBwt6j8HA&s=10",
+      "streamUrl": "https://narrative-popkids-rakuten.amagi.tv/1080p/index.m3u8",
+      "shortCode": "PA",
+      "streamTag": "kids"
+    },
+    {
+      "id": "tinypop",
+      "contentId": "LV131",
+      "watchId": "WL131",
+      "shareId": "SL131",
+      "name": "TinyPop",
+      "country": "UK",
+      "categorySw": "Watoto · Wadogo",
+      "categoryEn": "Kids · Preschool",
+      "currentShowSw": "TinyPop Morning Fun",
+      "currentShowEn": "TinyPop Live",
+      "nextShowSw": "Animal Friends",
+      "nextShowEn": "Storytime Adventures",
+      "descriptionSw": "Vipindi vya katuni vilivyochaguliwa kwa watoto wadogo.",
+      "descriptionEn": "Fun and friendly cartoons tailored for young kids.",
+      "viewers": "6.9k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSyM5Eu62q1oj2DS4Do8TFyN2257SQUHVPn0o1ffejChA&s=10",
+      "streamUrl": "https://amg01753-narrativeuk-amg01753c1-rakuten-uk-2339.playouts.now.amagi.tv/1080p/index.m3u8",
+      "shortCode": "TP",
+      "streamTag": "kids"
+    },
+    {
+      "id": "catholic-tv",
+      "contentId": "LV132",
+      "watchId": "WL132",
+      "shareId": "SL132",
+      "name": "Catholic Tv",
+      "country": "USA",
+      "categorySw": "Imani · Jamii",
+      "categoryEn": "Faith · Community",
+      "currentShowSw": "Daily Mass & Reflections",
+      "currentShowEn": "CatholicTV Live",
+      "nextShowSw": "Community Hour",
+      "nextShowEn": "Evening Prayer",
+      "descriptionSw": "Ibada, mafundisho na vipindi vya kiroho vya moja kwa moja.",
+      "descriptionEn": "Daily broadcasts, reflections, and faith programming.",
+      "viewers": "5.2k",
+      "previewImage": "https://media.licdn.com/dms/image/v2/C560BAQGzUvEQbbnRsQ/company-logo_200_200/company-logo_200_200/0/1673453057636/the_catholictv_network_logo?e=2147483647&v=beta&t=mo3aj54Cp47KuRmamrXZKe3L-zMyRpK2YYkwEW7et2U",
+      "streamUrl": "https://catholictvhd-lh.akamaized.net/hls/live/2043390/CTVLiveHD/playlist_1.m3u8",
+      "shortCode": "CT",
+      "streamTag": "general"
+    },
+    {
+      "id": "now-global",
+      "contentId": "LV133",
+      "watchId": "WL133",
+      "shareId": "SL133",
+      "name": "Trace Urban",
+      "country": "Global",
+      "categorySw": "Muziki · Kimataifa",
+      "categoryEn": "Music · International",
+      "currentShowSw": "Muziki wa Kimataifa Live",
+      "currentShowEn": "Urban Hits & Music Videos",
+      "nextShowSw": "Special Report",
+      "nextShowEn": "Global Perspectives",
+      "descriptionSw": "Video bora za muziki na matamasha ya kimataifa masaa 24.",
+      "descriptionEn": "Non-stop urban music hits and live performances 24/7.",
+      "viewers": "7.1k",
+      "previewImage": "https://upload.wikimedia.org/wikipedia/commons/thumb/3/3e/Trace_Urban_logo.svg/512px-Trace_Urban_logo.svg.png",
+      "streamUrl": "https://lightning-traceurban-samsungau.amagi.tv/playlist.m3u8",
+      "shortCode": "NG",
+      "streamTag": "music"
+    },
+    {
+      "id": "ze-cinema",
+      "contentId": "LV134",
+      "watchId": "WL134",
+      "shareId": "SL134",
+      "name": "Bollywood Masala",
+      "country": "India",
+      "categorySw": "Filamu · Bollywood",
+      "categoryEn": "Movies · Bollywood",
+      "currentShowSw": "Filamu za Bollywood Live",
+      "currentShowEn": "24/7 Bollywood Cinema",
+      "nextShowSw": "Evening Blockbuster",
+      "nextShowEn": "Classic Cinema Special",
+      "descriptionSw": "Filamu za Kihindi na burudani ya Bollywood masaa 24.",
+      "descriptionEn": "Non-stop Bollywood blockbuster films and cinema specials.",
+      "viewers": "15.4k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTdG9GLKG_zhevUt2nTSQPIXOHM-CmIXn-YMPYC31rR&s=10",
+      "streamUrl": "https://lamhas.net/bollywoodmasala/index.m3u8",
+      "shortCode": "ZC",
+      "streamTag": "cinema"
+    },
+    {
+      "id": "movie-box",
+      "contentId": "LV135",
+      "watchId": "WL135",
+      "shareId": "SL135",
+      "name": "Movie Box",
+      "country": "Global",
+      "categorySw": "Filamu · Action & Drama",
+      "categoryEn": "Movies · Cinema",
+      "currentShowSw": "Movie Box Feature",
+      "currentShowEn": "Movie Box Live",
+      "nextShowSw": "Late Night Thriller",
+      "nextShowEn": "Action Showcase",
+      "descriptionSw": "Filamu za kusisimua za kimataifa bila kikomo.",
+      "descriptionEn": "Continuous curated feature films across action and drama.",
+      "viewers": "20.6k",
+      "previewImage": "https://archive.org/download/movie-box-logo/movie%20box%20logo.jpg",
+      "streamUrl": "https://cdn4.skygo.mn/live/disk1/Moviebox/HLSv3-FTA/Moviebox.m3u8",
+      "shortCode": "MX",
+      "streamTag": "cinema"
+    },
+    {
+      "id": "trace-latina",
+      "contentId": "LV136",
+      "watchId": "WL136",
+      "shareId": "SL136",
+      "name": "Trace Brazuca",
+      "country": "Global",
+      "categorySw": "Muziki · Kimataifa",
+      "categoryEn": "Music · Hits",
+      "currentShowSw": "Trace Latina Non-Stop",
+      "currentShowEn": "Urban & Latin Hits",
+      "nextShowSw": "Top 10 Countdown",
+      "nextShowEn": "Party Mix Live",
+      "descriptionSw": "Video kali za muziki wa Latin, Afrobeats na pop saa 24.",
+      "descriptionEn": "Non-stop Latin urban music videos, live charts, and DJ mixes.",
+      "viewers": "12.8k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ1v7AjVIoK9whQOmp595LUtSsI59yEMnkdOEteFaWGWw&s=10",
+      "streamUrl": "https://cdn-uw2-prod.tsv2.amagi.tv/linear/amg01131-tracetv-tracebrazuca-samsungbr/playlist.m3u8",
+      "shortCode": "TL",
+      "streamTag": "music"
+    },
+    {
+      "id": "movie-sphere",
+      "contentId": "LV137",
+      "watchId": "WL137",
+      "shareId": "SL137",
+      "name": "Movie Sphere",
+      "country": "USA",
+      "categorySw": "Filamu · Hollywood",
+      "categoryEn": "Movies · Hollywood",
+      "currentShowSw": "MovieSphere Feature",
+      "currentShowEn": "Hollywood Cinema Live",
+      "nextShowSw": "Box Office Spotlight",
+      "nextShowEn": "Evening Action Movie",
+      "descriptionSw": "Filamu maarufu za Hollywood na nyota wa kimataifa.",
+      "descriptionEn": "Studio Hollywood movies streaming live with star-studded casts.",
+      "viewers": "17.3k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVSAzHl4Qy_rIK_fq6E90XZO0ZdmRwyd2088IXjS0c96BwqacsHZ8Asuo&s=10",
+      "streamUrl": "https://amg00353-lionsgatestudio-moviesphere-xumo-zh5u0.amagi.tv/playlist.m3u8",
+      "shortCode": "MS",
+      "streamTag": "cinema"
+    },
+    {
+      "id": "comedy-channel",
+      "contentId": "LV138",
+      "watchId": "WL138",
+      "shareId": "SL138",
+      "name": "Comedy Channel",
+      "country": "Global",
+      "categorySw": "Filamu · Vichekesho",
+      "categoryEn": "Movies · Comedy",
+      "currentShowSw": "Comedy Feature Live",
+      "currentShowEn": "Non-Stop Comedy Movies",
+      "nextShowSw": "Standup & Laughs",
+      "nextShowEn": "Weekend Comedy Night",
+      "descriptionSw": "Filamu na vipindi vya vichekesho saa 24.",
+      "descriptionEn": "Laugh-out-loud movies and comedy specials all day.",
+      "viewers": "10.9k",
+      "previewImage": "https://yt3.googleusercontent.com/qA3cXkcYRZ94HYb9t32lpsq4Gq7fh6o9KVSyEBwszvJM2PmyxBBGzJOuyM3iCFCoXb7YNGK5=s900-c-k-c0x00ffffff-no-rj",
+      "streamUrl": "https://comedyhls.persiana.live/hls/stream.m3u8",
+      "shortCode": "CC",
+      "streamTag": "cinema"
+    },
+    {
+      "id": "movie-korea",
+      "contentId": "LV139",
+      "watchId": "WL139",
+      "shareId": "SL139",
+      "name": "Movie Korea",
+      "country": "South Korea",
+      "categorySw": "Filamu · K-Drama",
+      "categoryEn": "Movies · Korean Cinema",
+      "currentShowSw": "Korean Feature Film",
+      "currentShowEn": "Movie Korea Live",
+      "nextShowSw": "Seoul Action Thriller",
+      "nextShowEn": "K-Cinema Spotlight",
+      "descriptionSw": "Filamu bora za Kikorea — action, thriller na mahaba.",
+      "descriptionEn": "Curated Korean action thrillers and romantic features.",
+      "viewers": "14.1k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKjKVrv0U9gpeCxkTm9GaA_34AQ7BQfDmOioI4IlwfyVmqbjtlf4uRHHM&s=10",
+      "streamUrl": "https://korhls.persiana.live/hls/stream.m3u8",
+      "shortCode": "MK",
+      "streamTag": "cinema"
+    },
+    {
+      "id": "sony-movie-action",
+      "contentId": "LV140",
+      "watchId": "WL140",
+      "shareId": "SL140",
+      "name": "Sony Movie Action",
+      "country": "USA",
+      "categorySw": "Filamu · Action",
+      "categoryEn": "Movies · Action",
+      "currentShowSw": "Sony Action Feature",
+      "currentShowEn": "Sony One Hits Action",
+      "nextShowSw": "High Octane Night",
+      "nextShowEn": "Action Blockbuster",
+      "descriptionSw": "Sinema za mapigano na msisimko kutoka Sony Pictures.",
+      "descriptionEn": "Explosive action hits and thrilling blockbusters from Sony.",
+      "viewers": "21.5k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSy2_gW5KuUSiPH32xPrmKXt7UMWdHbRCwjfqUyZqarg&s=10",
+      "streamUrl": "https://5098a8b860504a3690fd2e7c0a18d68f.mediatailor.us-west-2.amazonaws.com/v1/master/ba62fe743df0fe93366eba3a257d792884136c7f/LINEAR-817-FR-SONYONEHITSACTION-LG_FR/playlist.m3u8",
+      "shortCode": "SA",
+      "streamTag": "cinema"
+    },
+    {
+      "id": "movie-room",
+      "contentId": "LV141",
+      "watchId": "WL141",
+      "shareId": "SL141",
+      "name": "Movie Room",
+      "country": "Global",
+      "categorySw": "Filamu · Drama",
+      "categoryEn": "Movies · Cinema",
+      "currentShowSw": "Movie Room Feature",
+      "currentShowEn": "Movie Room Live",
+      "nextShowSw": "Indie & Drama Picks",
+      "nextShowEn": "Midnight Cinema",
+      "descriptionSw": "Chumba cha sinema za drama, mapenzi na hadithi za kuvutia.",
+      "descriptionEn": "Curated drama, thriller, and cinema favorites streaming live.",
+      "viewers": "11.2k",
+      "previewImage": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQAGj1X9WOA4z-8QHpMnyMwkFE1zcYIwqOHtyvPqHWx3jIQ_BWXsVqRxDQd&s=10",
+      "streamUrl": "https://d1j2u714xk898n.cloudfront.net/scheduler/scheduleMaster/145.m3u8",
+      "shortCode": "MR",
+      "streamTag": "cinema"
+    }
+  ]
+}

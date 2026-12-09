@@ -1,0 +1,110 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --neli-orange: #FF7A1A;
+    --neli-magenta: #F41E83;
+    --neli-violet: #7C1FFF;
+    --neli-blue: #0099FF;
+  }
+
+  html {
+    font-family: var(--font-body);
+    background-color: #0A0A0F;
+    color: #F4F4F5;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  img {
+    -webkit-user-drag: none;
+    user-drag: none;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.neli-gradient-bg {
+  background: linear-gradient(105deg, #FF7A1A 0%, #F41E83 38%, #7C1FFF 72%, #0099FF 100%);
+}
+
+.neli-gradient-text {
+  background: linear-gradient(95deg, #FF7A1A 0%, #F41E83 38%, #8B5CF6 70%, #00A8FF 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.neli-rank-number {
+  color: #0E0E14;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.28);
+  text-shadow: 0 8px 24px rgba(244, 30, 131, 0.18);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes cinema-pan {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.08) translate3d(-1.2%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
+  }
+}
+
+.animate-cinema-pan {
+  animation: cinema-pan 28s ease-in-out infinite;
+}
+
+@keyframes studio-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-studio-marquee {
+  animation: studio-marquee 32s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

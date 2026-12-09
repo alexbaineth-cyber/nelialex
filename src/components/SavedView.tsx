@@ -1,0 +1,579 @@
+import React, { useState } from 'react';
+import {
+  Bookmark,
+  Captions,
+  CheckCircle2,
+  Clock,
+  Download,
+  Globe,
+  History,
+  Keyboard,
+  LogIn,
+  LogOut,
+  Settings,
+  SlidersHorizontal,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { User } from 'firebase/auth';
+import {
+  LanguageCode,
+  MediaItem,
+  PageView,
+  SubtitlePref,
+  UserPreferences,
+  VideoQualityPref,
+  WatchProgressEntry,
+} from '../types/media';
+import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
+import { MediaCard } from './MediaCard';
+
+type AccountTab = 'list' | 'history' | 'downloads' | 'settings';
+
+interface SavedViewProps {
+  catalog: MediaItem[];
+  language: LanguageCode;
+  user: User | null;
+  onSignIn: () => void;
+  onSignOut: () => void;
+  savedIds: string[];
+  downloadedIds: string[];
+  watchProgress: WatchProgressEntry[];
+  preferences: UserPreferences;
+  onUpdatePreferences: (prefs: UserPreferences) => void;
+  onChangeLanguage: (lang: LanguageCode) => void;
+  onNavigate: (page: PageView) => void;
+  onOpenDetails: (item: MediaItem) => void;
+  onPlay: (item: MediaItem, episodeId?: string) => void;
+  onToggleSave: (mediaId: string) => void;
+  onRemoveDownload: (mediaId: string) => void;
+  onRemoveHistoryItem: (mediaId: string) => void;
+  onClearHistory: () => void;
+}
+
+const KEYBOARD_SHORTCUTS = [
+  { keys: 'Space / K', action: 'Play / Pause' },
+  { keys: 'J / L', action: 'Rewind / Forward 10 seconds' },
+  { keys: '← / →', action: 'Rewind / Forward 5 seconds' },
+  { keys: '↑ / ↓', action: 'Volume Up / Down 5%' },
+  { keys: 'M', action: 'Mute / Unmute' },
+  { keys: 'F', action: 'Toggle Fullscreen' },
+  { keys: 'C', action: 'Toggle Auto Captions (CC)' },
+  { keys: '0 – 9', action: 'Jump to 0% – 90% of video' },
+  { keys: '< / >', action: 'Decrease / Increase speed' },
+  { keys: 'Home / End', action: 'Jump to start / end' },
+];
+
+export const SavedView: React.FC<SavedViewProps> = ({
+  catalog,
+  language,
+  user,
+  onSignIn,
+  onSignOut,
+  savedIds,
+  downloadedIds,
+  watchProgress,
+  preferences,
+  onUpdatePreferences,
+  onChangeLanguage,
+  onNavigate,
+  onOpenDetails,
+  onPlay,
+  onToggleSave,
+  onRemoveDownload,
+  onRemoveHistoryItem,
+  onClearHistory,
+}) => {
+  const t = UI_COPY[language].saved;
+  const [activeTab, setActiveTab] = useState<AccountTab>('list');
+
+  if (!user) {
+    return (
+      <section className="mx-auto max-w-2xl px-4 sm:px-6 pt-28 pb-16 text-center">
+        <div className="rounded-xl bg-[#13131A] border border-white/10 p-8 sm:p-10 space-y-5 shadow-2xl">
+          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
+            Sign in to Open Your Account
+          </h1>
+          <p className="text-sm text-zinc-400">
+            Your personal watchlist, watch history, auto-caption preferences, and downloads sync seamlessly after signing in with Google.
+          </p>
+          <button
+            type="button"
+            onClick={onSignIn}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-6 py-3 text-sm font-bold text-white transition-colors min-h-[44px]"
+          >
+            <LogIn className="h-4 w-4" />
+            <span>Continue with Google</span>
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  const savedMedia = catalog.filter((item) => savedIds.includes(item.id));
+  const downloadedMedia = catalog.filter((item) => downloadedIds.includes(item.id));
+  const historyPairs = watchProgress
+    .slice()
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .map((entry) => {
+      const media = catalog.find((m) => m.id === entry.mediaId);
+      return media ? { media, entry } : null;
+    })
+    .filter((pair): pair is { media: MediaItem; entry: WatchProgressEntry } => pair !== null);
+
+  const totalMinutesWatched = Math.round(
+    watchProgress.reduce((acc, entry) => acc + entry.currentTimeSec / 60, 0)
+  );
+
+  return (
+    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-20 md:pt-24 pb-12 space-y-7 select-none">
+      {/* Clean Editorial Member Card */}
+      <div className="rounded-xl bg-[#13131A] border border-white/10 p-6 sm:p-8">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+            {user.photoURL ? (
+              <img
+                src={user.photoURL}
+                alt={user.displayName || 'Google User'}
+                draggable={false}
+                referrerPolicy="no-referrer"
+                className="h-18 w-18 rounded-full object-cover ring-2 ring-[#F41E83]/60 shrink-0"
+              />
+            ) : (
+              <div className="flex h-18 w-18 items-center justify-center rounded-full bg-[#F41E83] text-white font-display font-extrabold text-2xl shrink-0">
+                {(user.displayName || user.email || 'N')[0].toUpperCase()}
+              </div>
+            )}
+
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  {user.displayName || 'NeliPlay Member'}
+                </h1>
+                <span className="inline-flex items-center gap-1 rounded bg-white/8 px-2 py-0.5 text-[11px] font-medium text-zinc-200">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#F41E83]" />
+                  <span>Google Verified</span>
+                </span>
+              </div>
+              <p className="text-sm text-zinc-400">{user.email}</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <select
+              aria-label={t.languageLabel}
+              value={language}
+              onChange={(e) => onChangeLanguage(e.target.value as LanguageCode)}
+              className="rounded-lg border border-white/15 bg-[#1B1B24] px-3 py-2 text-xs sm:text-sm font-medium text-white focus:border-[#F41E83] focus:outline-none min-h-[42px]"
+            >
+              {INTERNATIONAL_LANGUAGES.map((lang) => (
+                <option key={lang.code} value={lang.code}>
+                  {lang.nativeName} ({lang.englishName})
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={onSignOut}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-rose-500/20 hover:text-rose-300 border border-white/10 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors min-h-[42px]"
+            >
+              <LogOut className="h-4 w-4" />
+              <span>{t.signOut}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Member Quick Stats Grid (Clickable Tab Triggers) */}
+        <div className="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-3 pt-6 border-t border-white/8">
+          <button
+            type="button"
+            onClick={() => setActiveTab('list')}
+            className="rounded-lg bg-[#181820] hover:bg-[#20202B] border border-white/6 p-3.5 text-left transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span>{t.myListTab}</span>
+              <Bookmark className="h-4 w-4 text-[#F41E83]" />
+            </div>
+            <p className="mt-1.5 font-display text-2xl font-bold text-white font-mono-tabular">
+              {savedMedia.length}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('history')}
+            className="rounded-lg bg-[#181820] hover:bg-[#20202B] border border-white/6 p-3.5 text-left transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span>{t.historyTab}</span>
+              <History className="h-4 w-4 text-sky-400" />
+            </div>
+            <p className="mt-1.5 font-display text-2xl font-bold text-white font-mono-tabular">
+              {historyPairs.length}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('downloads')}
+            className="rounded-lg bg-[#181820] hover:bg-[#20202B] border border-white/6 p-3.5 text-left transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span>{t.downloadsTab}</span>
+              <Download className="h-4 w-4 text-emerald-400" />
+            </div>
+            <p className="mt-1.5 font-display text-2xl font-bold text-white font-mono-tabular">
+              {downloadedMedia.length}
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('settings')}
+            className="rounded-lg bg-[#181820] hover:bg-[#20202B] border border-white/6 p-3.5 text-left transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs text-zinc-400">
+              <span>Watch Time</span>
+              <Clock className="h-4 w-4 text-amber-400" />
+            </div>
+            <p className="mt-1.5 font-display text-2xl font-bold text-white font-mono-tabular">
+              {totalMinutesWatched}m
+            </p>
+          </button>
+        </div>
+      </div>
+
+      {/* Personal Account Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/8 pb-3">
+        <div role="tablist" className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'list'}
+            onClick={() => setActiveTab('list')}
+            className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs sm:text-sm font-medium min-h-[40px] whitespace-nowrap shrink-0 transition-colors ${
+              activeTab === 'list'
+                ? 'bg-[#F41E83] text-white font-bold'
+                : 'bg-[#16161B] text-zinc-300 hover:text-white'
+            }`}
+          >
+            <Bookmark className="h-4 w-4" />
+            <span>
+              {t.myListTab} ({savedMedia.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'history'}
+            onClick={() => setActiveTab('history')}
+            className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs sm:text-sm font-medium min-h-[40px] whitespace-nowrap shrink-0 transition-colors ${
+              activeTab === 'history'
+                ? 'bg-[#F41E83] text-white font-bold'
+                : 'bg-[#16161B] text-zinc-300 hover:text-white'
+            }`}
+          >
+            <History className="h-4 w-4" />
+            <span>
+              {t.historyTab} ({historyPairs.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'downloads'}
+            onClick={() => setActiveTab('downloads')}
+            className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs sm:text-sm font-medium min-h-[40px] whitespace-nowrap shrink-0 transition-colors ${
+              activeTab === 'downloads'
+                ? 'bg-[#F41E83] text-white font-bold'
+                : 'bg-[#16161B] text-zinc-300 hover:text-white'
+            }`}
+          >
+            <Download className="h-4 w-4" />
+            <span>
+              {t.downloadsTab} ({downloadedMedia.length})
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'settings'}
+            onClick={() => setActiveTab('settings')}
+            className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-xs sm:text-sm font-medium min-h-[40px] whitespace-nowrap shrink-0 transition-colors ${
+              activeTab === 'settings'
+                ? 'bg-[#F41E83] text-white font-bold'
+                : 'bg-[#16161B] text-zinc-300 hover:text-white'
+            }`}
+          >
+            <Settings className="h-4 w-4" />
+            <span>{t.settingsTab}</span>
+          </button>
+        </div>
+
+        {activeTab === 'history' && historyPairs.length > 0 && (
+          <button
+            type="button"
+            onClick={onClearHistory}
+            className="inline-flex items-center gap-1.5 rounded-md bg-[#16161B] px-3 py-2 text-xs font-medium text-zinc-300 hover:text-rose-400 transition-colors"
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            <span>{t.clearHistory}</span>
+          </button>
+        )}
+      </div>
+
+      {/* Tab 1: My List */}
+      {activeTab === 'list' &&
+        (savedMedia.length > 0 ? (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4">
+            {savedMedia.map((item) => (
+              <MediaCard
+                key={item.id}
+                item={item}
+                catalog={catalog}
+                language={language}
+                isSaved={true}
+                onOpenDetails={onOpenDetails}
+                onPlay={onPlay}
+                onToggleSave={onToggleSave}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-[#141418] py-16 px-6 text-center">
+            <p className="font-display text-lg font-semibold text-white">{t.emptyList}</p>
+            <p className="mt-1 text-sm text-zinc-400 max-w-md mx-auto">{t.emptyListHint}</p>
+            <button
+              type="button"
+              onClick={() => onNavigate('movies')}
+              className="mt-5 inline-flex items-center rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-sm font-bold text-white min-h-[44px]"
+            >
+              {t.exploreMovies}
+            </button>
+          </div>
+        ))}
+
+      {/* Tab 2: Watch History */}
+      {activeTab === 'history' &&
+        (historyPairs.length > 0 ? (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4">
+            {historyPairs.map(({ media, entry }) => (
+              <div key={`${media.id}-${entry.episodeId || 'movie'}`} className="relative group/item">
+                <MediaCard
+                  item={media}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(media.id)}
+                  progress={entry}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemoveHistoryItem(media.id)}
+                  aria-label={`Remove ${media.title} from history`}
+                  className="absolute top-1.5 right-1.5 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-zinc-200 hover:bg-rose-600 hover:text-white opacity-0 group-hover/item:opacity-100 transition-opacity"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-[#141418] py-16 px-6 text-center">
+            <p className="font-display text-lg font-semibold text-white">{t.emptyHistory}</p>
+            <button
+              type="button"
+              onClick={() => onNavigate('movies')}
+              className="mt-5 inline-flex items-center rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-sm font-bold text-white min-h-[44px]"
+            >
+              {t.exploreMovies}
+            </button>
+          </div>
+        ))}
+
+      {/* Tab 3: Downloads */}
+      {activeTab === 'downloads' &&
+        (downloadedMedia.length > 0 ? (
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4">
+            {downloadedMedia.map((item) => (
+              <div key={item.id} className="relative group/item">
+                <MediaCard
+                  item={item}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(item.id)}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+                <button
+                  type="button"
+                  onClick={() => onRemoveDownload(item.id)}
+                  aria-label={`Remove ${item.title} from downloads`}
+                  className="absolute top-1.5 right-1.5 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-zinc-200 hover:bg-rose-600 hover:text-white opacity-0 group-hover/item:opacity-100 transition-opacity"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-[#141418] py-16 px-6 text-center">
+            <p className="font-display text-lg font-semibold text-white">{t.emptyDownloads}</p>
+            <button
+              type="button"
+              onClick={() => onNavigate('movies')}
+              className="mt-5 inline-flex items-center rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-sm font-bold text-white min-h-[44px]"
+            >
+              {t.exploreMovies}
+            </button>
+          </div>
+        ))}
+
+      {/* Tab 4: 10 International Languages, Auto-Captions & YouTube Keyboard Shortcuts */}
+      {activeTab === 'settings' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-7 space-y-6">
+            <div className="rounded-xl bg-[#131317] border border-white/8 p-6 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <Globe className="h-5 w-5 text-[#F41E83]" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white">{t.languageLabel}</h2>
+                  <p className="text-xs text-zinc-400">{t.languageHint}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {INTERNATIONAL_LANGUAGES.map((lang) => {
+                  const selected = language === lang.code;
+                  return (
+                    <button
+                      key={lang.code}
+                      type="button"
+                      onClick={() => onChangeLanguage(lang.code)}
+                      className={`rounded-lg border p-3 text-left transition-colors ${
+                        selected
+                          ? 'border-[#F41E83] bg-[#F41E83]/15 text-white'
+                          : 'border-white/10 bg-[#191920] text-zinc-300 hover:border-white/25'
+                      }`}
+                    >
+                      <p className="font-display text-sm font-bold">{lang.nativeName}</p>
+                      <p className="text-[11px] text-zinc-400 mt-0.5">
+                        {lang.englishName} · {lang.regionHint}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Keyboard Shortcuts Quick Reference */}
+            <div className="rounded-xl bg-[#131317] border border-white/8 p-6 space-y-4">
+              <div className="flex items-center gap-2.5">
+                <Keyboard className="h-5 w-5 text-[#0099FF]" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-white">Player Keyboard Shortcuts</h2>
+                  <p className="text-xs text-zinc-400">
+                    Works automatically while watching Movies or Live TV.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {KEYBOARD_SHORTCUTS.map((sc) => (
+                  <div
+                    key={sc.keys}
+                    className="flex items-center justify-between gap-3 rounded-lg bg-[#191920] px-3.5 py-2.5 border border-white/5"
+                  >
+                    <span className="text-xs text-zinc-300">{sc.action}</span>
+                    <kbd className="rounded bg-black/70 border border-white/15 px-2 py-0.5 text-[11px] font-mono-tabular font-semibold text-white shrink-0">
+                      {sc.keys}
+                    </kbd>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 rounded-xl bg-[#131317] border border-white/8 p-6 space-y-5 h-fit">
+            <div className="flex items-center gap-2.5">
+              <SlidersHorizontal className="h-5 w-5 text-zinc-300" />
+              <h2 className="font-display text-lg font-bold text-white">{t.playbackPrefs}</h2>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-zinc-400 mb-2">
+                  Default Video Quality
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {(['Auto', '1080p', '720p', '480p'] as VideoQualityPref[]).map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => onUpdatePreferences({ ...preferences, defaultQuality: q })}
+                      className={`rounded-md py-2 text-xs font-semibold transition-colors ${
+                        preferences.defaultQuality === q
+                          ? 'bg-[#F41E83] text-white'
+                          : 'bg-[#1B1B22] text-zinc-300 hover:text-white'
+                      }`}
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-400 mb-2">
+                  <Captions className="h-3.5 w-3.5 text-[#F41E83]" />
+                  <span>Default Auto-Caption Language (CC)</span>
+                </label>
+                <select
+                  aria-label="Default Auto-Caption Language"
+                  value={preferences.defaultSubtitle}
+                  onChange={(e) =>
+                    onUpdatePreferences({
+                      ...preferences,
+                      defaultSubtitle: e.target.value as SubtitlePref,
+                    })
+                  }
+                  className="w-full rounded-lg border border-white/15 bg-[#1B1B22] px-3 py-2.5 text-xs sm:text-sm font-medium text-white focus:border-[#F41E83] focus:outline-none"
+                >
+                  <option value="off">Off</option>
+                  {INTERNATIONAL_LANGUAGES.map((lang) => (
+                    <option key={lang.code} value={lang.code}>
+                      {lang.nativeName} ({lang.englishName})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <label className="flex items-center justify-between gap-4 rounded-lg bg-[#191920] p-3.5 cursor-pointer">
+                <div>
+                  <p className="text-sm font-semibold text-white">Autoplay Next Episode</p>
+                  <p className="text-xs text-zinc-400">
+                    Automatically queue the next episode in series.
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={preferences.autoplayNext}
+                  onChange={(e) =>
+                    onUpdatePreferences({ ...preferences, autoplayNext: e.target.checked })
+                  }
+                  className="h-5 w-5 accent-[#F41E83] rounded cursor-pointer"
+                />
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+};

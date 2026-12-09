@@ -1,0 +1,8 @@
+{
+  "name": "NeliPlay",
+  "description": "Swahili and international movies, series, and live TV streaming experience with interactive player, watchlist, and cast discovery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

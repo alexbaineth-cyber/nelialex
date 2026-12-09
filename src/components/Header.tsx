@@ -1,0 +1,238 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Film, Globe, Home, LogIn, Radio, Search, Tv } from 'lucide-react';
+import { User } from 'firebase/auth';
+import { LanguageCode, PageView } from '../types/media';
+import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
+import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
+
+interface HeaderProps {
+  activePage: PageView;
+  user: User | null;
+  onSignIn: () => void;
+  onNavigate: (page: PageView) => void;
+  language: LanguageCode;
+  onChangeLanguage: (lang: LanguageCode) => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  activePage,
+  user,
+  onSignIn,
+  onNavigate,
+  language,
+  onChangeLanguage,
+}) => {
+  const t = UI_COPY[language].nav;
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const langMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!langMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (langMenuRef.current && !langMenuRef.current.contains(e.target as Node)) {
+        setLangMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, [langMenuOpen]);
+
+  const desktopNavItems: { id: PageView; label: string }[] = [
+    { id: 'home', label: t.home },
+    { id: 'movies', label: t.movies },
+    { id: 'series', label: t.series },
+    { id: 'live', label: t.live },
+  ];
+
+  const mobileNavItems: { id: PageView; label: string; icon: React.ReactNode }[] = [
+    { id: 'home', label: t.home, icon: <Home className="h-5 w-5" /> },
+    { id: 'movies', label: t.movies, icon: <Film className="h-5 w-5" /> },
+    { id: 'series', label: t.series, icon: <Tv className="h-5 w-5" /> },
+    { id: 'live', label: t.live, icon: <Radio className="h-5 w-5" /> },
+    { id: 'search', label: t.search, icon: <Search className="h-5 w-5" /> },
+  ];
+
+  return (
+    <>
+      <header className="fixed top-0 left-0 right-0 z-40 bg-[#0A0A0F]/95 backdrop-blur-md border-b border-white/8 select-none">
+        <div className="mx-auto flex h-12 md:h-16 max-w-[1440px] items-center justify-between gap-4 sm:gap-6 px-4 sm:px-6 lg:px-10">
+          {/* Zone 1: NeliPlay Brand Logo & Wordmark */}
+          <button
+            type="button"
+            onClick={() => onNavigate('home')}
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-md py-1"
+          >
+            <NeliLogoMark size={30} className="rounded-lg" />
+            <NeliBrandWordmark className="text-xl" />
+          </button>
+
+          {/* Zone 2: Primary Navigation */}
+          <nav
+            aria-label="Primary"
+            className="hidden md:flex items-center gap-8 text-sm font-medium"
+          >
+            {desktopNavItems.map((item) => {
+              const isActive = activePage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => onNavigate(item.id)}
+                  className={`relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-sm ${
+                    isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-white'
+                  }`}
+                >
+                  {item.label}
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 -bottom-0.5 h-0.5 bg-[#F41E83] rounded-full"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Zone 3: Search, Language Button & User Account */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => onNavigate('search')}
+              aria-label={t.search}
+              className={`inline-flex items-center justify-center rounded-md h-9 w-9 sm:w-auto sm:px-3 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                activePage === 'search'
+                  ? 'bg-[#F41E83] text-white font-semibold'
+                  : 'bg-white/10 text-zinc-200 hover:bg-white/15 hover:text-white'
+              }`}
+            >
+              <Search className="h-4 w-4" />
+              <span className="hidden sm:inline sm:ml-2">{t.search}</span>
+            </button>
+
+            {/* Header Language Button (shows only "Language" in user's active language) */}
+            <div ref={langMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setLangMenuOpen((prev) => !prev)}
+                aria-label={t.languageButton}
+                aria-expanded={langMenuOpen}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-md h-9 px-2.5 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                  langMenuOpen
+                    ? 'bg-[#F41E83] text-white font-semibold'
+                    : 'bg-white/10 text-zinc-200 hover:bg-white/15 hover:text-white'
+                }`}
+              >
+                <Globe className="h-4 w-4 shrink-0" />
+                <span>{t.languageButton}</span>
+              </button>
+
+              {langMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label={t.languageButton}
+                  className="absolute right-0 mt-2 w-56 rounded-xl border border-white/12 bg-[#14141A]/98 p-1.5 shadow-2xl backdrop-blur-xl z-50"
+                >
+                  {INTERNATIONAL_LANGUAGES.map((lang) => {
+                    const active = lang.code === language;
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={active}
+                        onClick={() => {
+                          onChangeLanguage(lang.code);
+                          setLangMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs sm:text-sm transition-colors ${
+                          active
+                            ? 'bg-[#F41E83] text-white font-semibold'
+                            : 'text-zinc-200 hover:bg-white/10'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {lang.nativeName}{' '}
+                          <span className={`text-[11px] ${active ? 'text-white/85' : 'text-zinc-400'}`}>
+                            · {lang.englishName}
+                          </span>
+                        </span>
+                        {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {user ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('saved')}
+                aria-label={user.displayName || user.email || 'User'}
+                className={`inline-flex items-center gap-2 rounded-full p-1 pr-3 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 ${
+                  activePage === 'saved'
+                    ? 'bg-[#F41E83]'
+                    : 'bg-white/10 hover:bg-white/15 border border-white/15'
+                }`}
+              >
+                {user.photoURL ? (
+                  <img
+                    src={user.photoURL}
+                    alt={user.displayName || 'User'}
+                    draggable={false}
+                    referrerPolicy="no-referrer"
+                    className="h-7 w-7 rounded-full object-cover"
+                  />
+                ) : (
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#F41E83] text-white text-xs font-bold">
+                    {(user.displayName || user.email || 'U')[0].toUpperCase()}
+                  </span>
+                )}
+                <span className="max-w-[100px] sm:max-w-[120px] truncate">
+                  {user.displayName || user.email?.split('@')[0] || 'User'}
+                </span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="inline-flex items-center gap-1.5 rounded-md bg-white text-[#0A0A0F] hover:bg-zinc-200 px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-h-[36px] transition-colors"
+              >
+                <LogIn className="h-4 w-4" />
+                <span>{t.signIn}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Bottom Navigation Bar */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0A0A0F]/95 backdrop-blur-md select-none"
+      >
+        <div className="grid grid-cols-5 h-[58px] items-center px-1">
+          {mobileNavItems.map((item) => {
+            const isActive = activePage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                  isActive ? 'text-[#F41E83]' : 'text-zinc-500 hover:text-zinc-300'
+                }`}
+              >
+                {item.icon}
+                <span className="mt-0.5 text-[10px] font-medium tracking-tight whitespace-nowrap truncate max-w-[68px]">
+                  {item.label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </>
+  );
+};

@@ -1,0 +1,463 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Bookmark, Check, Download, Play, Share2, Star } from 'lucide-react';
+import { Episode, LanguageCode, MediaItem } from '../types/media';
+import { UI_COPY } from '../data/translations';
+import { resolveAudioOptionsForItem } from '../data/catalog';
+import { CastCredit, NeliLogoMark, PosterVisual } from './BrandMark';
+import { getVideoAudioBadge, MediaCard } from './MediaCard';
+
+interface MovieDetailsViewProps {
+  item: MediaItem;
+  catalog: MediaItem[];
+  language: LanguageCode;
+  savedIds: string[];
+  downloadedIds: string[];
+  onBack: () => void;
+  onSelectItem: (item: MediaItem) => void;
+  onPlay: (item: MediaItem, episodeId?: string) => void;
+  onToggleSave: (mediaId: string) => void;
+  onToggleDownload: (mediaId: string) => void;
+  onShare: (item: MediaItem) => void;
+}
+
+export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
+  item,
+  catalog,
+  language,
+  savedIds,
+  downloadedIds,
+  onBack,
+  onSelectItem,
+  onPlay,
+  onToggleSave,
+  onToggleDownload,
+  onShare,
+}) => {
+  const t = UI_COPY[language].details;
+  const heroCopy = UI_COPY[language].hero;
+  const isSaved = savedIds.includes(item.id);
+  const isDownloaded = downloadedIds.includes(item.id);
+
+  const [enrichedItem, setEnrichedItem] = useState<MediaItem>(item);
+
+  useEffect(() => {
+    setEnrichedItem(item);
+    if (!item.tmdbId) return;
+
+    let cancelled = false;
+    fetch(`/api/tmdb/details/${item.kind}/${item.tmdbId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.item) return;
+        setEnrichedItem({
+          ...item,
+          ...data.item,
+          country: item.country,
+          genres: item.genres,
+          contentId: item.contentId,
+          watchId: item.watchId,
+          shareId: item.shareId,
+          streamUrl: item.streamUrl,
+          bunnyLibraryId: item.bunnyLibraryId,
+          bunnyVideoId: item.bunnyVideoId,
+          audioTracks: item.audioTracks,
+          swahiliNarrated: item.swahiliNarrated,
+        });
+      })
+      .catch(() => {
+        // Keep current item details
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item]);
+
+  const audioOptions = useMemo(
+    () => resolveAudioOptionsForItem(enrichedItem, catalog),
+    [catalog, enrichedItem]
+  );
+
+  const audioBadge = useMemo(
+    () => getVideoAudioBadge(enrichedItem, catalog),
+    [catalog, enrichedItem]
+  );
+
+  const seasons = useMemo(() => {
+    if (!enrichedItem.episodes?.length) return [];
+    return Array.from(new Set(enrichedItem.episodes.map((ep) => ep.season))).sort((a, b) => a - b);
+  }, [enrichedItem.episodes]);
+
+  const [selectedSeason, setSelectedSeason] = useState<number>(seasons[0] || 1);
+
+  useEffect(() => {
+    setSelectedSeason(seasons[0] || 1);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [enrichedItem.id, seasons]);
+
+  const seasonEpisodes: Episode[] = useMemo(() => {
+    if (!enrichedItem.episodes?.length) return [];
+    return enrichedItem.episodes.filter((ep) => ep.season === selectedSeason);
+  }, [enrichedItem.episodes, selectedSeason]);
+
+  const primaryEpisodeId = seasonEpisodes[0]?.id;
+
+  // Strictly recommend ONLY titles that exist inside the 83-movie catalog
+  const similarItems = useMemo(() => {
+    const mainGenre = enrichedItem.genres[0];
+    const sameMainGenre = catalog.filter(
+      (other) => other.id !== enrichedItem.id && mainGenre && other.genres[0] === mainGenre
+    );
+    const sameCountry = catalog.filter(
+      (other) =>
+        other.id !== enrichedItem.id &&
+        !sameMainGenre.includes(other) &&
+        other.country === enrichedItem.country
+    );
+    const rest = catalog.filter(
+      (other) =>
+        other.id !== enrichedItem.id &&
+        !sameMainGenre.includes(other) &&
+        !sameCountry.includes(other)
+    );
+    return [...sameMainGenre, ...sameCountry, ...rest].slice(0, 6);
+  }, [catalog, enrichedItem]);
+
+  return (
+    <article className="min-h-screen bg-[#0A0A0F] select-none">
+      {/* Backdrop Stage */}
+      <section className="pt-12 md:pt-16 bg-[#0A0A0F]">
+        <div className="relative w-full overflow-hidden">
+          <div className="absolute inset-0">
+            <PosterVisual
+              item={enrichedItem}
+              variant="backdrop"
+              className="object-cover object-top"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0F]/94 via-[#0A0A0F]/55 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/30 to-transparent" />
+          </div>
+
+          <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 lg:py-12 min-h-[490px] lg:min-h-[550px] flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-4">
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-black/75 transition-colors min-h-[40px]"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                <span>{t.back}</span>
+              </button>
+
+              <div className="hidden sm:flex items-center gap-2 rounded-md bg-black/60 backdrop-blur-md border border-white/10 px-3 py-1.5">
+                <NeliLogoMark size={18} className="rounded" />
+                <span className="text-xs font-medium text-zinc-200 font-mono-tabular">
+                  ID: {enrichedItem.contentId}
+                </span>
+              </div>
+            </div>
+
+            {/* Portrait Poster + Details Alignment */}
+            <div className="mt-10 flex flex-col md:flex-row md:items-end gap-7 lg:gap-10">
+              <div className="w-36 sm:w-44 lg:w-52 shrink-0">
+                <div className="relative aspect-[9/16] w-full overflow-hidden rounded-lg bg-[#16161B] shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-white/20">
+                  <PosterVisual item={enrichedItem} variant="poster" />
+                  <div
+                    className={`pointer-events-none absolute top-2.5 right-2.5 rounded px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shadow ${
+                      audioBadge.tone === 'dub'
+                        ? 'bg-[#0099FF] text-white'
+                        : audioBadge.tone === 'sw'
+                        ? 'bg-[#F41E83] text-white'
+                        : 'bg-black/80 text-zinc-100 border border-white/15'
+                    }`}
+                  >
+                    {audioBadge.label}
+                  </div>
+                  <div className="pointer-events-none absolute bottom-2.5 left-2.5 drop-shadow-md">
+                    <NeliLogoMark size={24} className="rounded-md" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex-1 min-w-0 space-y-4">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-zinc-200">
+                  <span className="font-bold text-[#F41E83]">
+                    {enrichedItem.kind === 'movie' ? heroCopy.movie : heroCopy.series}
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{enrichedItem.country}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{enrichedItem.year}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{enrichedItem.durationLabel}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{enrichedItem.genres[0]}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{enrichedItem.ageRating}</span>
+                  {audioOptions.length > 1 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="text-zinc-100 font-semibold">Main Language + Swahili</span>
+                    </>
+                  )}
+                </div>
+
+                <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-sm">
+                  {enrichedItem.title}
+                </h1>
+
+                <div className="flex items-center gap-2 text-sm text-zinc-200 font-mono-tabular">
+                  <Star className="h-4 w-4 fill-[#FF7A1A] text-[#FF7A1A]" />
+                  <span className="font-bold text-white">{enrichedItem.rating.toFixed(1)}</span>
+                  <span className="text-zinc-400">/ 10</span>
+                  <span aria-hidden="true" className="text-zinc-500">·</span>
+                  <span className="text-zinc-300">
+                    {enrichedItem.votes} {t.votes}
+                  </span>
+                </div>
+
+                <p className="max-w-2xl text-sm sm:text-base text-zinc-100 leading-relaxed drop-shadow-sm">
+                  {language === 'sw' ? enrichedItem.synopsisSw : enrichedItem.synopsisEn}
+                </p>
+
+                <div className="pt-2 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onPlay(enrichedItem, primaryEpisodeId)}
+                    className="inline-flex items-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-6 py-3 text-sm font-bold text-white min-h-[44px] whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    <Play className="h-4 w-4 fill-white" />
+                    <span>{t.watchNow}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleSave(enrichedItem.id)}
+                    className="inline-flex items-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-5 py-3 text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
+                  >
+                    {isSaved ? (
+                      <Check className="h-4 w-4 text-[#F41E83]" />
+                    ) : (
+                      <Bookmark className="h-4 w-4" />
+                    )}
+                    <span>{isSaved ? t.savedInList : t.addToList}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleDownload(enrichedItem.id)}
+                    className="inline-flex items-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-5 py-3 text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
+                  >
+                    {isDownloaded ? (
+                      <Check className="h-4 w-4 text-[#0099FF]" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    <span>{isDownloaded ? t.downloaded : t.download}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onShare(enrichedItem)}
+                    aria-label={t.share}
+                    className="inline-flex items-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
+                  >
+                    <Share2 className="h-4 w-4" />
+                    <span>{t.share}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Structured Full-Page Content Below Hero */}
+      <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 sm:py-12 space-y-12 border-t border-white/8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          {/* Main Left 8 Columns */}
+          <div className="lg:col-span-8 space-y-10">
+            {enrichedItem.kind === 'series' &&
+              enrichedItem.episodes &&
+              enrichedItem.episodes.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="font-display text-xl font-bold text-white">{t.episodes}</h2>
+                    {seasons.length > 1 && (
+                      <div className="inline-flex rounded-md bg-[#16161B] p-1">
+                        {seasons.map((seasonNum) => (
+                          <button
+                            key={seasonNum}
+                            type="button"
+                            onClick={() => setSelectedSeason(seasonNum)}
+                            className={`rounded px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                              selectedSeason === seasonNum
+                                ? 'bg-[#F41E83] text-white font-semibold'
+                                : 'text-zinc-400 hover:text-white'
+                            }`}
+                          >
+                            {t.season} {seasonNum}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="divide-y divide-white/8 rounded-xl bg-[#131317] overflow-hidden border border-white/8">
+                    {seasonEpisodes.map((ep) => (
+                      <div
+                        key={ep.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 hover:bg-[#1A1A20] transition-colors"
+                      >
+                        <div className="flex items-start gap-4 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => onPlay(enrichedItem, ep.id)}
+                            aria-label={`${t.playEpisode} ${ep.number}`}
+                            className="relative hidden sm:block w-36 aspect-video shrink-0 overflow-hidden rounded-md bg-[#1D1D24] group"
+                          >
+                            <PosterVisual item={enrichedItem} variant="backdrop" />
+                            <div className="absolute inset-0 bg-black/35 group-hover:bg-black/50 transition-colors flex items-center justify-center">
+                              <Play className="h-5 w-5 fill-white text-white" />
+                            </div>
+                          </button>
+
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 text-xs text-zinc-400 font-mono-tabular">
+                              <span>
+                                S{ep.season} · E{ep.number}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{ep.durationMinutes}m</span>
+                            </div>
+                            <h3 className="mt-1 font-display text-sm sm:text-base font-semibold text-white">
+                              {ep.number}. {language === 'sw' ? ep.titleSw : ep.titleEn}
+                            </h3>
+                            <p className="mt-1 text-xs sm:text-sm text-zinc-400 line-clamp-2">
+                              {language === 'sw' ? ep.synopsisSw : ep.synopsisEn}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => onPlay(enrichedItem, ep.id)}
+                          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-4 py-2 text-xs font-bold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors"
+                        >
+                          <Play className="h-3.5 w-3.5 fill-white" />
+                          <span>{t.playEpisode}</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+            {/* Cast Grid */}
+            {enrichedItem.cast.length > 0 && (
+              <div className="space-y-4">
+                <h2 className="font-display text-xl font-bold text-white">{t.cast}</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                  {enrichedItem.cast.map((actor) => (
+                    <CastCredit
+                      key={actor.id}
+                      member={actor}
+                      role={language === 'sw' ? actor.roleSw : actor.roleEn}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Synopsis */}
+            <div className="space-y-2.5">
+              <h2 className="font-display text-xl font-bold text-white">{t.synopsis}</h2>
+              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-3xl">
+                {language === 'sw' ? enrichedItem.synopsisSw : enrichedItem.synopsisEn}
+              </p>
+            </div>
+          </div>
+
+          {/* Right 4 Columns: Title Details Table */}
+          <aside className="lg:col-span-4 lg:sticky lg:top-24">
+            <div className="rounded-xl bg-[#131317] border border-white/8 p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="font-display text-base font-bold text-white">{t.infoHeader}</h2>
+                <NeliLogoMark size={22} className="rounded-md" />
+              </div>
+              <dl className="divide-y divide-white/8 text-sm">
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">{t.titleLabel}</dt>
+                  <dd className="text-right font-medium text-white">{enrichedItem.title}</dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">{t.countryLabel}</dt>
+                  <dd className="text-right font-medium text-white">{enrichedItem.country}</dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">{t.genreLabel}</dt>
+                  <dd className="text-right font-medium text-white">
+                    {enrichedItem.genres[0]}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">{t.yearLabel}</dt>
+                  <dd className="text-right font-medium text-white font-mono-tabular">
+                    {enrichedItem.year}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">{t.languageLabel}</dt>
+                  <dd className="text-right font-medium text-white">
+                    {audioOptions.length > 1
+                      ? audioOptions.map((a) => a.languageName).join(' / ')
+                      : enrichedItem.language}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">{t.durationLabel}</dt>
+                  <dd className="text-right font-medium text-white font-mono-tabular">
+                    {enrichedItem.durationLabel}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">Content ID</dt>
+                  <dd className="text-right font-semibold text-white font-mono-tabular">
+                    {enrichedItem.contentId}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-4 py-3">
+                  <dt className="text-zinc-400">Watch / Share ID</dt>
+                  <dd className="text-right font-medium text-zinc-200 font-mono-tabular">
+                    {enrichedItem.watchId} · {enrichedItem.shareId}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          </aside>
+        </div>
+
+        {/* Similar Titles Row (Strictly from the 83 real NeliPlay catalog movies) */}
+        {similarItems.length > 0 && (
+          <div className="pt-8 border-t border-white/8 space-y-5">
+            <h2 className="font-display text-xl font-bold text-white">{t.similar}</h2>
+            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3.5 sm:gap-4">
+              {similarItems.map((similar) => (
+                <MediaCard
+                  key={similar.id}
+                  item={similar}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(similar.id)}
+                  onOpenDetails={onSelectItem}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
+    </article>
+  );
+};

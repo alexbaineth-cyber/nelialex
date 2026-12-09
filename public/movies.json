@@ -1,0 +1,71 @@
+{
+  "backupSource": "https://cj.hongniuzy1.com",
+  "streamDomains": {
+    "hongniu": "https://hn.bfvvs.com"
+  },
+  "movies": [
+    {
+      "title": "Wilderness Jungle",
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/aKrAgARe/index.m3u8",
+      "tmdbUrl": "https://www.themoviedb.org/movie/791523-wildwood",
+      "genre": "Animation",
+      "country": "USA",
+      "year": 2026
+    },
+    {
+      "title": "How to Rob a Bank",
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/b2kGyRzd/index.m3u8",
+      "tmdbUrl": "https://www.themoviedb.org/movie/1437511-how-to-rob-a-bank",
+      "genre": "Crime",
+      "country": "USA",
+      "year": 2026
+    },
+    {
+      "title": "An Angel in My Stocking",
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/aQWAPQZd/index.m3u8",
+      "tmdbUrl": "https://www.themoviedb.org/movie/1773280-an-angel-in-my-stocking",
+      "genre": "Drama",
+      "country": "USA",
+      "year": 2026
+    },
+    {
+      "title": "Klara and the Sun",
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/b4xW1M0b/index.m3u8",
+      "tmdbUrl": "https://www.themoviedb.org/movie/858035-klara-and-the-sun",
+      "genre": "Sci-Fi",
+      "country": "USA",
+      "year": 2026
+    },
+    {
+      "title": "Secret Soldier",
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/dwpnGJze/index.m3u8",
+      "imdbUrl": "https://www.imdb.com/title/tt37563690/",
+      "genre": "Thriller",
+      "country": "India",
+      "year": 2026
+    },
+    {
+      "title": "Papers",
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/en5Gvwpd/index.m3u8",
+      "tmdbUrl": "https://www.themoviedb.org/movie/1237601-papeles",
+      "genre": "Thriller",
+      "country": "Spain",
+      "year": 2025
+    },
+    {
+      "title": "The Wave",
+      "streamDomainKey": "hongniu",
+      "streamPath": "/play/ejRAojWe/index.m3u8",
+      "tmdbUrl": "https://www.themoviedb.org/movie/1229563-la-ola",
+      "genre": "Drama",
+      "country": "Chile",
+      "year": 2025
+    }
+  ]
+}
