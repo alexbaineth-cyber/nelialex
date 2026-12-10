@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CastMember, MediaItem } from '../types/media';
 
 export const NELIPLAY_LOGO_ICON = '/assets/aistudio/channels4_profile_b4acac4b.jpg';
@@ -33,13 +33,18 @@ export const NeliBrandWordmark: React.FC<{ className?: string }> = ({ className 
 export const PosterVisual: React.FC<{
   item: MediaItem;
   variant?: 'poster' | 'backdrop';
+  priority?: boolean;
   className?: string;
-}> = ({ item, variant = 'poster', className = '' }) => {
+}> = ({ item, variant = 'poster', priority = false, className = '' }) => {
   const [imgError, setImgError] = useState(false);
   const src =
     variant === 'backdrop'
       ? item.backdropImage || item.image
       : item.image || item.backdropImage;
+
+  useEffect(() => {
+    setImgError(false);
+  }, [src]);
 
   if (src && !imgError) {
     return (
@@ -47,6 +52,8 @@ export const PosterVisual: React.FC<{
         src={src}
         alt={item.title}
         draggable={false}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setImgError(true)}
         className={`h-full w-full object-cover object-top ${className}`}
@@ -72,6 +79,9 @@ export const PosterVisual: React.FC<{
 
 export const CastCredit: React.FC<{ member: CastMember; role: string }> = ({ member, role }) => {
   const [imgError, setImgError] = useState(false);
+  useEffect(() => {
+    setImgError(false);
+  }, [member.profileImage]);
   const initials = member.name
     .split(' ')
     .map((p) => p[0])

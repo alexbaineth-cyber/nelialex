@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Film, Globe, Home, LogIn, Radio, Search, Tv } from 'lucide-react';
+import { Check, Clapperboard, Film, Globe, Home, LogIn, Radio, Search, Sparkles, Tv } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { LanguageCode, PageView } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
 import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   activePage: PageView;
@@ -11,6 +12,7 @@ interface HeaderProps {
   onSignIn: () => void;
   onNavigate: (page: PageView) => void;
   language: LanguageCode;
+  detectedCountryName?: string | null;
   onChangeLanguage: (lang: LanguageCode) => void;
 }
 
@@ -20,6 +22,7 @@ export const Header: React.FC<HeaderProps> = ({
   onSignIn,
   onNavigate,
   language,
+  detectedCountryName,
   onChangeLanguage,
 }) => {
   const t = UI_COPY[language].nav;
@@ -41,35 +44,38 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'home', label: t.home },
     { id: 'movies', label: t.movies },
     { id: 'series', label: t.series },
+    { id: 'short_drama', label: t.shortDrama },
+    { id: 'anime', label: t.anime },
     { id: 'live', label: t.live },
   ];
 
   const mobileNavItems: { id: PageView; label: string; icon: React.ReactNode }[] = [
-    { id: 'home', label: t.home, icon: <Home className="h-5 w-5" /> },
-    { id: 'movies', label: t.movies, icon: <Film className="h-5 w-5" /> },
-    { id: 'series', label: t.series, icon: <Tv className="h-5 w-5" /> },
-    { id: 'live', label: t.live, icon: <Radio className="h-5 w-5" /> },
-    { id: 'search', label: t.search, icon: <Search className="h-5 w-5" /> },
+    { id: 'home', label: t.home, icon: <Home className="h-4.5 w-4.5" /> },
+    { id: 'movies', label: t.movies, icon: <Film className="h-4.5 w-4.5" /> },
+    { id: 'series', label: t.series, icon: <Tv className="h-4.5 w-4.5" /> },
+    { id: 'short_drama', label: language === 'sw' ? 'Shorts' : 'Shorts', icon: <Clapperboard className="h-4.5 w-4.5" /> },
+    { id: 'anime', label: t.anime, icon: <Sparkles className="h-4.5 w-4.5" /> },
+    { id: 'live', label: t.live, icon: <Radio className="h-4.5 w-4.5" /> },
   ];
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 bg-[#0A0A0F]/95 backdrop-blur-md border-b border-white/8 select-none">
-        <div className="mx-auto flex h-12 md:h-16 max-w-[1440px] items-center justify-between gap-4 sm:gap-6 px-4 sm:px-6 lg:px-10">
+      <header className="fixed top-0 left-0 right-0 z-40 pt-safe bg-[#0A0A0F]/95 backdrop-blur-md border-b border-white/8 select-none">
+        <div className="mx-auto flex h-14 md:h-16 max-w-[1440px] items-center justify-between gap-2 sm:gap-4 lg:gap-6 px-3 sm:px-6 lg:px-10">
           {/* Zone 1: NeliPlay Brand Logo & Wordmark */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-md py-1"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-md py-1 min-h-[40px]"
           >
-            <NeliLogoMark size={30} className="rounded-lg" />
-            <NeliBrandWordmark className="text-xl" />
+            <NeliLogoMark size={28} className="rounded-lg sm:h-[30px] sm:w-[30px]" />
+            <NeliBrandWordmark className="text-lg sm:text-xl" />
           </button>
 
           {/* Zone 2: Primary Navigation */}
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-8 text-sm font-medium"
+            className="hidden md:flex items-center gap-4 lg:gap-7 text-xs lg:text-sm font-medium min-w-0"
           >
             {desktopNavItems.map((item) => {
               const isActive = activePage === item.id;
@@ -95,44 +101,54 @@ export const Header: React.FC<HeaderProps> = ({
           </nav>
 
           {/* Zone 3: Search, Language Button & User Account */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <PWAInstallButton variant="compact" />
+
             <button
               type="button"
               onClick={() => onNavigate('search')}
               aria-label={t.search}
-              className={`inline-flex items-center justify-center rounded-md h-9 w-9 sm:w-auto sm:px-3 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+              className={`inline-flex items-center justify-center rounded-md h-9 w-9 lg:w-auto lg:px-3 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                 activePage === 'search'
                   ? 'bg-[#F41E83] text-white font-semibold'
                   : 'bg-white/10 text-zinc-200 hover:bg-white/15 hover:text-white'
               }`}
             >
-              <Search className="h-4 w-4" />
-              <span className="hidden sm:inline sm:ml-2">{t.search}</span>
+              <Search className="h-4 w-4 shrink-0" />
+              <span className="hidden lg:inline lg:ml-2">{t.search}</span>
             </button>
 
-            {/* Header Language Button (shows only "Language" in user's active language) */}
+            {/* Header Language Button */}
             <div ref={langMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setLangMenuOpen((prev) => !prev)}
                 aria-label={t.languageButton}
                 aria-expanded={langMenuOpen}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-md h-9 px-2.5 sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-md h-9 w-9 sm:w-auto sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                   langMenuOpen
                     ? 'bg-[#F41E83] text-white font-semibold'
                     : 'bg-white/10 text-zinc-200 hover:bg-white/15 hover:text-white'
                 }`}
               >
                 <Globe className="h-4 w-4 shrink-0" />
-                <span>{t.languageButton}</span>
+                <span className="hidden sm:inline">{t.languageButton}</span>
               </button>
 
               {langMenuOpen && (
                 <div
                   role="menu"
                   aria-label={t.languageButton}
-                  className="absolute right-0 mt-2 w-56 rounded-xl border border-white/12 bg-[#14141A]/98 p-1.5 shadow-2xl backdrop-blur-xl z-50"
+                  className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] max-h-[70dvh] overflow-y-auto rounded-xl border border-white/12 bg-[#14141A]/98 p-1.5 shadow-2xl backdrop-blur-xl z-50"
                 >
+                  {detectedCountryName && (
+                    <div className="mb-1 flex items-center justify-between rounded-lg bg-white/5 px-3 py-1.5 text-[11px] text-zinc-400">
+                      <span>Region</span>
+                      <span className="font-semibold text-zinc-200 truncate max-w-[130px]">
+                        {detectedCountryName}
+                      </span>
+                    </div>
+                  )}
                   {INTERNATIONAL_LANGUAGES.map((lang) => {
                     const active = lang.code === language;
                     return (
@@ -170,7 +186,7 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={() => onNavigate('saved')}
                 aria-label={user.displayName || user.email || 'User'}
-                className={`inline-flex items-center gap-2 rounded-full p-1 pr-3 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 ${
+                className={`inline-flex items-center gap-2 rounded-full p-1 sm:pr-3 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
                   activePage === 'saved'
                     ? 'bg-[#F41E83]'
                     : 'bg-white/10 hover:bg-white/15 border border-white/15'
@@ -189,7 +205,7 @@ export const Header: React.FC<HeaderProps> = ({
                     {(user.displayName || user.email || 'U')[0].toUpperCase()}
                   </span>
                 )}
-                <span className="max-w-[100px] sm:max-w-[120px] truncate">
+                <span className="hidden sm:inline max-w-[96px] lg:max-w-[120px] truncate">
                   {user.displayName || user.email?.split('@')[0] || 'User'}
                 </span>
               </button>
@@ -197,9 +213,9 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={onSignIn}
-                className="inline-flex items-center gap-1.5 rounded-md bg-white text-[#0A0A0F] hover:bg-zinc-200 px-3 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-h-[36px] transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-md bg-white text-[#0A0A0F] hover:bg-zinc-200 px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 min-h-[36px] transition-colors"
               >
-                <LogIn className="h-4 w-4" />
+                <LogIn className="h-4 w-4 shrink-0" />
                 <span>{t.signIn}</span>
               </button>
             )}
@@ -210,9 +226,9 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-white/10 bg-[#0A0A0F]/95 backdrop-blur-md select-none"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe border-t border-white/10 bg-[#0A0A0F]/95 backdrop-blur-md select-none"
       >
-        <div className="grid grid-cols-5 h-[58px] items-center px-1">
+        <div className="grid grid-cols-6 h-[60px] items-center px-1">
           {mobileNavItems.map((item) => {
             const isActive = activePage === item.id;
             return (
@@ -220,12 +236,12 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex flex-col items-center justify-center min-h-[44px] min-w-[44px] rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                className={`flex flex-col items-center justify-center min-h-[44px] min-w-[40px] px-0.5 rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                   isActive ? 'text-[#F41E83]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 {item.icon}
-                <span className="mt-0.5 text-[10px] font-medium tracking-tight whitespace-nowrap truncate max-w-[68px]">
+                <span className="mt-0.5 text-[10px] leading-tight font-medium tracking-tight truncate max-w-full">
                   {item.label}
                 </span>
               </button>

@@ -1,11 +1,12 @@
-import React, { useMemo, useState } from 'react';
-import { Radio, Search, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Loader2, Radio, Search, X } from 'lucide-react';
 import { CastMember, LanguageCode, LiveChannel, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
+import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList } from '../data/catalog';
 import { MediaCard } from './MediaCard';
 import { CastCredit } from './BrandMark';
 
-type SearchTab = 'all' | 'movies' | 'series' | 'cast' | 'live';
+type SearchTab = 'all' | 'movies' | 'series' | 'anime' | 'short_drama' | 'cast' | 'live';
 
 interface SearchViewProps {
   catalog: MediaItem[];
@@ -31,21 +32,38 @@ export const SearchView: React.FC<SearchViewProps> = ({
   onSelectChannel,
 }) => {
   const t = UI_COPY[language].search;
+  const catalogCopy = UI_COPY[language].catalog;
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
   const [activeTab, setActiveTab] = useState<SearchTab>('all');
 
-  const quickQueries = ['Never a Thief', 'Zootopia 2', 'China', 'NP101', 'LV101', 'beIN Sports'];
-  const normalized = query.trim().toLowerCase();
+  const [remoteMedia, setRemoteMedia] = useState<MediaItem[] | null>(null);
+  const [remoteTotal, setRemoteTotal] = useState(0);
+  const [remotePage, setRemotePage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
 
-  const matchingMedia = useMemo(() => {
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const quickQueries = ['Never a Thief', 'Zootopia 2', 'China', 'Short Drama', 'NP101', 'LV120'];
+  const normalized = debouncedQuery.toLowerCase();
+
+  const localMatchingMedia = useMemo(() => {
     if (activeTab === 'cast' || activeTab === 'live') return [];
 
     return catalog.filter((item) => {
-      if (activeTab === 'movies' && item.kind !== 'movie') return false;
-      if (activeTab === 'series' && item.kind !== 'series') return false;
+      const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
+      if (activeTab === 'movies' && cType !== 'movie') return false;
+      if (activeTab === 'series' && cType !== 'series') return false;
+      if (activeTab === 'anime' && cType !== 'anime') return false;
+      if (activeTab === 'short_drama' && cType !== 'short_drama') return false;
       if (!normalized) return true;
       return (
         item.title.toLowerCase().includes(normalized) ||
+        (item.originalTitle || '').toLowerCase().includes(normalized) ||
         item.country.toLowerCase().includes(normalized) ||
         String(item.year).includes(normalized) ||
         item.contentId.toLowerCase().includes(normalized) ||
@@ -58,6 +76,84 @@ export const SearchView: React.FC<SearchViewProps> = ({
       );
     });
   }, [activeTab, catalog, normalized]);
+
+  const fetchBackendSearch = useCallback(
+    async (pageNum: number, append: boolean, signal?: AbortSignal) => {
+      if (activeTab === 'cast' || activeTab === 'live') {
+        setRemoteMedia([]);
+        setRemoteTotal(0);
+        setHasMore(false);
+        return;
+      }
+
+      if (append) setLoadingMore(true);
+
+      const contentTypeParam =
+        activeTab === 'movies'
+          ? 'movie'
+          : activeTab === 'series'
+          ? 'series'
+          : activeTab === 'anime'
+          ? 'anime'
+          : activeTab === 'short_drama'
+          ? 'short_drama'
+          : 'all';
+
+      try {
+        const params = new URLSearchParams({
+          contentType: contentTypeParam,
+          page: String(pageNum),
+          limit: '24',
+        });
+        if (debouncedQuery) params.set('q', debouncedQuery);
+
+        const res = await fetch(`/api/catalog/browse?${params.toString()}`, { signal });
+        if (!res.ok) throw new Error('Search fetch failed');
+        const data = (await res.json()) as {
+          items?: unknown[];
+          total?: number;
+          page?: number;
+          hasMore?: boolean;
+        };
+        const hydrated = hydrateMediaList(
+          (data.items || []) as Parameters<typeof hydrateMediaList>[0],
+          CAST_DIRECTORY,
+          STREAM_DOMAINS
+        );
+
+        setRemoteTotal(Number(data.total || hydrated.length));
+        setRemotePage(Number(data.page || pageNum));
+        setHasMore(Boolean(data.hasMore));
+
+        if (append) {
+          setRemoteMedia((prev) => {
+            const base = prev || [];
+            const seen = new Set(base.map((m) => m.id));
+            return [...base, ...hydrated.filter((m) => !seen.has(m.id))];
+          });
+        } else {
+          setRemoteMedia(hydrated);
+        }
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        if (!append) {
+          setRemoteMedia(null);
+          setHasMore(false);
+        }
+      } finally {
+        setLoadingMore(false);
+      }
+    },
+    [activeTab, debouncedQuery]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchBackendSearch(1, false, controller.signal);
+    return () => controller.abort();
+  }, [fetchBackendSearch]);
+
+  const matchingMedia = remoteMedia ?? localMatchingMedia;
 
   const matchingCast = useMemo(() => {
     if (activeTab !== 'all' && activeTab !== 'cast') return [];
@@ -87,18 +183,21 @@ export const SearchView: React.FC<SearchViewProps> = ({
     );
   }, [activeTab, liveChannels, normalized]);
 
-  const totalCount = matchingMedia.length + matchingCast.length + matchingChannels.length;
+  const mediaTotal = remoteMedia !== null ? remoteTotal : localMatchingMedia.length;
+  const totalCount = mediaTotal + matchingCast.length + matchingChannels.length;
 
   const tabs: { id: SearchTab; label: string }[] = [
     { id: 'all', label: t.all },
     { id: 'movies', label: t.movies },
     { id: 'series', label: t.series },
+    { id: 'short_drama', label: t.shortDramas },
+    { id: 'anime', label: t.anime },
     { id: 'cast', label: t.cast },
     { id: 'live', label: t.liveTv },
   ];
 
   return (
-    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-20 md:pt-24 pb-10 space-y-6">
+    <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] md:pt-24 pb-10 space-y-6">
       <div className="space-y-4">
         <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
           {t.title}
@@ -168,7 +267,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
       </div>
 
       <p className="text-xs sm:text-sm text-zinc-400 font-mono-tabular">
-        {totalCount} {t.resultsFound}
+        {totalCount.toLocaleString()} {t.resultsFound}
         {query ? ` — "${query}"` : ''}
       </p>
 
@@ -183,19 +282,34 @@ export const SearchView: React.FC<SearchViewProps> = ({
       ) : (
         <div className="space-y-10">
           {matchingMedia.length > 0 && (
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-3 sm:gap-4">
-              {matchingMedia.map((item) => (
-                <MediaCard
-                  key={item.id}
-                  item={item}
-                  catalog={catalog}
-                  language={language}
-                  isSaved={savedIds.includes(item.id)}
-                  onOpenDetails={onOpenDetails}
-                  onPlay={onPlay}
-                  onToggleSave={onToggleSave}
-                />
-              ))}
+            <div className="space-y-5">
+              <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4">
+                {matchingMedia.map((item) => (
+                  <MediaCard
+                    key={item.id}
+                    item={item}
+                    catalog={catalog}
+                    language={language}
+                    isSaved={savedIds.includes(item.id)}
+                    onOpenDetails={onOpenDetails}
+                    onPlay={onPlay}
+                    onToggleSave={onToggleSave}
+                  />
+                ))}
+              </div>
+              {hasMore && (
+                <div className="flex justify-center">
+                  <button
+                    type="button"
+                    disabled={loadingMore}
+                    onClick={() => fetchBackendSearch(remotePage + 1, true)}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#16161F] hover:bg-[#F41E83] border border-white/12 px-6 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors min-h-[42px] disabled:opacity-60"
+                  >
+                    {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                    <span>{loadingMore ? catalogCopy.loadingMore : catalogCopy.loadMore}</span>
+                  </button>
+                </div>
+              )}
             </div>
           )}
 

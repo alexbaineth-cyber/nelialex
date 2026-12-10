@@ -1,8 +1,19 @@
 export type LanguageCode = 'en' | 'sw' | 'fr' | 'es' | 'pt' | 'ar' | 'zh' | 'hi' | 'ko' | 'de';
 
-export type PageView = 'home' | 'movies' | 'series' | 'live' | 'saved' | 'search' | 'admin';
+export type PageView =
+  | 'home'
+  | 'movies'
+  | 'series'
+  | 'anime'
+  | 'short_drama'
+  | 'live'
+  | 'saved'
+  | 'search'
+  | 'admin';
 
 export type MediaKind = 'movie' | 'series';
+
+export type ContentCategory = 'movie' | 'series' | 'anime' | 'short_drama';
 
 export type GenreKey =
   | 'All'
@@ -15,7 +26,10 @@ export type GenreKey =
   | 'Comedy'
   | 'Adventure'
   | 'Horror'
-  | 'Drama';
+  | 'Drama'
+  | 'Romance'
+  | 'Fantasy'
+  | 'Documentary';
 
 export type AudioFilterKey = 'all' | 'swahili' | 'original' | 'dual';
 
@@ -24,6 +38,14 @@ export interface CatalogFilterState {
   genre: string;
   year: string;
   audio: AudioFilterKey;
+  contentType?: 'all' | ContentCategory;
+}
+
+export interface AdSkipConfig {
+  hasEmbeddedAd: boolean;
+  adDurationSeconds: number;
+  skipWindowSeconds: number;
+  skipTargetSeconds: number;
 }
 
 export interface CastMember {
@@ -38,12 +60,17 @@ export interface CastMember {
 export interface Episode {
   id: string;
   season: number;
+  seasonName?: string;
   number: number;
   titleSw: string;
   titleEn: string;
+  originalTitle?: string;
   durationMinutes: number;
   synopsisSw: string;
   synopsisEn: string;
+  originalSynopsis?: string;
+  streamUrl?: string;
+  posterImage?: string;
 }
 
 export interface SubtitleCue {
@@ -73,13 +100,18 @@ export interface AudioTrackOption {
 
 export interface MediaItem {
   id: string;
+  order?: number;
   contentId: string;
+  sourceId?: string;
   watchId: string;
   shareId: string;
   tmdbId?: number;
   imdbId?: string;
   kind: MediaKind;
+  contentType?: ContentCategory;
+  categoryLabel?: string;
   title: string;
+  originalTitle?: string;
   subtitleSw?: string;
   subtitleEn?: string;
   year: number;
@@ -94,6 +126,7 @@ export interface MediaItem {
   ageRating: string;
   synopsisSw: string;
   synopsisEn: string;
+  originalSynopsis?: string;
   image?: string;
   backdropImage?: string;
   artworkTheme: ArtworkTheme;
@@ -110,6 +143,18 @@ export interface MediaItem {
   audioTracks?: AudioTrackOption[];
   cast: CastMember[];
   episodes?: Episode[];
+  totalEpisodes?: number;
+  remarks?: string;
+  videoAspectRatio?: '16:9' | '9:16' | 'auto';
+  translationStatus?: 'not_needed' | 'pending' | 'translated' | 'failed';
+  translationSource?: 'tmdb' | 'gemini' | 'manual' | 'none';
+  translationError?: string;
+  tmdbStatus?: 'matched' | 'unmatched' | 'manual' | 'skipped';
+  rightsVerified?: boolean;
+  rightsStatus?: 'verified' | 'provider_api' | 'restricted';
+  visibility?: 'public' | 'hidden';
+  adConfig?: AdSkipConfig;
+  updatedAt?: number;
   subtitles: SubtitleCue[];
 }
 
@@ -132,7 +177,7 @@ export interface LiveChannel {
   previewImage: string;
   streamUrl: string;
   shortCode: string;
-  streamTag: 'news' | 'sports' | 'music' | 'cinema' | 'kids' | 'general';
+  streamTag: 'news' | 'music' | 'cinema' | 'kids' | 'general';
 }
 
 export interface WatchProgressEntry {

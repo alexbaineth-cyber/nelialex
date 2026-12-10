@@ -1,9 +1,14 @@
 import { initializeApp } from 'firebase/app';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 import {
+  browserLocalPersistence,
+  browserSessionPersistence,
   getAuth,
+  getRedirectResult,
   GoogleAuthProvider,
+  setPersistence,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   User,
 } from 'firebase/auth';
@@ -28,6 +33,13 @@ export const db = getFirestore(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
+// Ensure resilient auth persistence across tabs & reloads
+setPersistence(auth, browserLocalPersistence).catch(() => {
+  setPersistence(auth, browserSessionPersistence).catch(() => {
+    // Ignore storage-restricted persistence error
+  });
+});
+
 // Initialize Analytics safely in supported browser contexts
 isSupported()
   .then((supported) => {
@@ -47,9 +59,67 @@ export interface UserCloudData {
   preferences?: UserPreferences;
 }
 
+let inFlightGoogleSignIn: Promise<User> | null = null;
+
+export async function resolveGoogleRedirectResult(): Promise<User | null> {
+  try {
+    const res = await getRedirectResult(auth);
+    return res?.user || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function signInWithGoogleOnly(): Promise<User> {
-  const result = await signInWithPopup(auth, googleProvider);
-  return result.user;
+  if (auth.currentUser) {
+    return auth.currentUser;
+  }
+  if (inFlightGoogleSignIn) {
+    return inFlightGoogleSignIn;
+  }
+
+  inFlightGoogleSignIn = (async () => {
+    try {
+      await setPersistence(auth, browserLocalPersistence).catch(() =>
+        setPersistence(auth, browserSessionPersistence).catch(() => {})
+      );
+      const result = await signInWithPopup(auth, googleProvider);
+      return result.user;
+    } catch (err) {
+      const code = (err as { code?: string })?.code || '';
+      const insideIframe = (() => {
+        try {
+          return window.self !== window.top;
+        } catch {
+          return true;
+        }
+      })();
+
+      // Fall back to full-page redirect when popup is blocked in standalone top-level tabs
+      if (
+        !insideIframe &&
+        (code === 'auth/popup-blocked' ||
+          code === 'auth/operation-not-supported-in-this-environment')
+      ) {
+        await signInWithRedirect(auth, googleProvider);
+        throw Object.assign(new Error('Redirecting to Google Sign-In'), {
+          code: 'auth/redirect-initiated',
+        });
+      }
+
+      // Single retry on transient internal/network error
+      if (code === 'auth/internal-error') {
+        const retryResult = await signInWithPopup(auth, googleProvider);
+        return retryResult.user;
+      }
+
+      throw err;
+    }
+  })().finally(() => {
+    inFlightGoogleSignIn = null;
+  });
+
+  return inFlightGoogleSignIn;
 }
 
 export async function signOutUser(): Promise<void> {

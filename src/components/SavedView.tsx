@@ -12,6 +12,7 @@ import {
   LogOut,
   Settings,
   SlidersHorizontal,
+  Smartphone,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,27 +27,40 @@ import {
   WatchProgressEntry,
 } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
+import { DownloadTask, OfflineMediaRecord } from '../lib/offlineDownloads';
 import { MediaCard } from './MediaCard';
+import { PWAInstallButton } from './PWAInstallButton';
+import { DownloadQueuePanel } from './EpisodeDownloadModal';
 
 type AccountTab = 'list' | 'history' | 'downloads' | 'settings';
 
 interface SavedViewProps {
   catalog: MediaItem[];
   language: LanguageCode;
+  detectedCountryName?: string | null;
   user: User | null;
   onSignIn: () => void;
   onSignOut: () => void;
   savedIds: string[];
   downloadedIds: string[];
+  offlineRecords?: OfflineMediaRecord[];
+  downloadTasks?: DownloadTask[];
+  onPauseDownloadTask?: (key: string) => void;
+  onResumeDownloadTask?: (key: string) => void;
+  onRetryDownloadTask?: (key: string) => void;
+  onCancelDownloadTask?: (key: string) => void;
+  onClearFinishedDownloads?: () => void;
   watchProgress: WatchProgressEntry[];
   preferences: UserPreferences;
   onUpdatePreferences: (prefs: UserPreferences) => void;
   onChangeLanguage: (lang: LanguageCode) => void;
+  onUseDetectedLanguage?: () => void;
   onNavigate: (page: PageView) => void;
   onOpenDetails: (item: MediaItem) => void;
   onPlay: (item: MediaItem, episodeId?: string) => void;
   onToggleSave: (mediaId: string) => void;
-  onRemoveDownload: (mediaId: string) => void;
+  onRemoveDownload: (mediaId: string, episodeId?: string) => void;
+  onSaveFileToDevice?: (item: MediaItem, episodeId?: string) => void;
   onRemoveHistoryItem: (mediaId: string) => void;
   onClearHistory: () => void;
 }
@@ -67,20 +81,30 @@ const KEYBOARD_SHORTCUTS = [
 export const SavedView: React.FC<SavedViewProps> = ({
   catalog,
   language,
+  detectedCountryName,
   user,
   onSignIn,
   onSignOut,
   savedIds,
   downloadedIds,
+  offlineRecords = [],
+  downloadTasks = [],
+  onPauseDownloadTask,
+  onResumeDownloadTask,
+  onRetryDownloadTask,
+  onCancelDownloadTask,
+  onClearFinishedDownloads,
   watchProgress,
   preferences,
   onUpdatePreferences,
   onChangeLanguage,
+  onUseDetectedLanguage,
   onNavigate,
   onOpenDetails,
   onPlay,
   onToggleSave,
   onRemoveDownload,
+  onSaveFileToDevice,
   onRemoveHistoryItem,
   onClearHistory,
 }) => {
@@ -126,7 +150,7 @@ export const SavedView: React.FC<SavedViewProps> = ({
   );
 
   return (
-    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-20 md:pt-24 pb-12 space-y-7 select-none">
+    <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] md:pt-24 pb-12 space-y-7 select-none">
       {/* Clean Editorial Member Card */}
       <div className="rounded-xl bg-[#13131A] border border-white/10 p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
@@ -329,7 +353,7 @@ export const SavedView: React.FC<SavedViewProps> = ({
       {/* Tab 1: My List */}
       {activeTab === 'list' &&
         (savedMedia.length > 0 ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-4">
             {savedMedia.map((item) => (
               <MediaCard
                 key={item.id}
@@ -360,7 +384,7 @@ export const SavedView: React.FC<SavedViewProps> = ({
       {/* Tab 2: Watch History */}
       {activeTab === 'history' &&
         (historyPairs.length > 0 ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-4">
             {historyPairs.map(({ media, entry }) => (
               <div key={`${media.id}-${entry.episodeId || 'movie'}`} className="relative group/item">
                 <MediaCard
@@ -377,7 +401,7 @@ export const SavedView: React.FC<SavedViewProps> = ({
                   type="button"
                   onClick={() => onRemoveHistoryItem(media.id)}
                   aria-label={`Remove ${media.title} from history`}
-                  className="absolute top-1.5 right-1.5 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-zinc-200 hover:bg-rose-600 hover:text-white opacity-0 group-hover/item:opacity-100 transition-opacity"
+                  className="absolute top-1.5 right-1.5 z-30 flex h-7 w-7 items-center justify-center rounded-full bg-black/85 text-zinc-100 hover:bg-rose-600 hover:text-white opacity-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/item:opacity-100 transition-opacity shadow-md"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -397,59 +421,158 @@ export const SavedView: React.FC<SavedViewProps> = ({
           </div>
         ))}
 
-      {/* Tab 3: Downloads */}
-      {activeTab === 'downloads' &&
-        (downloadedMedia.length > 0 ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 gap-3 sm:gap-4">
-            {downloadedMedia.map((item) => (
-              <div key={item.id} className="relative group/item">
-                <MediaCard
-                  item={item}
-                  catalog={catalog}
-                  language={language}
-                  isSaved={savedIds.includes(item.id)}
-                  onOpenDetails={onOpenDetails}
-                  onPlay={onPlay}
-                  onToggleSave={onToggleSave}
-                />
+      {/* Tab 3: Downloads & Batch Queue */}
+      {activeTab === 'downloads' && (
+        <div className="space-y-6">
+          {downloadTasks.length > 0 &&
+            onPauseDownloadTask &&
+            onResumeDownloadTask &&
+            onRetryDownloadTask &&
+            onCancelDownloadTask &&
+            onClearFinishedDownloads && (
+              <DownloadQueuePanel
+                tasks={downloadTasks}
+                language={language}
+                onPause={onPauseDownloadTask}
+                onResume={onResumeDownloadTask}
+                onRetry={onRetryDownloadTask}
+                onCancel={onCancelDownloadTask}
+                onClearFinished={onClearFinishedDownloads}
+              />
+            )}
+
+          {offlineRecords.length > 0 ? (
+            <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-4">
+              {offlineRecords.map((rec) => (
+                <div key={rec.recordKey} className="relative group/item">
+                  <MediaCard
+                    item={rec.item}
+                    catalog={catalog}
+                    language={language}
+                    isSaved={savedIds.includes(rec.item.id)}
+                    onOpenDetails={() => onPlay(rec.item, rec.episodeId)}
+                    onPlay={(media) => onPlay(media, rec.episodeId)}
+                    onToggleSave={onToggleSave}
+                  />
+                  {rec.episodeNumber !== undefined && (
+                    <span className="pointer-events-none absolute top-7 left-1.5 z-20 rounded bg-[#0099FF] px-1.5 py-0.5 text-[9px] font-bold text-white shadow">
+                      Ep {rec.episodeNumber}
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => onRemoveDownload(rec.item.id, rec.episodeId)}
+                    aria-label={`Remove ${rec.item.title} from downloads`}
+                    className="absolute top-1.5 right-1.5 z-30 flex h-7 w-7 items-center justify-center rounded-full bg-black/85 text-zinc-100 hover:bg-rose-600 hover:text-white opacity-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/item:opacity-100 transition-opacity shadow-md"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                  {onSaveFileToDevice && (
+                    <button
+                      type="button"
+                      onClick={() => onSaveFileToDevice(rec.item, rec.episodeId)}
+                      aria-label={`Save ${rec.item.title} to device`}
+                      title="Save video file to device"
+                      className="mt-1.5 inline-flex w-full items-center justify-center gap-1 rounded bg-[#1B1B24] hover:bg-[#252532] py-1.5 text-[11px] font-medium text-zinc-200 transition-colors"
+                    >
+                      <Download className="h-3 w-3 text-[#0099FF]" />
+                      <span>
+                        {rec.sizeBytes > 0
+                          ? `Save (${Math.max(1, Math.round(rec.sizeBytes / (1024 * 1024)))} MB)`
+                          : 'Save File'}
+                      </span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : downloadedMedia.length > 0 ? (
+            <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-3 sm:gap-4">
+              {downloadedMedia.map((item) => (
+                <div key={item.id} className="relative group/item">
+                  <MediaCard
+                    item={item}
+                    catalog={catalog}
+                    language={language}
+                    isSaved={savedIds.includes(item.id)}
+                    onOpenDetails={onOpenDetails}
+                    onPlay={onPlay}
+                    onToggleSave={onToggleSave}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onRemoveDownload(item.id)}
+                    aria-label={`Remove ${item.title} from downloads`}
+                    className="absolute top-1.5 right-1.5 z-30 flex h-7 w-7 items-center justify-center rounded-full bg-black/85 text-zinc-100 hover:bg-rose-600 hover:text-white opacity-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/item:opacity-100 transition-opacity shadow-md"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="rounded-xl bg-[#141418] border border-white/8 py-12 px-6 text-center max-w-xl mx-auto space-y-4">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F41E83]/18 border border-[#F41E83]/35 text-[#F41E83]">
+                <Smartphone className="h-6 w-6" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="font-display text-lg font-bold text-white">
+                  {language === 'sw'
+                    ? 'Pakua na Tazama Offline Kwenye NeliPlay App'
+                    : 'Download & Watch Offline in the NeliPlay App'}
+                </p>
+                <p className="text-xs sm:text-sm text-zinc-400">
+                  {language === 'sw'
+                    ? 'Upakuaji wa filamu na vipindi vingi vya HLS unafanya kazi ndani ya App ya NeliPlay. Hapa kwenye tovuti unaweza kutazama moja kwa moja.'
+                    : 'Full movie and multi-episode offline downloads are supported natively inside the NeliPlay App. Stream smoothly online here anytime.'}
+                </p>
+              </div>
+              <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3">
+                <div className="w-full sm:w-auto">
+                  <PWAInstallButton variant="card" />
+                </div>
                 <button
                   type="button"
-                  onClick={() => onRemoveDownload(item.id)}
-                  aria-label={`Remove ${item.title} from downloads`}
-                  className="absolute top-1.5 right-1.5 z-30 flex h-6 w-6 items-center justify-center rounded-full bg-black/80 text-zinc-200 hover:bg-rose-600 hover:text-white opacity-0 group-hover/item:opacity-100 transition-opacity"
+                  onClick={() => onNavigate('movies')}
+                  className="inline-flex w-full sm:w-auto items-center justify-center rounded-lg bg-white/10 hover:bg-white/15 px-5 py-2.5 text-sm font-semibold text-white min-h-[42px]"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  {t.exploreMovies}
                 </button>
               </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl bg-[#141418] py-16 px-6 text-center">
-            <p className="font-display text-lg font-semibold text-white">{t.emptyDownloads}</p>
-            <button
-              type="button"
-              onClick={() => onNavigate('movies')}
-              className="mt-5 inline-flex items-center rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-sm font-bold text-white min-h-[44px]"
-            >
-              {t.exploreMovies}
-            </button>
-          </div>
-        ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Tab 4: 10 International Languages, Auto-Captions & YouTube Keyboard Shortcuts */}
       {activeTab === 'settings' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 space-y-6">
             <div className="rounded-xl bg-[#131317] border border-white/8 p-6 space-y-4">
-              <div className="flex items-center gap-2.5">
-                <Globe className="h-5 w-5 text-[#F41E83]" />
-                <div>
-                  <h2 className="font-display text-lg font-bold text-white">{t.languageLabel}</h2>
-                  <p className="text-xs text-zinc-400">{t.languageHint}</p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <Globe className="h-5 w-5 text-[#F41E83]" />
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-white">{t.languageLabel}</h2>
+                    <p className="text-xs text-zinc-400">
+                      {detectedCountryName
+                        ? `${t.languageHint} · Country: ${detectedCountryName}`
+                        : t.languageHint}
+                    </p>
+                  </div>
                 </div>
+                {detectedCountryName && onUseDetectedLanguage && (
+                  <button
+                    type="button"
+                    onClick={onUseDetectedLanguage}
+                    className="rounded-md bg-white/10 hover:bg-white/15 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 transition-colors"
+                  >
+                    Auto ({detectedCountryName})
+                  </button>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 sm:grid-cols-3 gap-2.5">
                 {INTERNATIONAL_LANGUAGES.map((lang) => {
                   const selected = language === lang.code;
                   return (
@@ -511,7 +634,7 @@ export const SavedView: React.FC<SavedViewProps> = ({
                 <label className="block text-xs font-medium text-zinc-400 mb-2">
                   Default Video Quality
                 </label>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {(['Auto', '1080p', '720p', '480p'] as VideoQualityPref[]).map((q) => (
                     <button
                       key={q}
@@ -570,6 +693,10 @@ export const SavedView: React.FC<SavedViewProps> = ({
                   className="h-5 w-5 accent-[#F41E83] rounded cursor-pointer"
                 />
               </label>
+
+              <div className="pt-2 border-t border-white/8">
+                <PWAInstallButton variant="card" />
+              </div>
             </div>
           </div>
         </div>

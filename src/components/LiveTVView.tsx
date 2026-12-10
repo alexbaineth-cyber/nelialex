@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { LanguageCode, LiveChannel } from '../types/media';
 import { UI_COPY } from '../data/translations';
+import { getAdaptiveHlsConfig } from '../lib/network';
 import { NeliLogoMark } from './BrandMark';
 
 interface LiveTVViewProps {
@@ -28,7 +29,7 @@ interface LiveTVViewProps {
   onShareChannel: (channel: LiveChannel) => void;
 }
 
-type ChannelFilter = 'all' | 'sports' | 'news' | 'kids' | 'cinema' | 'general';
+type ChannelFilter = 'all' | 'news' | 'kids' | 'cinema' | 'general';
 
 interface QualityOption {
   label: string;
@@ -68,6 +69,8 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
   const [isBuffering, setIsBuffering] = useState(true);
   const [bufferPercent, setBufferPercent] = useState(1);
   const [useProxyFallback, setUseProxyFallback] = useState(false);
+  const [fallbackAttempted, setFallbackAttempted] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [shortcutNotice, setShortcutNotice] = useState<string | null>(null);
 
   const idleTimerRef = useRef<number | null>(null);
@@ -75,6 +78,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
   const playerBoxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const hlsRecoverAttemptsRef = useRef(0);
 
   const showNotice = (msg: string) => {
     setShortcutNotice(msg);
@@ -112,6 +116,8 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
       setIsPlaying(true);
       setQualityMenuOpen(false);
       setUseProxyFallback(isHttp);
+      setFallbackAttempted(false);
+      hlsRecoverAttemptsRef.current = 0;
       setIsBuffering(true);
       setBufferPercent(5);
       setStreamFailed(false);
@@ -153,13 +159,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
       : activeWatchChannel.streamUrl;
 
     if (Hls.isSupported()) {
-      const hls = new Hls({
-        enableWorker: true,
-        lowLatencyMode: true,
-        startFragPrefetch: true,
-        manifestLoadingTimeOut: 8500,
-        fragLoadingTimeOut: 12000,
-      });
+      const hls = new Hls(getAdaptiveHlsConfig(true));
       hlsRef.current = hls;
       hls.loadSource(src);
       hls.attachMedia(video);
@@ -170,6 +170,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
       });
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_evt, data) => {
+        hlsRecoverAttemptsRef.current = 0;
         setBufferPercent((p) => Math.max(p, 48));
         if (data.levels && data.levels.length > 0) {
           const levels: QualityOption[] = [{ label: 'Auto', levelIndex: -1 }];
@@ -199,16 +200,32 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
       });
 
       hls.on(Hls.Events.FRAG_LOADED, () => {
+        hlsRecoverAttemptsRef.current = 0;
         setBufferPercent((p) => Math.max(p, 88));
       });
 
       hls.on(Hls.Events.ERROR, (_evt, data) => {
         if (data.fatal) {
-          if (!useProxyFallback) {
+          if (hlsRecoverAttemptsRef.current < 2) {
+            hlsRecoverAttemptsRef.current += 1;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              setIsBuffering(true);
+              hls.startLoad();
+              return;
+            }
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              setIsBuffering(true);
+              hls.recoverMediaError();
+              return;
+            }
+          }
+          if (!fallbackAttempted) {
             hls.destroy();
             hlsRef.current = null;
+            hlsRecoverAttemptsRef.current = 0;
             setBufferPercent(22);
-            setUseProxyFallback(true);
+            setFallbackAttempted(true);
+            setUseProxyFallback((prev) => !prev);
             return;
           }
           setIsBuffering(false);
@@ -231,7 +248,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
     }
 
     return undefined;
-  }, [activeWatchChannel, useProxyFallback]);
+  }, [activeWatchChannel, fallbackAttempted, retryNonce, useProxyFallback]);
 
   // Sync play/pause
   useEffect(() => {
@@ -349,7 +366,6 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
 
   const filterTabs: { id: ChannelFilter; label: string }[] = [
     { id: 'all', label: language === 'sw' ? 'Zote' : 'All' },
-    { id: 'sports', label: language === 'sw' ? 'Michezo' : 'Sports' },
     { id: 'news', label: language === 'sw' ? 'Habari' : 'News' },
     { id: 'cinema', label: language === 'sw' ? 'Filamu' : 'Movies' },
     { id: 'kids', label: language === 'sw' ? 'Watoto' : 'Kids' },
@@ -365,9 +381,9 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
     const ringOffset = ringCircumference * (1 - clampedBufferPct / 100);
 
     return (
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-20 md:pt-24 pb-12 space-y-5 select-none">
+      <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] md:pt-24 pb-12 space-y-5 select-none">
         {/* Back to Live Directory */}
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           <button
             type="button"
             onClick={onBackToGrid}
@@ -377,7 +393,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
             <span>{t.backToChannels}</span>
           </button>
 
-          <span className="text-xs font-mono-tabular text-zinc-400">
+          <span className="text-[11px] sm:text-xs font-mono-tabular text-zinc-400 truncate max-w-full">
             ID: {activeWatchChannel.contentId} · Watch: {activeWatchChannel.watchId}
           </span>
         </div>
@@ -398,10 +414,11 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
             >
               {!streamFailed ? (
                 <video
+                  key={`${activeWatchChannel.id}-${useProxyFallback ? 'proxy' : 'direct'}-${retryNonce}`}
                   ref={videoRef}
                   playsInline
                   autoPlay
-                  preload="auto"
+                  preload="metadata"
                   poster={activeWatchChannel.previewImage}
                   onLoadStart={() => {
                     setIsBuffering(true);
@@ -423,10 +440,11 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
                     setIsBuffering(false);
                   }}
                   onError={() => {
-                    if (!useProxyFallback) {
+                    if (!fallbackAttempted) {
                       setIsBuffering(true);
                       setBufferPercent(24);
-                      setUseProxyFallback(true);
+                      setFallbackAttempted(true);
+                      setUseProxyFallback((prev) => !prev);
                       return;
                     }
                     setIsBuffering(false);
@@ -435,17 +453,37 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
                   className="h-full w-full object-contain bg-black"
                 />
               ) : (
-                <img
-                  src={activeWatchChannel.previewImage}
-                  alt={activeWatchChannel.name}
-                  draggable={false}
-                  referrerPolicy="no-referrer"
-                  className={`h-full w-full object-contain bg-[#121218] p-10 ${isPlaying ? 'animate-cinema-pan' : ''}`}
-                />
+                <div className="relative h-full w-full">
+                  <img
+                    src={activeWatchChannel.previewImage}
+                    alt={activeWatchChannel.name}
+                    draggable={false}
+                    referrerPolicy="no-referrer"
+                    className={`h-full w-full object-contain bg-[#121218] p-10 ${isPlaying ? 'animate-cinema-pan' : ''}`}
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center bg-black/55">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setStreamFailed(false);
+                        setFallbackAttempted(false);
+                        hlsRecoverAttemptsRef.current = 0;
+                        setIsBuffering(true);
+                        setBufferPercent(8);
+                        setRetryNonce((n) => n + 1);
+                      }}
+                      className="inline-flex items-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-xs font-bold text-white shadow-xl"
+                    >
+                      <Play className="h-3.5 w-3.5 fill-white" />
+                      <span>{language === 'sw' ? 'Jaribu Live Tena' : 'Retry Live Feed'}</span>
+                    </button>
+                  </div>
+                </div>
               )}
 
               {/* Dead-Center NeliPlay N Logo Medallion & 1%–100% Live Buffering Ring */}
-              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center scale-75 sm:scale-100">
                 {isBuffering && !streamFailed ? (
                   <div className="flex flex-col items-center gap-2.5 rounded-2xl bg-black/75 px-5 py-4 backdrop-blur-md border border-white/15 shadow-2xl">
                     <div className="relative flex h-24 w-24 items-center justify-center">
@@ -494,12 +532,12 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
               </div>
 
               {/* Top Live Channel Bug */}
-              <div className="absolute top-3.5 left-3.5 z-10 flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-white shadow">
+              <div className="absolute top-2.5 sm:top-3.5 left-2.5 sm:left-3.5 right-3 z-10 flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded bg-rose-600 px-2 sm:px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold tracking-wider text-white shadow shrink-0">
                   <Radio className="h-3 w-3 animate-pulse" />
                   {t.liveBadge}
                 </span>
-                <span className="rounded bg-black/75 px-2.5 py-0.5 text-xs font-semibold text-white backdrop-blur-sm">
+                <span className="rounded bg-black/75 px-2 sm:px-2.5 py-0.5 text-[11px] sm:text-xs font-semibold text-white backdrop-blur-sm truncate max-w-[55vw] sm:max-w-xs">
                   {activeWatchChannel.name}
                 </span>
               </div>
@@ -540,12 +578,12 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
 
               {/* Simple Live Controls Bar (NO timeline / scrub bar) */}
               <div
-                className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/65 to-transparent p-4 sm:p-5 transition-opacity duration-300 ${
+                className={`absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/95 via-black/65 to-transparent p-2.5 sm:p-5 transition-opacity duration-300 ${
                   hudVisible || !isPlaying || qualityMenuOpen ? 'opacity-100' : 'opacity-0'
                 }`}
               >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-2.5">
+                <div className="flex items-center justify-between gap-2 sm:gap-4">
+                  <div className="flex items-center gap-1.5 sm:gap-2.5">
                     <button
                       type="button"
                       onClick={(e) => {
@@ -553,7 +591,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
                         setIsPlaying((p) => !p);
                       }}
                       aria-label={isPlaying ? 'Pause stream' : 'Play stream'}
-                      className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F41E83] hover:bg-[#e01977] text-white transition-colors"
+                      className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-[#F41E83] hover:bg-[#e01977] text-white transition-colors"
                     >
                       {isPlaying ? (
                         <Pause className="h-4 w-4 fill-current" />
@@ -744,7 +782,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
               </div>
 
               {/* Scrollable Channel Rows */}
-              <div className="max-h-[580px] overflow-y-auto space-y-2 pr-1">
+              <div className="max-h-[360px] lg:max-h-[580px] overflow-y-auto space-y-2 pr-1">
                 {playlistChannels.map((ch) => {
                   const isCurrent = ch.id === activeWatchChannel.id;
                   return (
@@ -799,7 +837,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
 
   // MODE 2: Live TV Directory Grid (/live)
   return (
-    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-20 md:pt-24 pb-12 space-y-7 select-none">
+    <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] md:pt-24 pb-12 space-y-7 select-none">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
@@ -816,7 +854,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search channel, category, or Content ID (e.g. LV101)..."
+            placeholder="Search channel, category, or Content ID (e.g. LV120)..."
             className="w-full rounded-lg border border-white/10 bg-[#141418] py-2.5 pl-9 pr-8 text-sm text-white placeholder:text-zinc-500 focus:border-[#F41E83] focus:outline-none"
           />
           {searchQuery && (

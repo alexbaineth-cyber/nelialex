@@ -10,6 +10,9 @@ import {
   Layers,
   Play,
   Radio,
+  Sparkles,
+  Star,
+  Trash2,
 } from 'lucide-react';
 import {
   LanguageCode,
@@ -20,7 +23,14 @@ import {
 } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { COUNTRY_OPTIONS, GENRE_OPTIONS, countryToDemonym } from '../data/catalog';
-import { MediaCard } from './MediaCard';
+import {
+  TmdbDiscoverySignal,
+  dailySeededShuffle,
+  filterFreshContinueWatching,
+  getDailyHeroLineup,
+  getRecommendedMovies,
+} from '../lib/recommendations';
+import { MediaCard, getVideoAudioBadge } from './MediaCard';
 import { NELIPLAY_LOGO_WORD, NeliLogoMark, PosterVisual } from './BrandMark';
 
 interface HomeViewProps {
@@ -35,7 +45,30 @@ interface HomeViewProps {
   onOpenDetails: (item: MediaItem) => void;
   onPlay: (item: MediaItem, episodeId?: string) => void;
   onToggleSave: (mediaId: string) => void;
+  onRemoveContinueItem: (mediaId: string) => void;
+  onClearContinueWatching: () => void;
   onSelectChannel: (channelId: string) => void;
+  tmdbSignal?: TmdbDiscoverySignal;
+}
+
+function formatCompactSliderTitle(rawTitle: string, maxChars = 32): string {
+  const cleaned = rawTitle
+    .replace(/\s*[\[(](?:swahili|hd|4k|dubbed|subbed|full\s*movie|\d{4})[\])]/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (cleaned.length <= maxChars) return cleaned;
+
+  for (const sep of [': ', ' — ', ' - ', ' | ', ' (']) {
+    const idx = cleaned.indexOf(sep);
+    if (idx >= 6 && idx <= maxChars) {
+      return cleaned.slice(0, idx).trim();
+    }
+  }
+
+  const sliced = cleaned.slice(0, maxChars);
+  const lastSpace = sliced.lastIndexOf(' ');
+  const base = lastSpace >= 12 ? sliced.slice(0, lastSpace) : sliced;
+  return `${base.replace(/[,:;.\-]+$/, '').trim()}…`;
 }
 
 const StudioLogoRenderer: React.FC<{ id: string }> = ({ id }) => {
@@ -266,71 +299,179 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onOpenDetails,
   onPlay,
   onToggleSave,
+  onRemoveContinueItem,
+  onClearContinueWatching,
   onSelectChannel,
+  tmdbSignal,
 }) => {
   const t = UI_COPY[language];
-  const featuredItems = catalog.filter((item) => item.featured);
+
+  // Daily-rotated + TMDB latest-movie Hero Slider lineup
+  const featuredItems = useMemo(
+    () => getDailyHeroLineup(catalog, watchProgress, savedIds, 9, tmdbSignal),
+    [catalog, savedIds, tmdbSignal, watchProgress]
+  );
+
   const [heroIndex, setHeroIndex] = useState(0);
 
   useEffect(() => {
+    setHeroIndex((prev) => (prev >= featuredItems.length ? 0 : prev));
+  }, [featuredItems.length]);
+
+  useEffect(() => {
+    if (featuredItems.length <= 1) return;
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % featuredItems.length);
-    }, 9000);
+    }, 8500);
     return () => window.clearInterval(timer);
   }, [featuredItems.length]);
 
   const activeHero = featuredItems[heroIndex] || catalog[0];
   const isHeroSaved = savedIds.includes(activeHero.id);
 
-  const continueItems = watchProgress
-    .slice()
-    .sort((a, b) => b.updatedAt - a.updatedAt)
-    .map((entry) => {
-      const media = catalog.find((m) => m.id === entry.mediaId);
-      return media ? { media, entry } : null;
-    })
-    .filter((pair): pair is { media: MediaItem; entry: WatchProgressEntry } => pair !== null);
+  // Side Spotlight Posters beside the Hero Slider (next 3 upcoming picks)
+  const sideSpotlightItems = useMemo(() => {
+    if (featuredItems.length <= 1) return [];
+    const picks: { item: MediaItem; idx: number }[] = [];
+    for (let offset = 1; offset <= Math.min(3, featuredItems.length - 1); offset += 1) {
+      const idx = (heroIndex + offset) % featuredItems.length;
+      picks.push({ item: featuredItems[idx], idx });
+    }
+    return picks;
+  }, [featuredItems, heroIndex]);
 
-  const trendingTop = catalog.filter((item) => item.popular).slice(0, 10);
-  const topOfWeekItems = catalog.filter((item) => item.topOfWeek);
-  const narratedItems = catalog.filter((item) => item.swahiliNarrated);
+  // Auto-hide Continue Watching entries older than 2 days (48 hours)
+  const continueItems = useMemo(
+    () =>
+      filterFreshContinueWatching(watchProgress)
+        .slice()
+        .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map((entry) => {
+          const media = catalog.find((m) => m.id === entry.mediaId);
+          return media ? { media, entry } : null;
+        })
+        .filter((pair): pair is { media: MediaItem; entry: WatchProgressEntry } => pair !== null),
+    [catalog, watchProgress]
+  );
+
+  // Personalized & TMDB Latest New Movies Auto-Recommended rail
+  const recommendedItems = useMemo(
+    () => getRecommendedMovies(catalog, watchProgress, savedIds, 14, tmdbSignal),
+    [catalog, savedIds, tmdbSignal, watchProgress]
+  );
+
+  const trendingTop = useMemo(
+    () => dailySeededShuffle(catalog.filter((item) => item.popular), 'trending').slice(0, 10),
+    [catalog]
+  );
+
+  const topOfWeekItems = useMemo(
+    () => dailySeededShuffle(catalog.filter((item) => item.topOfWeek), 'topweek'),
+    [catalog]
+  );
+
+  const narratedItems = useMemo(
+    () => dailySeededShuffle(catalog.filter((item) => item.swahiliNarrated), 'swahili'),
+    [catalog]
+  );
+
+  const shortDramaItems = useMemo(
+    () =>
+      dailySeededShuffle(
+        catalog.filter((item) => item.contentType === 'short_drama'),
+        'short-drama'
+      ).slice(0, 18),
+    [catalog]
+  );
+
+  const animeItems = useMemo(
+    () =>
+      dailySeededShuffle(
+        catalog.filter((item) => item.contentType === 'anime'),
+        'anime'
+      ).slice(0, 18),
+    [catalog]
+  );
+
+  const recentlyAddedItems = useMemo(
+    () =>
+      catalog
+        .filter((item) => item.sourceProvider === 'hongniu' || item.isNew)
+        .slice()
+        .sort((a, b) => (b.updatedAt || b.year) - (a.updatedAt || a.year))
+        .slice(0, 16),
+    [catalog]
+  );
+
   const countryHubs = COUNTRY_OPTIONS.filter((c) => c !== 'All').slice(0, 7);
 
-  // Auto Categories dynamically generated from single Main Genre of the 83 movies
+  // Auto Categories dynamically generated from single Main Genre
   const autoCategories = useMemo(
     () =>
       GENRE_OPTIONS.filter((g) => g !== 'All').map((genre) => ({
         genre,
-        items: catalog.filter((item) => item.genres[0] === genre),
+        items: dailySeededShuffle(
+          catalog.filter((item) => item.genres[0] === genre),
+          `genre-${genre}`
+        ),
       })),
     [catalog]
   );
 
   return (
     <div className="space-y-8 pb-12 select-none">
-      {/* Full-Bleed Cinema Hero Slider */}
-      <section aria-label="Featured" className="pt-12 md:pt-16 bg-[#0A0A0F]">
-        <div className="relative w-full overflow-hidden">
-          <div className="relative min-h-[430px] sm:min-h-[490px] lg:min-h-[540px] w-full">
-            <PosterVisual
-              item={activeHero}
-              variant="backdrop"
-              className="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-700"
-            />
+      {/* Compact Split Hero Slider + Unique Side Movie Posters */}
+      <section aria-label="Featured" className="pt-[calc(4rem+env(safe-area-inset-top,0px))] md:pt-20 bg-[#0A0A0F]">
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+            {/* Left: Framed Compact Cinema Slider */}
+            <div className="lg:col-span-8 relative overflow-hidden rounded-2xl border border-white/10 bg-[#121218] shadow-2xl min-h-[300px] sm:min-h-[385px] lg:min-h-[435px] flex flex-col justify-end">
+              <PosterVisual
+                item={activeHero}
+                variant="backdrop"
+                priority
+                className="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
+              />
 
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0F]/95 via-[#0A0A0F]/55 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/25 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0F]/95 via-[#0A0A0F]/60 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/25 to-transparent" />
 
-            <div className="pointer-events-none absolute top-5 right-5 sm:right-10 z-10 flex items-center gap-2 rounded-md bg-black/60 backdrop-blur-md px-2.5 py-1 border border-white/10">
-              <NeliLogoMark size={18} className="rounded" />
-              <span className="text-[11px] font-medium text-zinc-200 font-mono-tabular">
-                {activeHero.contentId}
-              </span>
-            </div>
+              {/* Top Controls Row inside Slider */}
+              <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2 rounded-md bg-black/60 backdrop-blur-md px-2.5 py-1 border border-white/10">
+                  <NeliLogoMark size={16} className="rounded" />
+                  <span className="text-[11px] font-medium text-zinc-200 font-mono-tabular">
+                    {activeHero.contentId}
+                  </span>
+                </div>
 
-            <div className="relative z-10 mx-auto flex min-h-[430px] sm:min-h-[490px] lg:min-h-[540px] max-w-[1440px] flex-col justify-end px-4 sm:px-6 lg:px-10 pb-10 pt-16">
-              <div className="max-w-xl">
-                <p className="text-xs sm:text-sm font-semibold text-zinc-300">
+                {featuredItems.length > 1 && (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setHeroIndex((prev) => (prev - 1 + featuredItems.length) % featuredItems.length)
+                      }
+                      aria-label="Previous slide"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setHeroIndex((prev) => (prev + 1) % featuredItems.length)}
+                      aria-label="Next slide"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Hero Copy & CTAs */}
+              <div className="relative z-10 p-5 sm:p-7 lg:p-8 max-w-xl">
+                <p className="text-xs font-semibold text-zinc-300">
                   <span className="text-[#F41E83] font-bold">
                     {activeHero.kind === 'movie' ? t.hero.movie : t.hero.series}
                   </span>
@@ -344,19 +485,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   {activeHero.durationLabel}
                 </p>
 
-                <h1 className="mt-2 font-display text-3xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white [text-wrap:balance]">
-                  {activeHero.title}
+                <h1
+                  title={activeHero.title}
+                  className="mt-1.5 font-display text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white leading-tight line-clamp-1 sm:line-clamp-2 [text-wrap:balance]"
+                >
+                  {formatCompactSliderTitle(activeHero.title)}
                 </h1>
 
-                <p className="mt-3 text-sm sm:text-base text-zinc-300 leading-relaxed line-clamp-3">
+                <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2 sm:line-clamp-3">
                   {language === 'sw' ? activeHero.synopsisSw : activeHero.synopsisEn}
                 </p>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3">
+                <div className="mt-5 flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     onClick={() => onOpenDetails(activeHero)}
-                    className="inline-flex items-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-6 py-3 text-sm font-bold text-white whitespace-nowrap shrink-0 min-h-[44px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="inline-flex items-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-xs sm:text-sm font-bold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     <Play className="h-4 w-4 fill-white" />
                     <span>{t.hero.watchNow}</span>
@@ -365,7 +509,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onToggleSave(activeHero.id)}
-                    className="inline-flex items-center gap-2 rounded-md bg-white/12 hover:bg-white/20 backdrop-blur-md px-5 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    className="inline-flex items-center gap-2 rounded-md bg-white/12 hover:bg-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     {isHeroSaved ? (
                       <Check className="h-4 w-4 text-[#F41E83]" />
@@ -378,15 +522,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenDetails(activeHero)}
-                    className="inline-flex items-center gap-1.5 rounded-md px-4 py-3 text-sm font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 min-h-[44px] transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-2.5 text-xs sm:text-sm font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors"
                   >
                     <Info className="h-4 w-4" />
                     <span>{t.hero.details}</span>
                   </button>
                 </div>
 
-                {/* Slide Indicators */}
-                <div className="mt-7 flex items-center gap-1.5">
+                <div className="mt-5 flex items-center gap-1.5">
                   {featuredItems.map((item, idx) => (
                     <button
                       key={item.id}
@@ -395,14 +538,93 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       aria-label={`Featured ${item.title}`}
                       className={`h-1 rounded-full transition-all duration-200 ${
                         idx === heroIndex
-                          ? 'w-8 bg-[#F41E83]'
-                          : 'w-3 bg-white/30 hover:bg-white/55'
+                          ? 'w-7 bg-[#F41E83]'
+                          : 'w-2.5 bg-white/30 hover:bg-white/55'
                       }`}
                     />
                   ))}
                 </div>
               </div>
             </div>
+
+            {/* Right: Unique Interactive Spotlight Movie Posters Beside Slider */}
+            <aside
+              aria-label="Spotlight Movies"
+              className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#111118] p-3.5 sm:p-4 flex flex-col justify-between gap-3"
+            >
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-[#F41E83]" />
+                  <h2 className="font-display text-sm font-bold text-white">
+                    {language === 'sw' ? 'Zinazofuata Leo' : 'Today’s Spotlight'}
+                  </h2>
+                </div>
+                <span className="text-[11px] font-medium text-zinc-400">
+                  {heroIndex + 1} / {featuredItems.length}
+                </span>
+              </div>
+
+              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-3 lg:grid-cols-1 gap-2.5 flex-1">
+                {sideSpotlightItems.map(({ item, idx }) => {
+                  const badge = getVideoAudioBadge(item, catalog);
+                  return (
+                    <div
+                      key={item.id}
+                      className="group relative w-[225px] sm:w-auto shrink-0 snap-start flex flex-row sm:flex-col lg:flex-row items-center sm:items-stretch lg:items-center gap-2.5 rounded-xl bg-[#171720] hover:bg-[#1E1E2A] border border-white/8 hover:border-[#F41E83]/50 p-2 transition-all cursor-pointer"
+                      onClick={() => setHeroIndex(idx)}
+                    >
+                      {/* Portrait Poster Thumbnail */}
+                      <div className="relative w-14 aspect-[9/16] sm:w-full lg:w-16 lg:h-24 shrink-0 overflow-hidden rounded-lg bg-[#101016] ring-1 ring-white/10">
+                        <PosterVisual item={item} variant="poster" priority />
+                        <span
+                          className={`absolute top-1 right-1 rounded px-1 py-0.5 text-[8px] font-extrabold uppercase ${
+                            badge.tone === 'dub'
+                              ? 'bg-[#0099FF] text-white'
+                              : badge.tone === 'sw'
+                              ? 'bg-[#F41E83] text-white'
+                              : 'bg-black/80 text-zinc-100'
+                          }`}
+                        >
+                          {badge.label.replace(' ONLY', '')}
+                        </span>
+                      </div>
+
+                      {/* Metadata & Direct Watch Trigger */}
+                      <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
+                        <div>
+                          <p className="font-display text-xs sm:text-sm font-bold text-white group-hover:text-[#F41E83] transition-colors line-clamp-1">
+                            {item.title}
+                          </p>
+                          <p className="mt-0.5 text-[10px] sm:text-[11px] text-zinc-400 truncate">
+                            {item.year} · {item.genres[0]}
+                          </p>
+                        </div>
+
+                        <div className="mt-1.5 flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-mono-tabular text-zinc-300">
+                            <Star className="h-3 w-3 fill-[#FF7A1A] text-[#FF7A1A]" />
+                            {item.rating.toFixed(1)}
+                          </span>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onOpenDetails(item);
+                            }}
+                            aria-label={`Watch ${item.title}`}
+                            className="inline-flex items-center gap-1 rounded bg-white/10 hover:bg-[#F41E83] px-2 py-1 text-[10px] font-bold text-white transition-colors"
+                          >
+                            <Play className="h-2.5 w-2.5 fill-white" />
+                            <span>Watch</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </aside>
           </div>
         </div>
       </section>
@@ -470,7 +692,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <span>{t.sections.browseByCountry}</span>
           </h2>
         </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+        <div className="grid grid-cols-2 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
           {countryHubs.map((country) => (
             <button
               key={country}
@@ -492,18 +714,56 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Smaller 9:16 Portrait Poster Rails */}
       <div className="mx-auto max-w-[1440px] space-y-8 relative z-20">
         {continueItems.length > 0 && (
-          <HorizontalRail title={t.sections.continueWatching}>
-            {continueItems.map(({ media, entry }) => (
-              <div
-                key={`${media.id}-${entry.episodeId || 'movie'}`}
-                className="w-[34vw] sm:w-[144px] lg:w-[158px] shrink-0 snap-start"
+          <section className="group/rail relative">
+            <div className="mb-3 flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
+              <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white">
+                {t.sections.continueWatching}
+              </h2>
+              <button
+                type="button"
+                onClick={onClearContinueWatching}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-rose-400 transition-colors"
               >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{language === 'sw' ? 'Futa Zote' : 'Clear All'}</span>
+              </button>
+            </div>
+            <div className="flex gap-3 sm:gap-3.5 overflow-x-auto no-scrollbar scroll-smooth px-4 sm:px-6 lg:px-10 snap-x snap-mandatory">
+              {continueItems.map(({ media, entry }) => (
+                <div
+                  key={`${media.id}-${entry.episodeId || 'movie'}`}
+                  className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start"
+                >
+                  <MediaCard
+                    item={media}
+                    catalog={catalog}
+                    language={language}
+                    isSaved={savedIds.includes(media.id)}
+                    progress={entry}
+                    onOpenDetails={onOpenDetails}
+                    onPlay={onPlay}
+                    onToggleSave={onToggleSave}
+                    onRemoveProgress={onRemoveContinueItem}
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {recommendedItems.length > 0 && (
+          <HorizontalRail
+            title={language === 'sw' ? 'Zilizopendekezwa Kwako Leo' : 'Recommended For You'}
+            actionLabel={t.sections.seeAll}
+            onAction={() => onNavigate('movies')}
+          >
+            {recommendedItems.map((item) => (
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
                 <MediaCard
-                  item={media}
+                  item={item}
                   catalog={catalog}
                   language={language}
-                  isSaved={savedIds.includes(media.id)}
-                  progress={entry}
+                  isSaved={savedIds.includes(item.id)}
                   onOpenDetails={onOpenDetails}
                   onPlay={onPlay}
                   onToggleSave={onToggleSave}
@@ -520,7 +780,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onAction={() => onNavigate('movies')}
           >
             {trendingTop.map((item, idx) => (
-              <div key={item.id} className="w-[38vw] sm:w-[164px] lg:w-[180px] shrink-0 snap-start">
+              <div key={item.id} className="w-[46vw] min-[400px]:w-[39vw] sm:w-[168px] lg:w-[184px] shrink-0 snap-start">
                 <MediaCard
                   item={item}
                   catalog={catalog}
@@ -543,7 +803,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onAction={() => onNavigate('movies')}
           >
             {topOfWeekItems.map((item) => (
-              <div key={item.id} className="w-[34vw] sm:w-[144px] lg:w-[158px] shrink-0 snap-start">
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
                 <MediaCard
                   item={item}
                   catalog={catalog}
@@ -568,7 +828,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               onAction={() => onSelectGenre(genre)}
             >
               {items.map((item) => (
-                <div key={item.id} className="w-[34vw] sm:w-[144px] lg:w-[158px] shrink-0 snap-start">
+                <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
                   <MediaCard
                     item={item}
                     catalog={catalog}
@@ -591,7 +851,73 @@ export const HomeView: React.FC<HomeViewProps> = ({
             onAction={() => onNavigate('movies')}
           >
             {narratedItems.map((item) => (
-              <div key={item.id} className="w-[34vw] sm:w-[144px] lg:w-[158px] shrink-0 snap-start">
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
+                <MediaCard
+                  item={item}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(item.id)}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+              </div>
+            ))}
+          </HorizontalRail>
+        )}
+
+        {shortDramaItems.length > 0 && (
+          <HorizontalRail
+            title={t.sections.shortDramas}
+            actionLabel={t.sections.seeAll}
+            onAction={() => onNavigate('short_drama')}
+          >
+            {shortDramaItems.map((item) => (
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
+                <MediaCard
+                  item={item}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(item.id)}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+              </div>
+            ))}
+          </HorizontalRail>
+        )}
+
+        {animeItems.length > 0 && (
+          <HorizontalRail
+            title={t.sections.anime}
+            actionLabel={t.sections.seeAll}
+            onAction={() => onNavigate('anime')}
+          >
+            {animeItems.map((item) => (
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
+                <MediaCard
+                  item={item}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(item.id)}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+              </div>
+            ))}
+          </HorizontalRail>
+        )}
+
+        {recentlyAddedItems.length > 0 && (
+          <HorizontalRail
+            title={t.sections.recentlyAdded}
+            actionLabel={t.sections.seeAll}
+            onAction={() => onNavigate('movies')}
+          >
+            {recentlyAddedItems.map((item) => (
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
                 <MediaCard
                   item={item}
                   catalog={catalog}
@@ -617,7 +943,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               key={channel.id}
               type="button"
               onClick={() => onSelectChannel(channel.id)}
-              className="group w-[60vw] sm:w-[220px] lg:w-[240px] shrink-0 snap-start text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-lg"
+              className="group w-[68vw] min-[420px]:w-[56vw] sm:w-[220px] lg:w-[240px] shrink-0 snap-start text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-lg"
             >
               <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-[#16161B] border border-white/8 transition-colors group-hover:border-white/25">
                 <img

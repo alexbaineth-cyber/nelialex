@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import {
+  Airplay,
   ArrowLeft,
   Captions,
+  Cast,
+  ChevronLeft,
+  ChevronRight,
   Languages,
   ListVideo,
   Maximize,
@@ -12,6 +16,8 @@ import {
   RotateCcw,
   RotateCw,
   Settings,
+  SkipForward,
+  Tv,
   Volume2,
   VolumeX,
   X,
@@ -24,6 +30,18 @@ import {
   VideoQualityPref,
 } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
+import { getAdaptiveHlsConfig } from '../lib/network';
+import { getOfflinePlayableBlobUrl } from '../lib/offlineDownloads';
+import {
+  ensureGoogleCastInitialized,
+  getGoogleCastContext,
+  GoogleCastConnectionState,
+  loadMediaIntoCastSession,
+  RemotePlayerControllerLike,
+  RemotePlayerLike,
+  WebKitAirPlayEvent,
+  WebKitAirPlayVideoElement,
+} from '../lib/casting';
 import { NeliLogoMark, PosterVisual } from './BrandMark';
 
 interface VideoPlayerModalProps {
@@ -35,6 +53,7 @@ interface VideoPlayerModalProps {
   language: LanguageCode;
   defaultQuality?: VideoQualityPref;
   defaultSubtitle?: SubtitlePref;
+  autoplayNext?: boolean;
   onSaveProgress: (
     mediaId: string,
     currentTimeSec: number,
@@ -165,12 +184,12 @@ function resolveStreamSource(
       return { kind: 'iframe', url: cleanUrl };
     }
 
+    // Only proxy insecure HTTP streams (mixed-content restriction) or archive.org raw file URLs.
+    // Bunny CDN (.b-cdn.net) supports native HTTP 206 Range + CORS directly at edge speeds.
     const needsProxyForHotlinkOrHttp =
-      parsed.protocol === 'http:' ||
-      host.endsWith('.b-cdn.net') ||
-      host.endsWith('.archive.org');
+      parsed.protocol === 'http:' || host.endsWith('.archive.org');
 
-    // Direct-first for HTTPS HLS manifests (fast startup without double-hop), auto-fallback to proxy on error
+    // Direct-first for HTTPS HLS manifests (fast startup across WiFi & mobile data), bidirectional fallback on error
     if (pathLower.includes('.m3u8') || parsed.searchParams.get('format') === 'm3u8') {
       return {
         kind: 'hls',
@@ -180,7 +199,7 @@ function resolveStreamSource(
       };
     }
 
-    // Direct-first for HTTPS mp4/webm/mkv/mov/m4v/ts/ogg video files, proxying hotlink/http hosts cleanly
+    // Direct-first for HTTPS mp4/webm/mkv/mov/m4v/ts/ogg video files
     return {
       kind: 'video',
       url: needsProxyForHotlinkOrHttp ? toProxiedStreamUrl(cleanUrl) : cleanUrl,
@@ -200,7 +219,8 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   availableAudioTracks = [],
   language,
   defaultQuality = 'Auto',
-  defaultSubtitle,
+  defaultSubtitle: _defaultSubtitle,
+  autoplayNext = true,
   onSaveProgress,
   onClose,
 }) => {
@@ -217,20 +237,62 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     episodeId || item.episodes?.[0]?.id
   );
 
+  const activeEpisodeIndex = useMemo(() => {
+    if (!item.episodes || item.episodes.length === 0) return -1;
+    const idx = item.episodes.findIndex((ep) => ep.id === activeEpisodeId);
+    return idx >= 0 ? idx : 0;
+  }, [activeEpisodeId, item.episodes]);
+
   const activeEpisode = useMemo(
-    () => item.episodes?.find((ep) => ep.id === activeEpisodeId),
-    [activeEpisodeId, item.episodes]
+    () => (activeEpisodeIndex >= 0 && item.episodes ? item.episodes[activeEpisodeIndex] : undefined),
+    [activeEpisodeIndex, item.episodes]
   );
 
-  const resolvedStream = useMemo(
-    () =>
-      resolveStreamSource(
-        activeTrack?.streamUrl || item.streamUrl,
-        activeTrack?.bunnyLibraryId || item.bunnyLibraryId,
-        activeTrack?.bunnyVideoId || item.bunnyVideoId
-      ),
-    [activeTrack, item.bunnyLibraryId, item.bunnyVideoId, item.streamUrl]
-  );
+  const hasPrevEpisode = activeEpisodeIndex > 0;
+  const hasNextEpisode = Boolean(item.episodes && activeEpisodeIndex >= 0 && activeEpisodeIndex < item.episodes.length - 1);
+
+  const [autoNextEnabled, setAutoNextEnabled] = useState<boolean>(autoplayNext);
+  const [offlineBlobUrl, setOfflineBlobUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+    setOfflineBlobUrl(null);
+
+    getOfflinePlayableBlobUrl(item.id, activeEpisodeId).then((url) => {
+      if (!url) return;
+      if (!active) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      createdUrl = url;
+      setOfflineBlobUrl(url);
+    });
+
+    return () => {
+      active = false;
+      if (createdUrl) {
+        URL.revokeObjectURL(createdUrl);
+      }
+    };
+  }, [item.id, activeEpisodeId]);
+
+  const resolvedStream = useMemo(() => {
+    if (offlineBlobUrl) {
+      return {
+        kind: 'video' as const,
+        url: offlineBlobUrl,
+        rawUrl: undefined,
+        preferProxy: false,
+      };
+    }
+    const targetUrl = activeEpisode?.streamUrl || activeTrack?.streamUrl || item.streamUrl;
+    return resolveStreamSource(
+      targetUrl,
+      activeTrack?.bunnyLibraryId || item.bunnyLibraryId,
+      activeTrack?.bunnyVideoId || item.bunnyVideoId
+    );
+  }, [activeEpisode?.streamUrl, activeTrack, item.bunnyLibraryId, item.bunnyVideoId, item.streamUrl, offlineBlobUrl]);
 
   const fallbackDurationSec = (activeEpisode?.durationMinutes || item.durationMinutes) * 60;
   const [videoDurationSec, setVideoDurationSec] = useState<number>(fallbackDurationSec);
@@ -248,9 +310,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const [quality, setQuality] = useState<string>(defaultQuality);
   const [hlsLevels, setHlsLevels] = useState<{ label: string; index: number }[]>([]);
   const [playbackSpeed, setPlaybackSpeed] = useState<(typeof SPEEDS)[number]>(1);
-  const [subtitleLang, setSubtitleLang] = useState<SubtitlePref>(
-    defaultSubtitle !== undefined ? defaultSubtitle : language
-  );
+  const [subtitleLang, setSubtitleLang] = useState<SubtitlePref>('off');
   const [serverCaptions, setServerCaptions] = useState<TimedCaptionCue[]>([]);
   const [shortcutFeedback, setShortcutFeedback] = useState<string | null>(null);
 
@@ -260,10 +320,81 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const [hoverTime, setHoverTime] = useState<{ sec: number; pct: number } | null>(null);
   const [videoError, setVideoError] = useState(false);
   const [useProxyFallback, setUseProxyFallback] = useState(false);
+  const [fallbackAttempted, setFallbackAttempted] = useState(false);
+  const [useHlsSiblingFallback, setUseHlsSiblingFallback] = useState(false);
+  const [retryNonce, setRetryNonce] = useState(0);
   const [isBuffering, setIsBuffering] = useState(true);
   const [bufferPercent, setBufferPercent] = useState(1);
   const idleTimerRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
+  const hlsRecoverAttemptsRef = useRef(0);
+  const pendingSeekSecRef = useRef<number | null>(null);
+  const playReportedRef = useRef<string | null>(null);
+
+  // Google Cast & Apple AirPlay TV casting state
+  const [castReady, setCastReady] = useState(false);
+  const [castState, setCastState] = useState<GoogleCastConnectionState>('UNAVAILABLE');
+  const [castDeviceName, setCastDeviceName] = useState<string | null>(null);
+  const [isCastingRemote, setIsCastingRemote] = useState(false);
+  const [airplayAvailable, setAirplayAvailable] = useState(false);
+  const [isAirPlayActive, setIsAirPlayActive] = useState(false);
+  const remotePlayerRef = useRef<RemotePlayerLike | null>(null);
+  const remoteControllerRef = useRef<RemotePlayerControllerLike | null>(null);
+  const lastCastedUrlRef = useRef<string | null>(null);
+
+  // Real aspect-ratio / orientation detection from video metadata + provider fallback
+  const fallbackAspect: '16:9' | '9:16' =
+    item.videoAspectRatio === '9:16' ? '9:16' : '16:9';
+  const [detectedDimensions, setDetectedDimensions] = useState<{ w: number; h: number } | null>(null);
+  const effectiveOrientation = useMemo<'landscape' | 'portrait' | 'square'>(() => {
+    if (detectedDimensions && detectedDimensions.w > 0 && detectedDimensions.h > 0) {
+      const ratio = detectedDimensions.w / detectedDimensions.h;
+      if (ratio < 0.85) return 'portrait';
+      if (ratio <= 1.15) return 'square';
+      return 'landscape';
+    }
+    return fallbackAspect === '9:16' ? 'portrait' : 'landscape';
+  }, [detectedDimensions, fallbackAspect]);
+
+  const isPortraitVideo = effectiveOrientation === 'portrait';
+
+  useEffect(() => {
+    setDetectedDimensions(null);
+  }, [item.id, activeEpisodeId]);
+
+  const reportTelemetry = (type: 'play' | 'playback_error', detail?: string) => {
+    try {
+      fetch('/api/telemetry/event', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, mediaId: item.id, detail }),
+      }).catch(() => {});
+    } catch {
+      // Non-fatal telemetry
+    }
+  };
+
+  useEffect(() => {
+    const key = `${item.id}:${activeEpisodeId || 'main'}`;
+    if (playReportedRef.current !== key) {
+      playReportedRef.current = key;
+      reportTelemetry('play');
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item.id, activeEpisodeId]);
+
+  // Configurable per-movie embedded advertisement Skip Ad (never blanket-applied)
+  const adConfig = item.adConfig;
+  const hasEmbeddedAd = Boolean(adConfig?.hasEmbeddedAd);
+  const adSkipWindowSec = adConfig?.skipWindowSeconds && adConfig.skipWindowSeconds > 0 ? adConfig.skipWindowSeconds : 60;
+  const adSkipTargetSec = adConfig?.skipTargetSeconds && adConfig.skipTargetSeconds > 0 ? adConfig.skipTargetSeconds : 330;
+  const showSkipAd =
+    hasEmbeddedAd &&
+    resolvedStream?.kind !== 'iframe' &&
+    !videoError &&
+    currentTime >= 0 &&
+    currentTime <= adSkipWindowSec &&
+    totalDurationSec > adSkipTargetSec + 5;
 
   const showShortcutBadge = (label: string) => {
     setShortcutFeedback(label);
@@ -271,9 +402,43 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     feedbackTimerRef.current = window.setTimeout(() => setShortcutFeedback(null), 1100);
   };
 
+  const handleSkipEmbeddedAd = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const targetSec = adSkipTargetSec;
+    pendingSeekSecRef.current = targetSec;
+    setCurrentTime(targetSec);
+    setIsPlaying(true);
+    const video = videoRef.current;
+    if (video && isHtmlVideo) {
+      if (video.readyState >= 1) {
+        video.currentTime = targetSec;
+        pendingSeekSecRef.current = null;
+      }
+      video.play().catch(() => {});
+    }
+    showShortcutBadge(
+      language === 'sw'
+        ? `Imeruka hadi ${formatTimecode(targetSec)}`
+        : `Skipped Ad to ${formatTimecode(targetSec)}`
+    );
+  };
+
+  const switchEpisodeByIndex = (nextIdx: number) => {
+    if (!item.episodes || nextIdx < 0 || nextIdx >= item.episodes.length) return;
+    const ep = item.episodes[nextIdx];
+    pendingSeekSecRef.current = 0;
+    setActiveEpisodeId(ep.id);
+    setCurrentTime(0);
+    setIsPlaying(true);
+    setOpenMenu('none');
+  };
+
   useEffect(() => {
     setVideoError(false);
     setUseProxyFallback(Boolean(resolvedStream?.preferProxy));
+    setFallbackAttempted(false);
+    setUseHlsSiblingFallback(false);
+    hlsRecoverAttemptsRef.current = 0;
     setHlsLevels([]);
     setIsBuffering(resolvedStream?.kind === 'hls' || resolvedStream?.kind === 'video');
     setBufferPercent(4);
@@ -292,14 +457,32 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     return () => window.clearInterval(timer);
   }, [isBuffering, videoError, resolvedStream?.kind]);
 
+  const effectiveStreamKind = useMemo(() => {
+    if (!resolvedStream) return undefined;
+    if (useHlsSiblingFallback) return 'hls' as const;
+    return resolvedStream.kind;
+  }, [resolvedStream, useHlsSiblingFallback]);
+
+  const bunnySiblingM3u8 = useMemo(() => {
+    const raw = resolvedStream?.rawUrl;
+    if (!raw || !raw.includes('b-cdn.net')) return undefined;
+    if (/\/play_\d+p\.mp4(\?.*)?$/i.test(raw)) {
+      return raw.replace(/\/play_\d+p\.mp4(\?.*)?$/i, '/playlist.m3u8$1');
+    }
+    return undefined;
+  }, [resolvedStream?.rawUrl]);
+
   const effectiveMediaUrl = useMemo(() => {
     if (!resolvedStream) return undefined;
     if (resolvedStream.kind === 'iframe') return resolvedStream.url;
-    if (useProxyFallback && resolvedStream.rawUrl) {
-      return toProxiedStreamUrl(resolvedStream.rawUrl);
+    if (useHlsSiblingFallback && bunnySiblingM3u8) {
+      return useProxyFallback ? toProxiedStreamUrl(bunnySiblingM3u8) : bunnySiblingM3u8;
+    }
+    if (resolvedStream.rawUrl) {
+      return useProxyFallback ? toProxiedStreamUrl(resolvedStream.rawUrl) : resolvedStream.rawUrl;
     }
     return resolvedStream.url;
-  }, [resolvedStream, useProxyFallback]);
+  }, [bunnySiblingM3u8, resolvedStream, useHlsSiblingFallback, useProxyFallback]);
 
   const updateBufferFromVideo = (v: HTMLVideoElement) => {
     if (v.buffered && v.buffered.length > 0) {
@@ -340,7 +523,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   // Attach HLS.js for direct-first .m3u8 playback with fast prefetch and automatic proxy fallback
   useEffect(() => {
     const video = videoRef.current;
-    if (!video || resolvedStream?.kind !== 'hls' || !effectiveMediaUrl) return;
+    if (!video || effectiveStreamKind !== 'hls' || !effectiveMediaUrl) return;
 
     if (hlsRef.current) {
       hlsRef.current.destroy();
@@ -351,14 +534,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     setBufferPercent((p) => Math.max(p, 8));
 
     if (Hls.isSupported()) {
-      const hls = new Hls({
-        enableWorker: true,
-        startFragPrefetch: true,
-        maxBufferLength: 18,
-        maxMaxBufferLength: 45,
-        manifestLoadingTimeOut: 9000,
-        fragLoadingTimeOut: 14000,
-      });
+      const hls = new Hls(getAdaptiveHlsConfig(false));
       hlsRef.current = hls;
       hls.loadSource(effectiveMediaUrl);
       hls.attachMedia(video);
@@ -369,8 +545,13 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       });
 
       hls.on(Hls.Events.MANIFEST_PARSED, (_evt, data) => {
+        hlsRecoverAttemptsRef.current = 0;
         setBufferPercent((p) => Math.max(p, 42));
         if (data.levels?.length) {
+          const firstLvl = data.levels[0];
+          if (firstLvl?.width && firstLvl?.height) {
+            setDetectedDimensions({ w: firstLvl.width, h: firstLvl.height });
+          }
           const parsedLevels = data.levels
             .map((lvl, index) => ({
               label: lvl.height ? `${lvl.height}p` : `${Math.round(lvl.bitrate / 1000)}k`,
@@ -381,10 +562,15 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             .map(({ label, index }) => ({ label, index }));
           setHlsLevels([{ label: 'Auto', index: -1 }, ...parsedLevels]);
         }
-        if (initialTimeSec > 0) {
-          video.currentTime = initialTimeSec;
+        const resumeTarget =
+          pendingSeekSecRef.current !== null ? pendingSeekSecRef.current : initialTimeSec;
+        if (resumeTarget > 0) {
+          video.currentTime = resumeTarget;
+          pendingSeekSecRef.current = null;
         }
-        video.play().catch(() => {});
+        video.play().catch(() => {
+          setIsPlaying(false);
+        });
       });
 
       hls.on(Hls.Events.FRAG_LOADING, () => {
@@ -392,16 +578,35 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       });
 
       hls.on(Hls.Events.FRAG_LOADED, () => {
+        hlsRecoverAttemptsRef.current = 0;
         setBufferPercent((p) => Math.max(p, 88));
+        if (video.videoWidth > 0 && video.videoHeight > 0) {
+          setDetectedDimensions({ w: video.videoWidth, h: video.videoHeight });
+        }
       });
 
       hls.on(Hls.Events.ERROR, (_evt, data) => {
         if (data.fatal) {
-          if (!useProxyFallback && resolvedStream.rawUrl) {
+          if (hlsRecoverAttemptsRef.current < 2) {
+            hlsRecoverAttemptsRef.current += 1;
+            if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+              setIsBuffering(true);
+              hls.startLoad();
+              return;
+            }
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              setIsBuffering(true);
+              hls.recoverMediaError();
+              return;
+            }
+          }
+          if (!fallbackAttempted && resolvedStream?.rawUrl) {
             hls.destroy();
             hlsRef.current = null;
+            hlsRecoverAttemptsRef.current = 0;
             setBufferPercent(20);
-            setUseProxyFallback(true);
+            setFallbackAttempted(true);
+            setUseProxyFallback((prev) => !prev);
             return;
           }
           setIsBuffering(false);
@@ -417,13 +622,15 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
     if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = effectiveMediaUrl;
-      video.play().catch(() => {});
+      video.play().catch(() => {
+        setIsPlaying(false);
+      });
     } else {
       setIsBuffering(false);
       setVideoError(true);
     }
     return undefined;
-  }, [effectiveMediaUrl, initialTimeSec, resolvedStream, useProxyFallback]);
+  }, [effectiveMediaUrl, effectiveStreamKind, fallbackAttempted, initialTimeSec, resolvedStream, retryNonce]);
 
   const revealHud = () => {
     setHudVisible(true);
@@ -443,17 +650,318 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, openMenu]);
 
-  const isHtmlVideo = resolvedStream?.kind === 'video' || resolvedStream?.kind === 'hls';
+  const isHtmlVideo = effectiveStreamKind === 'video' || effectiveStreamKind === 'hls';
+
+  // Resolve public HTTPS URL suitable for external Chromecast / AirPlay receivers
+  const castableMediaUrl = useMemo(() => {
+    if (resolvedStream?.kind === 'iframe') return undefined;
+    if (useHlsSiblingFallback && bunnySiblingM3u8) return bunnySiblingM3u8;
+    if (resolvedStream?.rawUrl) return resolvedStream.rawUrl;
+    if (effectiveMediaUrl && !effectiveMediaUrl.startsWith('blob:')) return effectiveMediaUrl;
+    return undefined;
+  }, [bunnySiblingM3u8, effectiveMediaUrl, resolvedStream, useHlsSiblingFallback]);
+
+  const castMediaTitle = useMemo(
+    () =>
+      activeEpisode
+        ? `${item.title} — S${activeEpisode.season}·E${activeEpisode.number}: ${
+            language === 'sw' ? activeEpisode.titleSw : activeEpisode.titleEn
+          }`
+        : item.title,
+    [activeEpisode, item.title, language]
+  );
+
+  // Google Cast SDK lifecycle + RemotePlayer state sync
+  useEffect(() => {
+    return ensureGoogleCastInitialized((ready) => {
+      setCastReady(ready);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!castReady) return undefined;
+    const ctx = getGoogleCastContext();
+    const framework = window.cast?.framework;
+    const eventTypes = framework?.CastContextEventType;
+    if (!ctx || !eventTypes) return undefined;
+
+    const syncCastState = () => {
+      const raw = String(ctx.getCastState() || 'NO_DEVICES_AVAILABLE') as GoogleCastConnectionState;
+      setCastState(raw);
+      const session = ctx.getCurrentSession();
+      if (raw === 'CONNECTED' && session) {
+        setIsCastingRemote(true);
+        setCastDeviceName(session.getCastDevice?.()?.friendlyName || 'Chromecast TV');
+      } else if (raw !== 'CONNECTED') {
+        setIsCastingRemote(false);
+        setCastDeviceName(null);
+        lastCastedUrlRef.current = null;
+      }
+    };
+
+    syncCastState();
+    ctx.addEventListener(eventTypes.CAST_STATE_CHANGED, syncCastState);
+    ctx.addEventListener(eventTypes.SESSION_STATE_CHANGED, syncCastState);
+
+    let cleanupController: (() => void) | undefined;
+    if (framework?.RemotePlayer && framework?.RemotePlayerController && framework?.RemotePlayerEventType) {
+      const player = new framework.RemotePlayer();
+      const controller = new framework.RemotePlayerController(player);
+      remotePlayerRef.current = player;
+      remoteControllerRef.current = controller;
+
+      const ev = framework.RemotePlayerEventType;
+      const onRemoteConnected = () => {
+        if (player.isConnected) {
+          setIsCastingRemote(true);
+          const s = ctx.getCurrentSession();
+          setCastDeviceName(s?.getCastDevice?.()?.friendlyName || 'Chromecast TV');
+          videoRef.current?.pause();
+        } else {
+          setIsCastingRemote(false);
+          setCastDeviceName(null);
+          lastCastedUrlRef.current = null;
+        }
+      };
+      const onRemotePaused = () => {
+        if (player.isConnected) setIsPlaying(!player.isPaused);
+      };
+      const onRemoteTime = () => {
+        if (player.isConnected && Number.isFinite(player.currentTime)) {
+          setCurrentTime(player.currentTime);
+        }
+      };
+      const onRemoteDuration = () => {
+        if (player.isConnected && Number.isFinite(player.duration) && player.duration > 0) {
+          setVideoDurationSec(player.duration);
+        }
+      };
+      const onRemoteVol = () => {
+        if (player.isConnected) {
+          setIsMuted(Boolean(player.isMuted));
+          if (typeof player.volumeLevel === 'number') {
+            setVolume(Math.round(player.volumeLevel * 100));
+          }
+        }
+      };
+
+      controller.addEventListener(ev.IS_CONNECTED_CHANGED, onRemoteConnected);
+      controller.addEventListener(ev.IS_PAUSED_CHANGED, onRemotePaused);
+      controller.addEventListener(ev.CURRENT_TIME_CHANGED, onRemoteTime);
+      controller.addEventListener(ev.DURATION_CHANGED, onRemoteDuration);
+      controller.addEventListener(ev.VOLUME_LEVEL_CHANGED, onRemoteVol);
+      controller.addEventListener(ev.IS_MUTED_CHANGED, onRemoteVol);
+
+      if (player.isConnected) {
+        onRemoteConnected();
+      }
+
+      cleanupController = () => {
+        controller.removeEventListener(ev.IS_CONNECTED_CHANGED, onRemoteConnected);
+        controller.removeEventListener(ev.IS_PAUSED_CHANGED, onRemotePaused);
+        controller.removeEventListener(ev.CURRENT_TIME_CHANGED, onRemoteTime);
+        controller.removeEventListener(ev.DURATION_CHANGED, onRemoteDuration);
+        controller.removeEventListener(ev.VOLUME_LEVEL_CHANGED, onRemoteVol);
+        controller.removeEventListener(ev.IS_MUTED_CHANGED, onRemoteVol);
+        remotePlayerRef.current = null;
+        remoteControllerRef.current = null;
+      };
+    }
+
+    return () => {
+      ctx.removeEventListener(eventTypes.CAST_STATE_CHANGED, syncCastState);
+      ctx.removeEventListener(eventTypes.SESSION_STATE_CHANGED, syncCastState);
+      cleanupController?.();
+    };
+  }, [castReady]);
+
+  // Automatically load/update media onto active Google Cast session (including episode switches)
+  useEffect(() => {
+    if (!isCastingRemote || !castableMediaUrl) return;
+    if (lastCastedUrlRef.current === castableMediaUrl) return;
+    const ctx = getGoogleCastContext();
+    const session = ctx?.getCurrentSession();
+    if (!session) return;
+
+    lastCastedUrlRef.current = castableMediaUrl;
+    videoRef.current?.pause();
+    loadMediaIntoCastSession(session, {
+      url: castableMediaUrl,
+      contentType: effectiveStreamKind === 'hls' ? 'application/x-mpegurl' : 'video/mp4',
+      title: castMediaTitle,
+      subtitle: language === 'sw' ? item.synopsisSw : item.synopsisEn,
+      posterUrl: item.image || item.backdropImage,
+      currentTimeSec: currentTime,
+      autoplay: true,
+    })
+      .then(() => {
+        setIsPlaying(true);
+        setIsBuffering(false);
+        showShortcutBadge(
+          language === 'sw' ? `Inacheza kwenye ${castDeviceName || 'TV'}` : `Casting to ${castDeviceName || 'TV'}`
+        );
+      })
+      .catch(() => {
+        lastCastedUrlRef.current = null;
+        showShortcutBadge(
+          language === 'sw' ? 'Imeshindwa kutuma kwenye TV' : 'Cast stream unsupported on receiver'
+        );
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isCastingRemote, castableMediaUrl, castMediaTitle, effectiveStreamKind]);
+
+  // Apple AirPlay & W3C Remote Playback availability monitoring
+  useEffect(() => {
+    const video = videoRef.current as WebKitAirPlayVideoElement | null;
+    if (!video || !isHtmlVideo) {
+      setAirplayAvailable(false);
+      setIsAirPlayActive(false);
+      return undefined;
+    }
+
+    video.setAttribute('x-webkit-airplay', 'allow');
+    video.disableRemotePlayback = false;
+
+    const hasWebKitAirPlay = typeof video.webkitShowPlaybackTargetPicker === 'function';
+    if (hasWebKitAirPlay) {
+      setAirplayAvailable(true);
+      setIsAirPlayActive(Boolean(video.webkitCurrentPlaybackTargetIsWireless));
+    }
+
+    const onAvailabilityChanged = (evt: Event) => {
+      const airEvt = evt as WebKitAirPlayEvent;
+      if (airEvt.availability) {
+        setAirplayAvailable(airEvt.availability === 'available');
+      }
+    };
+    const onWirelessChanged = () => {
+      const wireless = Boolean(video.webkitCurrentPlaybackTargetIsWireless);
+      setIsAirPlayActive(wireless);
+      showShortcutBadge(
+        wireless
+          ? language === 'sw'
+            ? 'Imeunganishwa na AirPlay TV'
+            : 'Playing on AirPlay TV'
+          : language === 'sw'
+          ? 'Imekata AirPlay'
+          : 'AirPlay Disconnected'
+      );
+    };
+
+    video.addEventListener('webkitplaybacktargetavailabilitychanged', onAvailabilityChanged);
+    video.addEventListener('webkitcurrentplaybacktargetiswirelesschanged', onWirelessChanged);
+
+    return () => {
+      video.removeEventListener('webkitplaybacktargetavailabilitychanged', onAvailabilityChanged);
+      video.removeEventListener('webkitcurrentplaybacktargetiswirelesschanged', onWirelessChanged);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHtmlVideo, effectiveMediaUrl, retryNonce]);
+
+  const handleTriggerAirPlay = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const video = videoRef.current as WebKitAirPlayVideoElement | null;
+    if (!video) return;
+    if (typeof video.webkitShowPlaybackTargetPicker === 'function') {
+      video.webkitShowPlaybackTargetPicker();
+      return;
+    }
+    if (video.remote?.prompt) {
+      video.remote.prompt().catch(() => {
+        showShortcutBadge(
+          language === 'sw' ? 'Hakuna kifaa cha TV kilichopatikana' : 'No wireless TV target found'
+        );
+      });
+    }
+  };
+
+  const handleTriggerGoogleCast = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!castableMediaUrl) {
+      showShortcutBadge(
+        language === 'sw' ? 'Video ya offline haiwezi kutumwa kwenye TV' : 'Offline cache cannot cast; stream online'
+      );
+      return;
+    }
+
+    const ctx = getGoogleCastContext();
+    if (castReady && ctx) {
+      try {
+        await ctx.requestSession();
+        const session = ctx.getCurrentSession();
+        if (session) {
+          setIsCastingRemote(true);
+          setCastDeviceName(session.getCastDevice?.()?.friendlyName || 'Chromecast TV');
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err || '');
+        if (!msg.toLowerCase().includes('cancel')) {
+          showShortcutBadge(
+            language === 'sw'
+              ? 'Hakuna Chromecast iliyopatikana kwenye Wi-Fi'
+              : 'No Chromecast / Google TV found on Wi-Fi'
+          );
+        }
+      }
+      return;
+    }
+
+    const video = videoRef.current as WebKitAirPlayVideoElement | null;
+    if (video?.remote?.prompt) {
+      video.remote.prompt().catch(() => {
+        showShortcutBadge(
+          language === 'sw'
+            ? 'Tumia Chrome au Edge kwenye Wi-Fi kwa Google Cast'
+            : 'Use Chrome or Edge on Wi-Fi for Google Cast'
+        );
+      });
+      return;
+    }
+
+    showShortcutBadge(
+      language === 'sw'
+        ? 'Tumia Chrome au Edge kwenye Wi-Fi kwa Google Cast'
+        : 'Open in Chrome or Edge on Wi-Fi to use Google Cast'
+    );
+  };
+
+  const handleDisconnectGoogleCast = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const ctx = getGoogleCastContext();
+    const session = ctx?.getCurrentSession();
+    if (session?.endSession) {
+      session.endSession(true);
+    } else if (remoteControllerRef.current) {
+      remoteControllerRef.current.stop();
+    }
+    setIsCastingRemote(false);
+    setCastDeviceName(null);
+    lastCastedUrlRef.current = null;
+  };
+
+  const togglePlayPause = () => {
+    if (isCastingRemote && remoteControllerRef.current && remotePlayerRef.current?.isConnected) {
+      remoteControllerRef.current.playOrPause();
+      return;
+    }
+    setIsPlaying((p) => !p);
+  };
 
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !isHtmlVideo) return;
+    if (isCastingRemote) {
+      video.pause();
+      return;
+    }
     if (isPlaying) {
-      video.play().catch(() => {});
+      video.play().catch(() => {
+        setIsPlaying(false);
+      });
     } else {
       video.pause();
     }
-  }, [isPlaying, isHtmlVideo]);
+  }, [isPlaying, isHtmlVideo, isCastingRemote]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -469,7 +977,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   }, [isMuted, volume, isHtmlVideo]);
 
   useEffect(() => {
-    if (!isPlaying || isHtmlVideo || resolvedStream?.kind === 'iframe') return;
+    if (!isPlaying || isHtmlVideo || resolvedStream?.kind === 'iframe' || isCastingRemote) return;
     const intervalMs = 250;
     const timer = window.setInterval(() => {
       setCurrentTime((prev) => {
@@ -482,7 +990,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       });
     }, intervalMs);
     return () => window.clearInterval(timer);
-  }, [isPlaying, playbackSpeed, isHtmlVideo, resolvedStream?.kind, totalDurationSec]);
+  }, [isPlaying, playbackSpeed, isHtmlVideo, resolvedStream?.kind, totalDurationSec, isCastingRemote]);
 
   const latestProgressRef = useRef({ currentTime, activeEpisodeId });
   latestProgressRef.current = { currentTime, activeEpisodeId };
@@ -502,6 +1010,11 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const seekTo = (targetSec: number) => {
     const clamped = Math.min(totalDurationSec, Math.max(0, targetSec));
     setCurrentTime(clamped);
+    if (isCastingRemote && remotePlayerRef.current && remoteControllerRef.current) {
+      remotePlayerRef.current.currentTime = clamped;
+      remoteControllerRef.current.seek();
+      return;
+    }
     if (videoRef.current && isHtmlVideo) {
       videoRef.current.currentTime = clamped;
     }
@@ -551,10 +1064,15 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
       if (key === ' ' || lower === 'k') {
         e.preventDefault();
-        setIsPlaying((prev) => {
-          showShortcutBadge(!prev ? 'Play' : 'Pause');
-          return !prev;
-        });
+        if (isCastingRemote && remoteControllerRef.current && remotePlayerRef.current?.isConnected) {
+          remoteControllerRef.current.playOrPause();
+          showShortcutBadge(remotePlayerRef.current.isPaused ? 'Play' : 'Pause');
+        } else {
+          setIsPlaying((prev) => {
+            showShortcutBadge(!prev ? 'Play' : 'Pause');
+            return !prev;
+          });
+        }
         return;
       }
 
@@ -708,25 +1226,259 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       aria-modal="true"
       aria-label={`Playing ${item.title}`}
       onMouseMove={revealHud}
-      className="fixed inset-0 z-50 flex flex-col bg-black text-white select-none overflow-hidden"
+      className="fixed inset-0 h-[100dvh] z-50 flex flex-col bg-black text-white select-none overflow-hidden"
     >
-      {/* Main Media Stage */}
+      {/* Main Media Stage — Adaptive 16:9 Full Widescreen vs Centered 9:16 Portrait Cinematic Stage on Desktop */}
       <div
-        className="relative flex-1 overflow-hidden bg-black"
+        className={`relative flex-1 overflow-hidden bg-black ${
+          isPortraitVideo
+            ? 'flex items-center justify-center lg:px-6 xl:px-10'
+            : ''
+        }`}
         onClick={() => {
           if (resolvedStream?.kind === 'iframe') return;
           revealHud();
           if (openMenu !== 'none') {
             setOpenMenu('none');
           } else {
-            setIsPlaying((p) => !p);
+            togglePlayPause();
           }
         }}
         onDoubleClick={() => {
           if (resolvedStream?.kind !== 'iframe') toggleFullscreen();
         }}
       >
-        {resolvedStream?.kind === 'iframe' ? (
+        {/* Centered 9:16 Desktop Side Panels (Left Info Panel + Right Episode Panel) */}
+        {isPortraitVideo && (
+          <div className="relative z-10 flex h-full w-full items-center justify-center gap-6 xl:gap-10 max-w-[1440px] mx-auto">
+            {/* Desktop Left Context Panel (non-distracting NeliPlay TV-style stage framing) */}
+            <aside
+              onClick={(e) => e.stopPropagation()}
+              className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col justify-between rounded-2xl border border-white/10 bg-[#111118]/85 p-5 backdrop-blur-md space-y-4 max-h-[80vh]"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <NeliLogoMark size={24} className="rounded-md" />
+                    <span className="font-display text-xs font-extrabold tracking-wide text-white">
+                      NELIPLAY CINEMA
+                    </span>
+                  </div>
+                  <span className="rounded bg-[#F41E83]/20 border border-[#F41E83]/40 px-2 py-0.5 text-[10px] font-bold text-[#F41E83]">
+                    9:16 VERTICAL
+                  </span>
+                </div>
+
+                <div>
+                  <h2 className="font-display text-base font-bold text-white leading-snug">
+                    {item.title}
+                  </h2>
+                  {item.originalTitle && item.originalTitle !== item.title && (
+                    <p className="mt-0.5 text-[11px] text-zinc-400 truncate">
+                      {item.originalTitle}
+                    </p>
+                  )}
+                  <p className="mt-1 text-xs text-zinc-400">
+                    {item.year} · {item.country} · {item.genres.slice(0, 2).join(', ')}
+                  </p>
+                </div>
+
+                <p className="text-xs leading-relaxed text-zinc-300 line-clamp-5">
+                  {language === 'sw' ? item.synopsisSw : item.synopsisEn}
+                </p>
+              </div>
+
+              {item.episodes && item.episodes.length > 0 && (
+                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-300">
+                  <span>
+                    {activeEpisode
+                      ? `Ep ${activeEpisode.number} / ${item.episodes.length}`
+                      : `${item.episodes.length} Episodes`}
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoNextEnabled}
+                      onChange={(e) => setAutoNextEnabled(e.target.checked)}
+                      className="accent-[#F41E83]"
+                    />
+                    <span className="text-[11px]">Auto-next</span>
+                  </label>
+                </div>
+              )}
+            </aside>
+
+            {/* Strictly Centered 9:16 Portrait Video Frame */}
+            <div className="relative h-full w-full sm:w-auto sm:aspect-[9/16] sm:max-h-[calc(100dvh-148px)] lg:max-h-[calc(100dvh-132px)] shrink-0 overflow-hidden sm:rounded-2xl bg-black sm:ring-1 sm:ring-white/15 shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
+              {resolvedStream?.kind === 'iframe' ? (
+                <iframe
+                  src={effectiveMediaUrl}
+                  title={item.title}
+                  allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                  allowFullScreen
+                  className="h-full w-full border-0"
+                />
+              ) : isHtmlVideo && !videoError ? (
+                <video
+                  key={`${effectiveMediaUrl || 'none'}-${retryNonce}`}
+                  ref={videoRef}
+                  src={effectiveStreamKind === 'video' ? effectiveMediaUrl : undefined}
+                  autoPlay
+                  playsInline
+                  preload="auto"
+                  onLoadStart={() => {
+                    setIsBuffering(true);
+                    setBufferPercent((p) => Math.max(p, 5));
+                  }}
+                  onLoadedMetadata={(e) => {
+                    const v = e.currentTarget;
+                    if (v.videoWidth > 0 && v.videoHeight > 0) {
+                      setDetectedDimensions({ w: v.videoWidth, h: v.videoHeight });
+                    }
+                    setBufferPercent((p) => Math.max(p, 65));
+                    if (Number.isFinite(v.duration) && v.duration > 0) {
+                      setVideoDurationSec(v.duration);
+                      const target =
+                        pendingSeekSecRef.current !== null ? pendingSeekSecRef.current : initialTimeSec;
+                      if (target > 0 && target < v.duration - 2) {
+                        v.currentTime = target;
+                        pendingSeekSecRef.current = null;
+                      }
+                    }
+                  }}
+                  onResize={(e) => {
+                    const v = e.currentTarget;
+                    if (v.videoWidth > 0 && v.videoHeight > 0) {
+                      setDetectedDimensions({ w: v.videoWidth, h: v.videoHeight });
+                    }
+                  }}
+                  onProgress={(e) => updateBufferFromVideo(e.currentTarget)}
+                  onWaiting={() => {
+                    setIsBuffering(true);
+                    setBufferPercent((p) => (p >= 100 ? 35 : Math.max(8, p)));
+                  }}
+                  onStalled={() => setIsBuffering(true)}
+                  onCanPlay={() => {
+                    setBufferPercent(100);
+                    setIsBuffering(false);
+                  }}
+                  onPlay={() => setIsPlaying(true)}
+                  onPause={() => setIsPlaying(false)}
+                  onPlaying={() => {
+                    setBufferPercent(100);
+                    setIsBuffering(false);
+                    setIsPlaying(true);
+                  }}
+                  onTimeUpdate={(e) => {
+                    setCurrentTime(e.currentTarget.currentTime);
+                    if (e.currentTarget.readyState >= 3 && isBuffering) {
+                      setBufferPercent(100);
+                      setIsBuffering(false);
+                    }
+                  }}
+                  onEnded={() => {
+                    if (autoNextEnabled && hasNextEpisode) {
+                      switchEpisodeByIndex(activeEpisodeIndex + 1);
+                    } else {
+                      setIsPlaying(false);
+                    }
+                  }}
+                  onError={() => {
+                    if (!fallbackAttempted && resolvedStream?.rawUrl) {
+                      setIsBuffering(true);
+                      setBufferPercent(22);
+                      setFallbackAttempted(true);
+                      setUseProxyFallback((prev) => !prev);
+                      return;
+                    }
+                    if (!useHlsSiblingFallback && bunnySiblingM3u8) {
+                      setIsBuffering(true);
+                      setBufferPercent(28);
+                      setUseHlsSiblingFallback(true);
+                      setUseProxyFallback(false);
+                      setFallbackAttempted(false);
+                      return;
+                    }
+                    setIsBuffering(false);
+                    setVideoError(true);
+                    reportTelemetry('playback_error', effectiveMediaUrl);
+                  }}
+                  className="h-full w-full object-contain bg-black"
+                />
+              ) : (
+                <div className="relative h-full w-full bg-black">
+                  <PosterVisual item={item} variant="poster" priority />
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Right Episodes / Quick Next Panel */}
+            <aside
+              onClick={(e) => e.stopPropagation()}
+              className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col rounded-2xl border border-white/10 bg-[#111118]/85 p-4 backdrop-blur-md space-y-3 max-h-[80vh]"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-display text-xs font-bold uppercase tracking-wider text-zinc-300">
+                  {item.episodes && item.episodes.length > 0 ? t.episodes : 'Now Playing'}
+                </p>
+                {item.episodes && item.episodes.length > 1 && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      disabled={!hasPrevEpisode}
+                      onClick={() => switchEpisodeByIndex(activeEpisodeIndex - 1)}
+                      className="rounded p-1 text-zinc-300 hover:bg-white/10 disabled:opacity-30"
+                      aria-label="Previous episode"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!hasNextEpisode}
+                      onClick={() => switchEpisodeByIndex(activeEpisodeIndex + 1)}
+                      className="rounded p-1 text-zinc-300 hover:bg-white/10 disabled:opacity-30"
+                      aria-label="Next episode"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {item.episodes && item.episodes.length > 0 ? (
+                <div className="overflow-y-auto space-y-1.5 pr-1 max-h-[60vh]">
+                  {item.episodes.map((ep, idx) => {
+                    const isCurrent = ep.id === activeEpisodeId;
+                    return (
+                      <button
+                        key={ep.id}
+                        type="button"
+                        onClick={() => switchEpisodeByIndex(idx)}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                          isCurrent
+                            ? 'bg-[#F41E83] text-white font-semibold'
+                            : 'bg-[#191922] text-zinc-300 hover:bg-[#232330]'
+                        }`}
+                      >
+                        <span className="truncate">
+                          <span className="font-mono-tabular opacity-80">E{ep.number}</span> · {ep.titleEn}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-400">
+                  Centered vertical playback active for 9:16 portrait stream.
+                </p>
+              )}
+            </aside>
+          </div>
+        )}
+
+        {/* Standard 16:9 Landscape / Responsive Player */}
+        {!isPortraitVideo && (
+          resolvedStream?.kind === 'iframe' ? (
           <iframe
             src={effectiveMediaUrl}
             title={item.title}
@@ -736,8 +1488,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           />
         ) : isHtmlVideo && !videoError ? (
           <video
+            key={`${effectiveMediaUrl || 'none'}-${retryNonce}`}
             ref={videoRef}
-            src={resolvedStream?.kind === 'video' ? effectiveMediaUrl : undefined}
+            src={effectiveStreamKind === 'video' ? effectiveMediaUrl : undefined}
             autoPlay
             playsInline
             preload="auto"
@@ -747,12 +1500,24 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             }}
             onLoadedMetadata={(e) => {
               const v = e.currentTarget;
+              if (v.videoWidth > 0 && v.videoHeight > 0) {
+                setDetectedDimensions({ w: v.videoWidth, h: v.videoHeight });
+              }
               setBufferPercent((p) => Math.max(p, 65));
               if (Number.isFinite(v.duration) && v.duration > 0) {
                 setVideoDurationSec(v.duration);
-                if (initialTimeSec > 0 && initialTimeSec < v.duration - 3) {
-                  v.currentTime = initialTimeSec;
+                const target =
+                  pendingSeekSecRef.current !== null ? pendingSeekSecRef.current : initialTimeSec;
+                if (target > 0 && target < v.duration - 2) {
+                  v.currentTime = target;
+                  pendingSeekSecRef.current = null;
                 }
+              }
+            }}
+            onResize={(e) => {
+              const v = e.currentTarget;
+              if (v.videoWidth > 0 && v.videoHeight > 0) {
+                setDetectedDimensions({ w: v.videoWidth, h: v.videoHeight });
               }
             }}
             onProgress={(e) => updateBufferFromVideo(e.currentTarget)}
@@ -767,9 +1532,16 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               setBufferPercent(100);
               setIsBuffering(false);
             }}
+            onPlay={() => {
+              setIsPlaying(true);
+            }}
+            onPause={() => {
+              setIsPlaying(false);
+            }}
             onPlaying={() => {
               setBufferPercent(100);
               setIsBuffering(false);
+              setIsPlaying(true);
             }}
             onTimeUpdate={(e) => {
               setCurrentTime(e.currentTarget.currentTime);
@@ -778,27 +1550,78 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 setIsBuffering(false);
               }
             }}
-            onEnded={() => setIsPlaying(false)}
+            onEnded={() => {
+              if (autoNextEnabled && hasNextEpisode) {
+                switchEpisodeByIndex(activeEpisodeIndex + 1);
+              } else {
+                setIsPlaying(false);
+              }
+            }}
             onError={() => {
-              if (!useProxyFallback && resolvedStream?.rawUrl) {
+              if (!fallbackAttempted && resolvedStream?.rawUrl) {
                 setIsBuffering(true);
                 setBufferPercent(22);
-                setUseProxyFallback(true);
+                setFallbackAttempted(true);
+                setUseProxyFallback((prev) => !prev);
+                return;
+              }
+              if (!useHlsSiblingFallback && bunnySiblingM3u8) {
+                setIsBuffering(true);
+                setBufferPercent(28);
+                setUseHlsSiblingFallback(true);
+                setUseProxyFallback(false);
+                setFallbackAttempted(false);
                 return;
               }
               setIsBuffering(false);
               setVideoError(true);
+              reportTelemetry('playback_error', effectiveMediaUrl);
             }}
             className="h-full w-full object-contain bg-black"
           />
         ) : (
           <>
             <div className={`absolute inset-0 ${isPlaying ? 'animate-cinema-pan' : ''}`}>
-              <PosterVisual item={item} variant="backdrop" />
+              <PosterVisual item={item} variant="backdrop" priority />
             </div>
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/45" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/55" />
           </>
+        )
         )}
+
+        {/* Stream Error Retry Overlay (both landscape and portrait) */}
+        {videoError && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-4 sm:p-6 text-center bg-black/55">
+                <div className="max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/15 bg-black/85 p-5 sm:p-6 backdrop-blur-md space-y-3 shadow-2xl">
+                  <p className="font-display text-base font-bold text-white">
+                    {language === 'sw' ? 'Mtandao unakwama kidogo' : 'Connection interrupted'}
+                  </p>
+                  <p className="text-xs text-zinc-300">
+                    {language === 'sw'
+                      ? 'Jaribu kupakia video tena au badili ubora/mtandao.'
+                      : 'Tap retry to reconnect over your current WiFi or mobile data.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setVideoError(false);
+                      setFallbackAttempted(false);
+                      setUseHlsSiblingFallback(false);
+                      setUseProxyFallback(Boolean(resolvedStream?.preferProxy));
+                      hlsRecoverAttemptsRef.current = 0;
+                      setIsBuffering(true);
+                      setBufferPercent(8);
+                      setRetryNonce((n) => n + 1);
+                    }}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-xs font-bold text-white transition-colors"
+                  >
+                    <RotateCw className="h-3.5 w-3.5" />
+                    <span>{language === 'sw' ? 'Jaribu Tena' : 'Retry Stream'}</span>
+                  </button>
+                </div>
+              </div>
+            )}
 
         {/* YouTube Shortcut Feedback Badge */}
         {shortcutFeedback && (
@@ -807,11 +1630,52 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           </div>
         )}
 
+        {/* Active TV Casting Stage Card (Google Cast or AirPlay) */}
+        {(isCastingRemote || isAirPlayActive) && resolvedStream?.kind !== 'iframe' && (
+          <div className="absolute inset-0 z-15 flex flex-col items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6 text-center pointer-events-none">
+            <div className="pointer-events-auto max-w-sm max-h-[90dvh] overflow-y-auto w-full rounded-2xl border border-[#F41E83]/45 bg-[#12121A]/95 p-5 sm:p-6 shadow-2xl space-y-4">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F41E83]/20 border border-[#F41E83]/40 text-[#F41E83]">
+                <Tv className="h-7 w-7" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-display text-base font-extrabold text-white">
+                  {isAirPlayActive
+                    ? language === 'sw'
+                      ? 'Inacheza kwenye AirPlay TV'
+                      : 'Playing on AirPlay TV'
+                    : language === 'sw'
+                    ? `Inacheza kwenye ${castDeviceName || 'TV'}`
+                    : `Casting to ${castDeviceName || 'TV'}`}
+                </p>
+                <p className="text-xs text-zinc-400 truncate">{castMediaTitle}</p>
+              </div>
+              {isCastingRemote && (
+                <button
+                  type="button"
+                  onClick={handleDisconnectGoogleCast}
+                  className="inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-rose-600/85 px-4 py-2 text-xs font-bold text-white transition-colors"
+                >
+                  {language === 'sw' ? 'Kata TV Cast' : 'Stop Casting'}
+                </button>
+              )}
+              {isAirPlayActive && (
+                <button
+                  type="button"
+                  onClick={handleTriggerAirPlay}
+                  className="inline-flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 px-4 py-2 text-xs font-bold text-white transition-colors"
+                >
+                  {language === 'sw' ? 'Badili Kifaa cha AirPlay' : 'Switch AirPlay Device'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Dead-Center NeliPlay Logo Medallion & 1%–100% Buffering Progress Ring */}
-        {resolvedStream?.kind !== 'iframe' && (
+        {resolvedStream?.kind !== 'iframe' && !isCastingRemote && !isAirPlayActive && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
             {isBuffering && !videoError ? (
-              <div className="flex flex-col items-center gap-3 rounded-2xl bg-black/75 px-6 py-5 backdrop-blur-md border border-white/15 shadow-2xl">
+              <div className="scale-75 sm:scale-100 flex flex-col items-center gap-3 rounded-2xl bg-black/75 px-6 py-5 backdrop-blur-md border border-white/15 shadow-2xl">
                 <div className="relative flex h-24 w-24 items-center justify-center">
                   <svg className="h-24 w-24 -rotate-90" viewBox="0 0 96 96" aria-hidden="true">
                     <circle
@@ -853,12 +1717,12 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  setIsPlaying(true);
+                  togglePlayPause();
                 }}
                 aria-label="Play"
-                className="pointer-events-auto flex h-20 w-20 items-center justify-center rounded-full bg-black/75 backdrop-blur-md border border-white/25 shadow-2xl transition-transform hover:scale-105"
+                className="pointer-events-auto flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-black/75 backdrop-blur-md border border-white/25 shadow-2xl transition-transform hover:scale-105"
               >
-                <NeliLogoMark size={52} className="rounded-xl" />
+                <NeliLogoMark size={44} className="rounded-xl sm:scale-110" />
               </button>
             ) : (
               <div className="opacity-15">
@@ -868,14 +1732,41 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           </div>
         )}
 
+        {/* Configurable Per-Movie Embedded Ad Skip Button (Visible ONLY during first skipWindowSeconds) */}
+        {showSkipAd && (
+          <div className="absolute bottom-[max(5.75rem,calc(5rem+env(safe-area-inset-bottom)))] sm:bottom-28 right-[max(1rem,env(safe-area-inset-right))] sm:right-8 z-30">
+            <button
+              type="button"
+              onClick={handleSkipEmbeddedAd}
+              className="group flex items-center gap-2 sm:gap-2.5 rounded-xl border border-white/25 bg-black/85 hover:bg-white text-white hover:text-black px-3 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm font-bold shadow-[0_12px_32px_rgba(0,0,0,0.65)] backdrop-blur-md transition-all"
+            >
+              <span className="flex h-6 w-6 items-center justify-center rounded-md bg-[#F41E83] text-white shrink-0">
+                <SkipForward className="h-3.5 w-3.5" />
+              </span>
+              <span className="text-left leading-tight">
+                <span className="block font-display">
+                  {language === 'sw'
+                    ? `Ruka Tangazo (${formatTimecode(adSkipTargetSec)})`
+                    : `Skip Ad · ${formatTimecode(adSkipTargetSec)}`}
+                </span>
+                <span className="block text-[10px] font-medium opacity-80">
+                  {language === 'sw'
+                    ? `Itapotea baada ya sekunde ${adSkipWindowSec}`
+                    : `Available for ${Math.max(1, Math.ceil(adSkipWindowSec - currentTime))}s`}
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
+
         {/* Captions Overlay (10 Languages) */}
         {resolvedStream?.kind !== 'iframe' && activeSubtitle && (
           <div
             className={`pointer-events-none absolute inset-x-4 z-10 flex justify-center transition-all duration-200 ${
-              showControls ? 'bottom-28' : 'bottom-10'
+              showControls ? 'bottom-24 sm:bottom-28' : 'bottom-8 sm:bottom-10'
             }`}
           >
-            <p className="max-w-2xl rounded bg-black/85 px-4 py-1.5 text-center text-sm sm:text-lg font-medium text-white shadow-lg border border-white/10">
+            <p className="max-w-2xl rounded bg-black/85 px-3 sm:px-4 py-1 sm:py-1.5 text-center text-xs sm:text-lg font-medium text-white shadow-lg border border-white/10">
               {activeSubtitle}
             </p>
           </div>
@@ -884,23 +1775,23 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
       {/* Top Bar */}
       <div
-        className={`absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-4 px-4 sm:px-6 py-4 bg-gradient-to-b from-black/85 to-transparent transition-opacity duration-300 ${
+        className={`absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-2 sm:gap-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 sm:py-4 bg-gradient-to-b from-black/85 to-transparent transition-opacity duration-300 ${
           showControls || resolvedStream?.kind === 'iframe'
             ? 'opacity-100'
             : 'opacity-0 pointer-events-none'
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           <button
             type="button"
             onClick={onClose}
             aria-label={t.close}
-            className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 transition-colors shrink-0"
+            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 transition-colors shrink-0"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
           </button>
           <div className="min-w-0">
-            <h1 className="font-display text-sm sm:text-base font-bold text-white truncate">
+            <h1 className="font-display text-xs sm:text-base font-bold text-white truncate">
               {item.title}
               {activeEpisode
                 ? ` — S${activeEpisode.season}·E${activeEpisode.number}: ${
@@ -908,7 +1799,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   }`
                 : ''}
             </h1>
-            <p className="text-[11px] text-zinc-300">
+            <p className="text-[10px] sm:text-[11px] text-zinc-300 truncate">
               {activeTrack ? activeTrack.label : item.language} · {quality} · {item.watchId}
             </p>
           </div>
@@ -918,16 +1809,16 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label={t.close}
-          className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 transition-colors shrink-0"
+          className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 transition-colors shrink-0"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
         </button>
       </div>
 
       {/* Popover Panels */}
       {openMenu !== 'none' && (
         <div
-          className="absolute bottom-24 right-4 sm:right-8 z-30 w-72 sm:w-80 rounded-xl border border-white/12 bg-[#141418]/95 p-4 shadow-2xl backdrop-blur-xl"
+          className="absolute bottom-[max(5.5rem,calc(4.75rem+env(safe-area-inset-bottom)))] sm:bottom-24 left-3 right-3 sm:left-auto sm:right-8 z-30 sm:w-80 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-xl border border-white/12 bg-[#141418]/95 p-4 shadow-2xl backdrop-blur-xl"
           onClick={(e) => e.stopPropagation()}
         >
           {openMenu === 'audio' && availableAudioTracks.length > 0 && (
@@ -1083,7 +1974,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       {/* Bottom Controls */}
       {resolvedStream?.kind !== 'iframe' && (
         <div
-          className={`absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent px-4 sm:px-6 pb-4 pt-8 space-y-3 transition-opacity duration-300 ${
+          className={`absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4 pt-6 sm:pt-8 space-y-2 sm:space-y-3 transition-opacity duration-300 ${
             showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
           }`}
         >
@@ -1114,22 +2005,22 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               value={currentTime}
               onChange={(e) => seekTo(Number(e.target.value))}
               aria-label="Seek timeline"
-              className="absolute inset-0 h-5 w-full opacity-0 cursor-pointer"
+              className="absolute inset-x-0 -top-2 -bottom-2 h-8 w-full opacity-0 cursor-pointer"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 sm:gap-3">
+            <div className="flex items-center gap-0.5 sm:gap-2.5">
               <button
                 type="button"
-                onClick={() => setIsPlaying((p) => !p)}
+                onClick={togglePlayPause}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
-                className="flex h-10 w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
               >
                 {isPlaying ? (
-                  <Pause className="h-5 w-5 fill-white" />
+                  <Pause className="h-4.5 w-4.5 sm:h-5 sm:w-5 fill-white" />
                 ) : (
-                  <Play className="h-5 w-5 fill-white" />
+                  <Play className="h-4.5 w-4.5 sm:h-5 sm:w-5 fill-white" />
                 )}
               </button>
 
@@ -1137,30 +2028,36 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 type="button"
                 onClick={() => seekTo(currentTime - 10)}
                 aria-label="Rewind 10 seconds"
-                className="flex h-10 w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
               >
-                <RotateCcw className="h-5 w-5" />
+                <RotateCcw className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
 
               <button
                 type="button"
                 onClick={() => seekTo(currentTime + 10)}
                 aria-label="Forward 10 seconds"
-                className="flex h-10 w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
               >
-                <RotateCw className="h-5 w-5" />
+                <RotateCw className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
 
               <button
                 type="button"
-                onClick={() => setIsMuted((m) => !m)}
+                onClick={() => {
+                  if (isCastingRemote && remoteControllerRef.current && remotePlayerRef.current?.isConnected) {
+                    remoteControllerRef.current.muteOrUnmute();
+                  } else {
+                    setIsMuted((m) => !m);
+                  }
+                }}
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
-                className="flex h-10 w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md text-white hover:bg-white/15 transition-colors"
               >
                 {isMuted || volume === 0 ? (
-                  <VolumeX className="h-5 w-5" />
+                  <VolumeX className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 ) : (
-                  <Volume2 className="h-5 w-5" />
+                  <Volume2 className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
                 )}
               </button>
 
@@ -1172,6 +2069,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   setVolume(v);
+                  if (isCastingRemote && remotePlayerRef.current && remoteControllerRef.current) {
+                    remotePlayerRef.current.volumeLevel = Math.min(1, Math.max(0, v / 100));
+                    remoteControllerRef.current.setVolumeLevel();
+                  }
                   if (v > 0 && isMuted) setIsMuted(false);
                 }}
                 aria-label="Volume"
@@ -1179,8 +2080,8 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               />
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="mr-2 text-xs sm:text-sm text-zinc-300 font-mono-tabular">
+            <div className="flex flex-wrap items-center justify-end gap-0.5 sm:gap-2">
+              <span className="mr-1 sm:mr-2 text-[11px] sm:text-sm text-zinc-300 font-mono-tabular whitespace-nowrap">
                 {formatTimecode(currentTime)} / {formatTimecode(totalDurationSec)}
               </span>
 
@@ -1189,7 +2090,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   type="button"
                   onClick={() => setOpenMenu((m) => (m === 'audio' ? 'none' : 'audio'))}
                   aria-label={t.audioVersion}
-                  className={`flex h-10 items-center gap-1.5 px-2.5 rounded-md text-xs font-semibold transition-colors ${
+                  className={`flex h-9 sm:h-10 items-center gap-1.5 px-2 sm:px-2.5 rounded-md text-xs font-semibold transition-colors ${
                     openMenu === 'audio'
                       ? 'bg-white/20 text-white'
                       : 'text-zinc-200 hover:bg-white/15'
@@ -1202,54 +2103,115 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 </button>
               )}
 
-              {item.kind === 'series' && item.episodes && item.episodes.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setOpenMenu((m) => (m === 'episodes' ? 'none' : 'episodes'))}
-                  aria-label={t.episodes}
-                  className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
-                    openMenu === 'episodes'
-                      ? 'bg-white/20 text-white'
-                      : 'text-zinc-200 hover:bg-white/15'
-                  }`}
-                >
-                  <ListVideo className="h-5 w-5" />
-                </button>
+              {item.episodes && item.episodes.length > 0 && (
+                <>
+                  {hasPrevEpisode && (
+                    <button
+                      type="button"
+                      onClick={() => switchEpisodeByIndex(activeEpisodeIndex - 1)}
+                      aria-label="Previous episode"
+                      className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md text-zinc-200 hover:bg-white/15 transition-colors"
+                    >
+                      <ChevronLeft className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                    </button>
+                  )}
+                  {hasNextEpisode && (
+                    <button
+                      type="button"
+                      onClick={() => switchEpisodeByIndex(activeEpisodeIndex + 1)}
+                      aria-label="Next episode"
+                      className="flex h-9 sm:h-10 items-center gap-1 px-2 sm:px-2.5 rounded-md text-xs font-semibold text-zinc-200 hover:bg-white/15 transition-colors"
+                    >
+                      <span className="hidden sm:inline">Next Ep</span>
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setOpenMenu((m) => (m === 'episodes' ? 'none' : 'episodes'))}
+                    aria-label={t.episodes}
+                    className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md transition-colors ${
+                      openMenu === 'episodes'
+                        ? 'bg-white/20 text-white'
+                        : 'text-zinc-200 hover:bg-white/15'
+                    }`}
+                  >
+                    <ListVideo className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                  </button>
+                </>
               )}
 
               <button
                 type="button"
                 onClick={() => setOpenMenu((m) => (m === 'cc' ? 'none' : 'cc'))}
                 aria-label={t.subtitles}
-                className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
+                className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md transition-colors ${
                   openMenu === 'cc' || subtitleLang !== 'off'
                     ? 'text-white bg-white/15'
                     : 'text-zinc-300 hover:bg-white/15'
                 }`}
               >
-                <Captions className="h-5 w-5" />
+                <Captions className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+              </button>
+
+              {airplayAvailable && (
+                <button
+                  type="button"
+                  onClick={handleTriggerAirPlay}
+                  aria-label="AirPlay to TV"
+                  title="AirPlay"
+                  className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md transition-colors ${
+                    isAirPlayActive
+                      ? 'bg-[#F41E83] text-white'
+                      : 'text-zinc-200 hover:bg-white/15'
+                  }`}
+                >
+                  <Airplay className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={handleTriggerGoogleCast}
+                aria-label={isCastingRemote ? `Casting to ${castDeviceName || 'TV'}` : 'Cast to TV'}
+                title={
+                  isCastingRemote
+                    ? `Connected: ${castDeviceName || 'Chromecast'}`
+                    : castState === 'CONNECTING'
+                    ? 'Connecting to Chromecast...'
+                    : 'Google Cast'
+                }
+                className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md transition-colors ${
+                  isCastingRemote
+                    ? 'bg-[#F41E83] text-white'
+                    : castState === 'CONNECTING'
+                    ? 'bg-white/20 text-[#F41E83] animate-pulse'
+                    : 'text-zinc-200 hover:bg-white/15'
+                }`}
+              >
+                <Cast className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
 
               <button
                 type="button"
                 onClick={() => setOpenMenu((m) => (m === 'settings' ? 'none' : 'settings'))}
                 aria-label="Settings"
-                className={`flex h-10 w-10 items-center justify-center rounded-md transition-colors ${
+                className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md transition-colors ${
                   openMenu === 'settings'
                     ? 'bg-white/20 text-white'
                     : 'text-zinc-200 hover:bg-white/15'
                 }`}
               >
-                <Settings className="h-5 w-5" />
+                <Settings className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
 
               <button
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label="Toggle fullscreen"
-                className="flex h-10 w-10 items-center justify-center rounded-md text-zinc-200 hover:bg-white/15 transition-colors"
+                className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md text-zinc-200 hover:bg-white/15 transition-colors"
               >
-                {isFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+                {isFullscreen ? <Minimize className="h-4.5 w-4.5 sm:h-5 sm:w-5" /> : <Maximize className="h-4.5 w-4.5 sm:h-5 sm:w-5" />}
               </button>
             </div>
           </div>

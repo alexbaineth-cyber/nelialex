@@ -1,0 +1,15 @@
+{
+  "playbackErrors": 0,
+  "downloadErrors": 0,
+  "totalPlays": 1,
+  "viewCountsById": {
+    "never-a-thief": 1
+  },
+  "recentEvents": [
+    {
+      "type": "play",
+      "mediaId": "never-a-thief",
+      "timestamp": 1796891374385
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="google-site-verification" content="google4d36dff7c2547ab2" />
     <title>NeliPlay — Watch Movies, Series, Swahili Narrated & Live TV Online</title>
     <meta
@@ -14,10 +14,15 @@
       content="NeliPlay, watch Chinese movies, Swahili narrated movies, watch movies online, Korean dramas, Live TV channels, HD streaming"
     />
     <meta name="robots" content="index, follow, max-image-preview:large" />
-    <meta name="referrer" content="no-referrer" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content="#0A0A0F" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="NeliPlay" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
     <link rel="icon" type="image/jpeg" href="/assets/aistudio/channels4_profile_b4acac4b.jpg" />
-    <link rel="apple-touch-icon" href="/assets/aistudio/channels4_profile_b4acac4b.jpg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
 
     <!-- OpenGraph Metadata -->
     <meta property="og:site_name" content="NeliPlay" />
@@ -54,6 +59,7 @@
       href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script async src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
   </head>
   <body class="bg-[#0A0A0F] text-zinc-100 antialiased select-none selection:bg-[#F41E83]/30 selection:text-white">
     <div id="root"></div>

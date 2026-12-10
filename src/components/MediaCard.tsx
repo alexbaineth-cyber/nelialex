@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bookmark, Check, Play, Star } from 'lucide-react';
+import { Bookmark, Check, Play, Star, X } from 'lucide-react';
 import { LanguageCode, MediaItem, WatchProgressEntry } from '../types/media';
 import { resolveAudioOptionsForItem } from '../data/catalog';
 import { NeliLogoMark, PosterVisual } from './BrandMark';
@@ -14,6 +14,7 @@ interface MediaCardProps {
   onOpenDetails: (item: MediaItem) => void;
   onPlay: (item: MediaItem, episodeId?: string) => void;
   onToggleSave: (mediaId: string) => void;
+  onRemoveProgress?: (mediaId: string) => void;
 }
 
 export function getVideoAudioBadge(item: MediaItem, catalog?: MediaItem[]): {
@@ -51,6 +52,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   onOpenDetails,
   onPlay,
   onToggleSave,
+  onRemoveProgress,
 }) => {
   const percent = progress
     ? Math.min(96, Math.max(6, Math.round((progress.currentTimeSec / progress.durationSec) * 100)))
@@ -80,7 +82,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         {rankNumber !== undefined && (
           <span
             aria-hidden="true"
-            className="font-display text-[72px] sm:text-[92px] lg:text-[106px] font-black leading-[0.78] tracking-tighter neli-rank-number select-none -mr-4 sm:-mr-5 z-0 transition-transform duration-200 group-hover:scale-105"
+            className="font-display text-[60px] min-[400px]:text-[72px] sm:text-[92px] lg:text-[106px] font-black leading-[0.78] tracking-tighter neli-rank-number select-none -mr-3 min-[400px]:-mr-4 sm:-mr-5 z-0 transition-transform duration-200 group-hover:scale-105"
           >
             {rankNumber}
           </span>
@@ -129,22 +131,36 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             <NeliLogoMark size={19} className="rounded" />
           </div>
 
-          {/* Bottom-Right Watchlist Toggle */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onToggleSave(item.id);
-            }}
-            aria-label={isSaved ? 'Remove from list' : 'Add to list'}
-            className={`absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-              isSaved
-                ? 'bg-[#F41E83] text-white opacity-100 shadow-md'
-                : 'bg-black/70 text-white opacity-0 group-hover:opacity-100 hover:bg-black/90'
-            }`}
-          >
-            {isSaved ? <Check className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
-          </button>
+          {/* Bottom-Right Watchlist Toggle or Continue Watching Remove Button */}
+          {progress && onRemoveProgress ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onRemoveProgress(item.id);
+              }}
+              aria-label={`Remove ${item.title} from Continue Watching`}
+              className="absolute bottom-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/85 text-zinc-100 hover:bg-rose-600 hover:text-white opacity-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-all duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSave(item.id);
+              }}
+              aria-label={isSaved ? 'Remove from list' : 'Add to list'}
+              className={`absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                isSaved
+                  ? 'bg-[#F41E83] text-white opacity-100 shadow-md'
+                  : 'bg-black/75 text-white opacity-90 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 hover:bg-black/90'
+              }`}
+            >
+              {isSaved ? <Check className="h-3.5 w-3.5" /> : <Bookmark className="h-3.5 w-3.5" />}
+            </button>
+          )}
 
           {/* Resume Play Trigger ONLY on Continue Watching cards */}
           {progress && (
@@ -189,7 +205,17 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               }`
             : progress
             ? `${remainingMin}m ${language === 'sw' ? 'baki' : 'left'} · ${item.year}`
-            : `${item.year} · ${item.genres[0] || item.country} · ${item.contentId}`}
+            : `${item.year} · ${
+                item.contentType === 'short_drama'
+                  ? 'Short Drama'
+                  : item.contentType === 'anime'
+                  ? 'Anime'
+                  : item.genres[0] || item.country
+              }${
+                item.episodes && item.episodes.length > 0
+                  ? ` · ${item.episodes.length} Ep`
+                  : ` · ${item.contentId}`
+              }`}
         </p>
       </button>
     </article>

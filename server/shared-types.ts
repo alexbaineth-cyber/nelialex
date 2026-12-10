@@ -1,0 +1,187 @@
+export type ServerContentType = 'movie' | 'series' | 'anime' | 'short_drama';
+
+export interface ServerAdConfig {
+  hasEmbeddedAd: boolean;
+  adDurationSeconds: number;
+  skipWindowSeconds: number;
+  skipTargetSeconds: number;
+}
+
+export interface ServerEpisodeRecord {
+  id: string;
+  season: number;
+  seasonName?: string;
+  number: number;
+  titleSw: string;
+  titleEn: string;
+  originalTitle?: string;
+  durationMinutes: number;
+  synopsisSw: string;
+  synopsisEn: string;
+  originalSynopsis?: string;
+  streamUrl?: string;
+  posterImage?: string;
+}
+
+export interface ServerAudioTrackRecord {
+  id: 'main' | 'sw';
+  label: string;
+  languageName: string;
+  streamUrl: string;
+  isSwahiliNarrated?: boolean;
+}
+
+export interface ServerMediaRecord {
+  id: string;
+  order?: number;
+  tmdbId?: number;
+  imdbId?: string;
+  contentId: string;
+  sourceId?: string;
+  watchId: string;
+  shareId: string;
+  kind: 'movie' | 'series';
+  contentType?: ServerContentType;
+  categoryLabel?: string;
+  title: string;
+  originalTitle?: string;
+  year: number;
+  country: string;
+  genres: string[];
+  language: string;
+  swahiliNarrated?: boolean;
+  rating: number;
+  votes?: string;
+  durationMinutes?: number;
+  durationLabel?: string;
+  ageRating?: string;
+  image?: string;
+  backdropImage?: string;
+  artworkTheme?: Record<string, string>;
+  featured?: boolean;
+  popular?: boolean;
+  topOfWeek?: boolean;
+  isNew?: boolean;
+  streamUrl?: string;
+  streamDomainKey?: string;
+  streamPath?: string;
+  sourceProvider?: string;
+  audioTracks?: ServerAudioTrackRecord[];
+  synopsisEn: string;
+  synopsisSw?: string;
+  originalSynopsis?: string;
+  castIds?: string[];
+  episodes?: ServerEpisodeRecord[];
+  totalEpisodes?: number;
+  remarks?: string;
+  videoAspectRatio?: '16:9' | '9:16' | 'auto';
+  translationStatus?: 'not_needed' | 'pending' | 'translated' | 'failed';
+  translationSource?: 'tmdb' | 'gemini' | 'manual' | 'none';
+  translationError?: string;
+  tmdbStatus?: 'matched' | 'unmatched' | 'manual' | 'skipped';
+  rightsVerified?: boolean;
+  rightsStatus?: 'verified' | 'provider_api' | 'restricted';
+  visibility?: 'public' | 'hidden';
+  adConfig?: ServerAdConfig;
+  vodTime?: string;
+  updatedAt?: number;
+  subtitles?: { startSec: number; endSec: number; sw: string; en: string }[];
+}
+
+export interface HongniuDomainConfig {
+  host: string;
+  label: string;
+  apiPath: string;
+  format: 'json' | 'xml';
+  role: 'primary' | 'backup' | 'candidate';
+  verified: boolean;
+  lastCheckedAt: number | null;
+  lastStatus: 'healthy' | 'unhealthy' | 'unsupported' | 'untested';
+  lastHttpStatus?: number | null;
+  lastError?: string | null;
+  latencyMs?: number | null;
+  sampleTotal?: number | null;
+}
+
+export interface HongniuImportLog {
+  id: string;
+  timestamp: number;
+  mode: 'bootstrap' | 'incremental' | 'full' | 'retry_failed' | 'manual_page' | 'health_check';
+  endpoint: string;
+  pagesProcessed: number;
+  totalPages: number;
+  imported: number;
+  updated: number;
+  skipped: number;
+  failed: number;
+  status: 'completed' | 'running' | 'failed';
+  message: string;
+}
+
+export interface HongniuSyncState {
+  activeEndpoint: string;
+  primaryHost: string;
+  backupHost: string;
+  failoverActive: boolean;
+  failoverReason: string | null;
+  lastFailoverAt: number | null;
+  totalRemoteRecords: number;
+  totalRemotePages: number;
+  lastProcessedPage: number;
+  importedCount: number;
+  updatedCount: number;
+  skippedCount: number;
+  failedPages: number[];
+  isSyncing: boolean;
+  activeSyncMode: string | null;
+  scheduledSyncEnabled: boolean;
+  lastSyncedAt: number | null;
+  lastHealthCheckAt: number | null;
+  lastError: string | null;
+  domains: HongniuDomainConfig[];
+  logs: HongniuImportLog[];
+}
+
+export interface TranslationCacheEntry {
+  sourceHash: string;
+  originalTitle: string;
+  translatedTitle: string;
+  originalSynopsis?: string;
+  translatedSynopsis?: string;
+  translatedGenres?: string[];
+  translatedCategory?: string;
+  episodeTitles?: Record<string, string>;
+  provider: 'gemini' | 'tmdb' | 'manual';
+  updatedAt: number;
+}
+
+export interface AdminItemOverride {
+  title?: string;
+  synopsisEn?: string;
+  contentType?: ServerContentType;
+  genres?: string[];
+  categoryLabel?: string;
+  tmdbId?: number;
+  tmdbStatus?: 'matched' | 'unmatched' | 'manual' | 'skipped';
+  image?: string;
+  backdropImage?: string;
+  visibility?: 'public' | 'hidden';
+  rightsVerified?: boolean;
+  rightsStatus?: 'verified' | 'provider_api' | 'restricted';
+  videoAspectRatio?: '16:9' | '9:16' | 'auto';
+  adConfig?: ServerAdConfig;
+  updatedAt: number;
+}
+
+export interface MeasuredTelemetryStore {
+  playbackErrors: number;
+  downloadErrors: number;
+  totalPlays: number;
+  viewCountsById: Record<string, number>;
+  recentEvents: {
+    type: 'play' | 'playback_error' | 'download_success' | 'download_error';
+    mediaId: string;
+    detail?: string;
+    timestamp: number;
+  }[];
+}

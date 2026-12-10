@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { onAuthStateChanged, User } from 'firebase/auth';
 import {
   CAST_DIRECTORY,
@@ -16,6 +16,7 @@ import {
   AudioTrackOption,
   CastMember,
   CatalogFilterState,
+  Episode,
   LanguageCode,
   LiveChannel,
   MediaItem,
@@ -26,22 +27,58 @@ import {
 import {
   auth,
   loadUserCloudData,
+  resolveGoogleRedirectResult,
   saveUserCloudData,
   signInWithGoogleOnly,
   signOutUser,
 } from './lib/firebase';
 import { slugifyCategory, updateDocumentSeo } from './lib/seo';
+import { TmdbDiscoverySignal, getRecommendedMovies } from './lib/recommendations';
+import {
+  DownloadTask,
+  OfflineMediaRecord,
+  cancelDownloadTask,
+  clearFinishedDownloadTasks,
+  downloadMediaForOffline,
+  enqueueBatchEpisodeDownloads,
+  loadOfflineRecords,
+  pauseDownloadTask,
+  removeOfflineMedia,
+  resumeDownloadTask,
+  retryDownloadTask,
+  subscribeDownloadQueue,
+  triggerDeviceFileSave,
+} from './lib/offlineDownloads';
+import { useOnlineStatus } from './hooks/usePWAInstall';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
-import { CatalogView } from './components/CatalogView';
-import { SearchView } from './components/SearchView';
-import { LiveTVView } from './components/LiveTVView';
-import { SavedView } from './components/SavedView';
-import { MovieDetailsView } from './components/MovieDetailsView';
-import { VideoPlayerModal } from './components/VideoPlayerModal';
 import { AudioChoiceModal } from './components/AudioChoiceModal';
 import { RecommendationPopup } from './components/RecommendationPopup';
-import { AdminPanelView } from './components/AdminPanelView';
+import { OfflineIndicator } from './components/PWAInstallButton';
+import { OfflineContainersView } from './components/OfflineContainersView';
+import { SplashScreen } from './components/SplashScreen';
+
+const CatalogView = lazy(() =>
+  import('./components/CatalogView').then((m) => ({ default: m.CatalogView }))
+);
+const SearchView = lazy(() =>
+  import('./components/SearchView').then((m) => ({ default: m.SearchView }))
+);
+const LiveTVView = lazy(() =>
+  import('./components/LiveTVView').then((m) => ({ default: m.LiveTVView }))
+);
+const SavedView = lazy(() =>
+  import('./components/SavedView').then((m) => ({ default: m.SavedView }))
+);
+const MovieDetailsView = lazy(() =>
+  import('./components/MovieDetailsView').then((m) => ({ default: m.MovieDetailsView }))
+);
+const VideoPlayerModal = lazy(() =>
+  import('./components/VideoPlayerModal').then((m) => ({ default: m.VideoPlayerModal }))
+);
+const AdminPanelView = lazy(() =>
+  import('./components/AdminPanelView').then((m) => ({ default: m.AdminPanelView }))
+);
 
 const STORAGE_KEYS = {
   saved: 'neliplay_saved_ids_v2',
@@ -66,39 +103,110 @@ const SUPPORTED_LANG_CODES: LanguageCode[] = [
   'de',
 ];
 
-function detectClientRegionLanguage(): LanguageCode | null {
+interface DetectedRegionInfo {
+  countryCode: string | null;
+  countryName: string | null;
+  language: LanguageCode | null;
+}
+
+const TIMEZONE_REGION_MAP: Record<
+  string,
+  { code: string; name: string; lang: LanguageCode }
+> = {
+  dar_es_salaam: { code: 'TZ', name: 'Tanzania', lang: 'sw' },
+  nairobi: { code: 'KE', name: 'Kenya', lang: 'sw' },
+  kampala: { code: 'UG', name: 'Uganda', lang: 'sw' },
+  kigali: { code: 'RW', name: 'Rwanda', lang: 'sw' },
+  bujumbura: { code: 'BI', name: 'Burundi', lang: 'sw' },
+  lubumbashi: { code: 'CD', name: 'DR Congo', lang: 'sw' },
+  kinshasa: { code: 'CD', name: 'DR Congo', lang: 'fr' },
+  kolkata: { code: 'IN', name: 'India', lang: 'hi' },
+  calcutta: { code: 'IN', name: 'India', lang: 'hi' },
+  riyadh: { code: 'SA', name: 'Saudi Arabia', lang: 'ar' },
+  dubai: { code: 'AE', name: 'UAE', lang: 'ar' },
+  cairo: { code: 'EG', name: 'Egypt', lang: 'ar' },
+  baghdad: { code: 'IQ', name: 'Iraq', lang: 'ar' },
+  doha: { code: 'QA', name: 'Qatar', lang: 'ar' },
+  kuwait: { code: 'KW', name: 'Kuwait', lang: 'ar' },
+  muscat: { code: 'OM', name: 'Oman', lang: 'ar' },
+  casablanca: { code: 'MA', name: 'Morocco', lang: 'ar' },
+  shanghai: { code: 'CN', name: 'China', lang: 'zh' },
+  urumqi: { code: 'CN', name: 'China', lang: 'zh' },
+  hong_kong: { code: 'HK', name: 'Hong Kong', lang: 'zh' },
+  taipei: { code: 'TW', name: 'Taiwan', lang: 'zh' },
+  singapore: { code: 'SG', name: 'Singapore', lang: 'zh' },
+  seoul: { code: 'KR', name: 'South Korea', lang: 'ko' },
+  sao_paulo: { code: 'BR', name: 'Brazil', lang: 'pt' },
+  fortaleza: { code: 'BR', name: 'Brazil', lang: 'pt' },
+  lisbon: { code: 'PT', name: 'Portugal', lang: 'pt' },
+  luanda: { code: 'AO', name: 'Angola', lang: 'pt' },
+  maputo: { code: 'MZ', name: 'Mozambique', lang: 'pt' },
+  paris: { code: 'FR', name: 'France', lang: 'fr' },
+  brussels: { code: 'BE', name: 'Belgium', lang: 'fr' },
+  dakar: { code: 'SN', name: 'Senegal', lang: 'fr' },
+  abidjan: { code: 'CI', name: 'Côte d’Ivoire', lang: 'fr' },
+  madrid: { code: 'ES', name: 'Spain', lang: 'es' },
+  mexico_city: { code: 'MX', name: 'Mexico', lang: 'es' },
+  buenos_aires: { code: 'AR', name: 'Argentina', lang: 'es' },
+  bogota: { code: 'CO', name: 'Colombia', lang: 'es' },
+  santiago: { code: 'CL', name: 'Chile', lang: 'es' },
+  lima: { code: 'PE', name: 'Peru', lang: 'es' },
+  berlin: { code: 'DE', name: 'Germany', lang: 'de' },
+  vienna: { code: 'AT', name: 'Austria', lang: 'de' },
+  zurich: { code: 'CH', name: 'Switzerland', lang: 'de' },
+  london: { code: 'GB', name: 'United Kingdom', lang: 'en' },
+  lagos: { code: 'NG', name: 'Nigeria', lang: 'en' },
+  johannesburg: { code: 'ZA', name: 'South Africa', lang: 'en' },
+  accra: { code: 'GH', name: 'Ghana', lang: 'en' },
+  new_york: { code: 'US', name: 'United States', lang: 'en' },
+  los_angeles: { code: 'US', name: 'United States', lang: 'en' },
+  chicago: { code: 'US', name: 'United States', lang: 'en' },
+  denver: { code: 'US', name: 'United States', lang: 'en' },
+  toronto: { code: 'CA', name: 'Canada', lang: 'en' },
+  sydney: { code: 'AU', name: 'Australia', lang: 'en' },
+};
+
+function detectClientRegion(): DetectedRegionInfo {
   try {
+    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+    for (const [cityKey, info] of Object.entries(TIMEZONE_REGION_MAP)) {
+      if (tz.includes(cityKey)) {
+        return {
+          countryCode: info.code,
+          countryName: info.name,
+          language: info.lang,
+        };
+      }
+    }
+
     const langs = [...(navigator.languages || []), navigator.language].filter(Boolean);
     for (const raw of langs) {
       const lower = raw.toLowerCase();
+      if (lower.endsWith('-tz')) return { countryCode: 'TZ', countryName: 'Tanzania', language: 'sw' };
+      if (lower.endsWith('-ke')) return { countryCode: 'KE', countryName: 'Kenya', language: 'sw' };
+      if (lower.endsWith('-ug')) return { countryCode: 'UG', countryName: 'Uganda', language: 'sw' };
+      if (lower.endsWith('-in')) return { countryCode: 'IN', countryName: 'India', language: 'hi' };
+      if (lower.endsWith('-sa')) return { countryCode: 'SA', countryName: 'Saudi Arabia', language: 'ar' };
+      if (lower.endsWith('-ae')) return { countryCode: 'AE', countryName: 'UAE', language: 'ar' };
+      if (lower.endsWith('-eg')) return { countryCode: 'EG', countryName: 'Egypt', language: 'ar' };
+      if (lower.endsWith('-cn')) return { countryCode: 'CN', countryName: 'China', language: 'zh' };
+      if (lower.endsWith('-kr')) return { countryCode: 'KR', countryName: 'South Korea', language: 'ko' };
+      if (lower.endsWith('-br')) return { countryCode: 'BR', countryName: 'Brazil', language: 'pt' };
+      if (lower.endsWith('-pt')) return { countryCode: 'PT', countryName: 'Portugal', language: 'pt' };
+      if (lower.endsWith('-fr')) return { countryCode: 'FR', countryName: 'France', language: 'fr' };
+      if (lower.endsWith('-es')) return { countryCode: 'ES', countryName: 'Spain', language: 'es' };
+      if (lower.endsWith('-mx')) return { countryCode: 'MX', countryName: 'Mexico', language: 'es' };
+      if (lower.endsWith('-de')) return { countryCode: 'DE', countryName: 'Germany', language: 'de' };
+
       const base = lower.split('-')[0] as LanguageCode;
       if (SUPPORTED_LANG_CODES.includes(base) && base !== 'en') {
-        return base;
+        return { countryCode: null, countryName: null, language: base };
       }
-      if (lower.endsWith('-in')) return 'hi';
-      if (lower.endsWith('-sa') || lower.endsWith('-ae') || lower.endsWith('-eg')) return 'ar';
-      if (lower.endsWith('-tz') || lower.endsWith('-ke') || lower.endsWith('-ug')) return 'sw';
-      if (lower.endsWith('-cn') || lower.endsWith('-tw') || lower.endsWith('-hk')) return 'zh';
-      if (lower.endsWith('-kr')) return 'ko';
-      if (lower.endsWith('-br') || lower.endsWith('-pt')) return 'pt';
-      if (lower.endsWith('-fr')) return 'fr';
-      if (lower.endsWith('-es') || lower.endsWith('-mx')) return 'es';
-      if (lower.endsWith('-de') || lower.endsWith('-at')) return 'de';
     }
-    const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
-    if (tz.includes('kolkata') || tz.includes('calcutta')) return 'hi';
-    if (tz.includes('riyadh') || tz.includes('dubai') || tz.includes('cairo') || tz.includes('baghdad') || tz.includes('doha') || tz.includes('kuwait')) return 'ar';
-    if (tz.includes('dar_es_salaam') || tz.includes('nairobi') || tz.includes('kampala') || tz.includes('kigali')) return 'sw';
-    if (tz.includes('shanghai') || tz.includes('hong_kong') || tz.includes('taipei')) return 'zh';
-    if (tz.includes('seoul')) return 'ko';
-    if (tz.includes('sao_paulo') || tz.includes('lisbon')) return 'pt';
-    if (tz.includes('paris')) return 'fr';
-    if (tz.includes('madrid') || tz.includes('mexico_city')) return 'es';
-    if (tz.includes('berlin') || tz.includes('vienna') || tz.includes('zurich')) return 'de';
   } catch {
     // Ignore client detection error
   }
-  return null;
+  return { countryCode: null, countryName: null, language: null };
 }
 
 const DEFAULT_FILTERS: CatalogFilterState = {
@@ -110,7 +218,7 @@ const DEFAULT_FILTERS: CatalogFilterState = {
 
 const DEFAULT_PREFERENCES: UserPreferences = {
   defaultQuality: 'Auto',
-  defaultSubtitle: 'en',
+  defaultSubtitle: 'off',
   autoplayNext: true,
 };
 
@@ -123,6 +231,30 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
+function matchMediaByToken(catalog: MediaItem[], token: string): MediaItem | undefined {
+  if (!token) return undefined;
+  return catalog.find(
+    (m) =>
+      m.id.toLowerCase() === token ||
+      m.contentId.toLowerCase() === token ||
+      m.watchId.toLowerCase() === token ||
+      m.shareId.toLowerCase() === token ||
+      (m.tmdbId ? `tmdb-${m.tmdbId}` === token || String(m.tmdbId) === token : false) ||
+      slugifyCategory(m.title) === token
+  );
+}
+
+function matchChannelByToken(liveChannels: LiveChannel[], token: string): LiveChannel | undefined {
+  if (!token) return undefined;
+  return liveChannels.find(
+    (ch) =>
+      ch.id.toLowerCase() === token ||
+      ch.contentId.toLowerCase() === token ||
+      ch.watchId.toLowerCase() === token ||
+      ch.shareId.toLowerCase() === token
+  );
+}
+
 function resolveInitialRoute(
   catalog: MediaItem[],
   liveChannels: LiveChannel[]
@@ -131,63 +263,69 @@ function resolveInitialRoute(
   item: MediaItem | null;
   liveChannel: LiveChannel | null;
   filters: CatalogFilterState;
+  hasWatchToken: boolean;
 } {
-  const path = window.location.pathname.toLowerCase();
+  let decodedPath = window.location.pathname;
+  try {
+    decodedPath = decodeURIComponent(window.location.pathname);
+  } catch {
+    // Keep raw pathname
+  }
+  const path = decodedPath.replace(/\/+$/, '').toLowerCase() || '/';
   const params = new URLSearchParams(window.location.search);
-  const hashToken = window.location.hash.replace(/^#/, '');
+  const hashToken = window.location.hash.replace(/^#/, '').trim().toLowerCase();
 
   // 1. Live TV Watch Page (/live/:watchId or /live/:contentId)
   if (path.startsWith('/live/')) {
-    const token = path.slice('/live/'.length).trim().toLowerCase();
-    const channelMatch = liveChannels.find(
-      (ch) =>
-        ch.id.toLowerCase() === token ||
-        ch.contentId.toLowerCase() === token ||
-        ch.watchId.toLowerCase() === token ||
-        ch.shareId.toLowerCase() === token
-    );
+    const token = path.slice('/live/'.length).split('/')[0].trim();
+    const channelMatch = matchChannelByToken(liveChannels, token);
     return {
       page: 'live',
       item: null,
       liveChannel: channelMatch || null,
       filters: { ...DEFAULT_FILTERS },
+      hasWatchToken: Boolean(token),
     };
   }
 
-  // 2. Movie / Series Watch Page
-  const watchPathToken = path.startsWith('/watch/') ? path.slice('/watch/'.length) : '';
-  const token = (
-    watchPathToken ||
-    params.get('watch') ||
-    params.get('s') ||
-    params.get('id') ||
-    hashToken
-  )
-    .trim()
-    .toLowerCase();
+  // 2. Movie / Series Watch Page (/watch/:token, ?watch=, ?id=, ?s=, #hash)
+  const watchPathToken = path.startsWith('/watch/')
+    ? path.slice('/watch/'.length).split('/')[0].trim()
+    : '';
+  const candidateTokens = [
+    watchPathToken,
+    params.get('watch') || '',
+    params.get('id') || '',
+    params.get('s') || '',
+    hashToken,
+  ]
+    .map((t) => t.trim().toLowerCase())
+    .filter(Boolean);
 
-  if (token) {
-    const match = catalog.find(
-      (m) =>
-        m.id.toLowerCase() === token ||
-        m.contentId.toLowerCase() === token ||
-        m.watchId.toLowerCase() === token ||
-        m.shareId.toLowerCase() === token
-    );
+  for (const token of candidateTokens) {
+    const match = matchMediaByToken(catalog, token);
     if (match) {
-      return { page: 'home', item: match, liveChannel: null, filters: { ...DEFAULT_FILTERS } };
+      return {
+        page: 'home',
+        item: match,
+        liveChannel: null,
+        filters: { ...DEFAULT_FILTERS },
+        hasWatchToken: true,
+      };
     }
-    const chMatch = liveChannels.find(
-      (ch) =>
-        ch.id.toLowerCase() === token ||
-        ch.contentId.toLowerCase() === token ||
-        ch.watchId.toLowerCase() === token ||
-        ch.shareId.toLowerCase() === token
-    );
+    const chMatch = matchChannelByToken(liveChannels, token);
     if (chMatch) {
-      return { page: 'live', item: null, liveChannel: chMatch, filters: { ...DEFAULT_FILTERS } };
+      return {
+        page: 'live',
+        item: null,
+        liveChannel: chMatch,
+        filters: { ...DEFAULT_FILTERS },
+        hasWatchToken: true,
+      };
     }
   }
+
+  const hasWatchToken = candidateTokens.length > 0;
 
   // 3. SEO Category Routes (/country/:slug, /genre/:slug, /year/:year, /swahili-narrated)
   if (path.startsWith('/country/')) {
@@ -199,6 +337,7 @@ function resolveInitialRoute(
       item: null,
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, country: matchedCountry },
+      hasWatchToken,
     };
   }
 
@@ -210,6 +349,7 @@ function resolveInitialRoute(
       item: null,
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, genre: matchedGenre },
+      hasWatchToken,
     };
   }
 
@@ -221,6 +361,7 @@ function resolveInitialRoute(
       item: null,
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, year: matchedYear },
+      hasWatchToken,
     };
   }
 
@@ -230,63 +371,47 @@ function resolveInitialRoute(
       item: null,
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, audio: 'swahili' },
+      hasWatchToken,
     };
   }
 
   if (path === '/admin') {
-    return { page: 'admin', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS } };
+    return { page: 'admin', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
   }
   if (path === '/movies') {
-    return { page: 'movies', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS } };
+    return { page: 'movies', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
   }
   if (path === '/series') {
-    return { page: 'series', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS } };
+    return { page: 'series', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+  }
+  if (path === '/anime') {
+    return { page: 'anime', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+  }
+  if (path === '/short-dramas' || path === '/short_drama') {
+    return { page: 'short_drama', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
   }
   if (path === '/live') {
-    return { page: 'live', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS } };
+    return { page: 'live', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
   }
   if (path === '/search') {
-    return { page: 'search', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS } };
+    return { page: 'search', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
   }
 
-  return { page: 'home', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS } };
+  return { page: 'home', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
 }
 
 export default function App() {
+  const isOnline = useOnlineStatus();
+  const [showSplash, setShowSplash] = useState(true);
   const [catalog, setCatalog] = useState<MediaItem[]>(MEDIA_CATALOG);
   const initialRoute = useMemo(
     () => resolveInitialRoute(MEDIA_CATALOG, LIVE_CHANNELS),
     []
   );
-
-  const refreshLiveCatalog = useCallback(async () => {
-    try {
-      const res = await fetch('/api/catalog');
-      if (!res.ok) return;
-      const payload = (await res.json()) as {
-        streamDomains?: Record<string, string>;
-        cast?: Record<string, CastMember>;
-        media?: unknown[];
-      };
-      if (Array.isArray(payload.media) && payload.media.length > 0) {
-        const nextCatalog = hydrateMediaList(
-          payload.media as Parameters<typeof hydrateMediaList>[0],
-          payload.cast || CAST_DIRECTORY,
-          payload.streamDomains
-        );
-        setCatalog(nextCatalog);
-        setDetailsItem((prev) =>
-          prev ? nextCatalog.find((m) => m.id === prev.id) || prev : prev
-        );
-      }
-    } catch {
-      // Keep bundled catalog resilient if offline
-    }
-  }, []);
-
-  useEffect(() => {
-    refreshLiveCatalog();
-  }, [refreshLiveCatalog]);
+  const [resolvingDeepLink, setResolvingDeepLink] = useState(
+    () => initialRoute.hasWatchToken && !initialRoute.item && !initialRoute.liveChannel
+  );
+  const userNavigatedRef = useRef(false);
 
   const [activePage, setActivePage] = useState<PageView>(initialRoute.page);
   const [catalogFilters, setCatalogFilters] = useState<CatalogFilterState>(initialRoute.filters);
@@ -295,8 +420,15 @@ export default function App() {
   );
   const [user, setUser] = useState<User | null>(null);
   const [language, setLanguage] = useState<LanguageCode>(() => {
-    const saved = readJson<LanguageCode>(STORAGE_KEYS.language, 'en');
-    return UI_COPY[saved] ? saved : 'en';
+    try {
+      if (window.localStorage.getItem(STORAGE_KEYS.langManual) === '1') {
+        const saved = readJson<LanguageCode>(STORAGE_KEYS.language, 'en');
+        return UI_COPY[saved] ? saved : 'en';
+      }
+    } catch {
+      // Ignore storage error
+    }
+    return 'en';
   });
   const [savedIds, setSavedIds] = useState<string[]>(() =>
     readJson<string[]>(STORAGE_KEYS.saved, [])
@@ -304,6 +436,11 @@ export default function App() {
   const [downloadedIds, setDownloadedIds] = useState<string[]>(() =>
     readJson<string[]>(STORAGE_KEYS.downloaded, [])
   );
+  const [offlineRecords, setOfflineRecords] = useState<OfflineMediaRecord[]>(() =>
+    loadOfflineRecords()
+  );
+  const [downloadTasks, setDownloadTasks] = useState<DownloadTask[]>([]);
+  const [downloadProgressMap, setDownloadProgressMap] = useState<Record<string, number>>({});
   const [watchProgress, setWatchProgress] = useState<WatchProgressEntry[]>(() =>
     readJson<WatchProgressEntry[]>(STORAGE_KEYS.progress, INITIAL_WATCH_PROGRESS)
   );
@@ -325,12 +462,160 @@ export default function App() {
     selectedAudioTrack: AudioTrackOption;
     availableAudioTracks: AudioTrackOption[];
   } | null>(null);
+  const [detectedRegion, setDetectedRegion] = useState<DetectedRegionInfo>(() => detectClientRegion());
+  const [tmdbSignal, setTmdbSignal] = useState<TmdbDiscoverySignal | undefined>(undefined);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showRecommendation, setShowRecommendation] = useState(false);
 
+  useEffect(() => {
+    return subscribeDownloadQueue((tasks, records) => {
+      setDownloadTasks(tasks);
+      setOfflineRecords(records);
+      setDownloadedIds(Array.from(new Set(records.map((r) => r.item.id))));
+    });
+  }, []);
+
+  const refreshLiveCatalog = useCallback(async () => {
+    try {
+      const res = await fetch('/api/catalog');
+      if (!res.ok) return;
+      const payload = (await res.json()) as {
+        streamDomains?: Record<string, string>;
+        cast?: Record<string, CastMember>;
+        media?: unknown[];
+      };
+      if (Array.isArray(payload.media) && payload.media.length > 0) {
+        const nextCatalog = hydrateMediaList(
+          payload.media as Parameters<typeof hydrateMediaList>[0],
+          payload.cast || CAST_DIRECTORY,
+          payload.streamDomains
+        );
+        setCatalog(nextCatalog);
+        setDetailsItem((prev) =>
+          prev ? nextCatalog.find((m) => m.id === prev.id) || prev : prev
+        );
+
+        // Re-resolve /watch/:id shared links cleanly, falling back to /api/catalog/item/:token for full Hongniu catalogue
+        if (!userNavigatedRef.current) {
+          const rerouted = resolveInitialRoute(nextCatalog, LIVE_CHANNELS);
+          if (rerouted.item) {
+            setDetailsItem(rerouted.item);
+            setActivePage(rerouted.page);
+          } else if (rerouted.liveChannel) {
+            setActiveWatchChannel(rerouted.liveChannel);
+            setActivePage('live');
+          } else if (rerouted.hasWatchToken) {
+            const pathToken = window.location.pathname.toLowerCase().startsWith('/watch/')
+              ? decodeURIComponent(window.location.pathname.slice('/watch/'.length)).split('/')[0].trim()
+              : '';
+            const params = new URLSearchParams(window.location.search);
+            const fallbackToken = pathToken || params.get('watch') || params.get('id') || params.get('s') || '';
+            if (fallbackToken) {
+              const singleRes = await fetch(`/api/catalog/item/${encodeURIComponent(fallbackToken)}`);
+              if (singleRes.ok) {
+                const singleData = (await singleRes.json()) as { item?: Parameters<typeof hydrateMediaList>[0][0] };
+                if (singleData.item) {
+                  const [hydratedSingle] = hydrateMediaList(
+                    [singleData.item],
+                    payload.cast || CAST_DIRECTORY,
+                    payload.streamDomains
+                  );
+                  if (hydratedSingle) {
+                    setDetailsItem(hydratedSingle);
+                    setActivePage('home');
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    } catch {
+      // Keep bundled catalog resilient if offline
+    } finally {
+      setResolvingDeepLink(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshLiveCatalog();
+    const refreshTimer = window.setInterval(() => {
+      if (navigator.onLine) {
+        refreshLiveCatalog();
+      }
+    }, 3 * 60 * 1000);
+    return () => window.clearInterval(refreshTimer);
+  }, [refreshLiveCatalog]);
+
+  // Fetch live TMDB latest / now-playing movies signal to keep slider & recommended fresh
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/tmdb/discover')
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            configured?: boolean;
+            latestTmdbIds?: number[];
+            latestMovieTitles?: string[];
+            items?: {
+              tmdbId?: number;
+              title?: string;
+              image?: string;
+              backdropImage?: string;
+              rating?: number;
+              year?: number;
+              isNew?: boolean;
+            }[];
+          } | null
+        ) => {
+          if (cancelled || !data || !data.configured) return;
+          const overrides: NonNullable<TmdbDiscoverySignal['mediaOverridesByTmdbId']> = {};
+          for (const entry of data.items || []) {
+            if (typeof entry.tmdbId === 'number' && entry.tmdbId > 0) {
+              overrides[entry.tmdbId] = {
+                image: entry.image,
+                backdropImage: entry.backdropImage,
+                rating: entry.rating,
+                year: entry.year,
+                isNew: entry.isNew,
+              };
+            }
+          }
+          setTmdbSignal({
+            latestTmdbIds: Array.isArray(data.latestTmdbIds) ? data.latestTmdbIds : [],
+            latestTitles: Array.isArray(data.latestMovieTitles) ? data.latestMovieTitles : [],
+            mediaOverridesByTmdbId: overrides,
+          });
+        }
+      )
+      .catch(() => {
+        // Silent fallback to local TMDB metadata when offline or unconfigured
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const enrichedCatalog = useMemo(() => {
+    const overrides = tmdbSignal?.mediaOverridesByTmdbId;
+    if (!overrides) return catalog;
+    return catalog.map((item) => {
+      if (!item.tmdbId) return item;
+      const meta = overrides[item.tmdbId];
+      if (!meta) return item;
+      return {
+        ...item,
+        image: item.image || meta.image,
+        backdropImage: meta.backdropImage || item.backdropImage || meta.image,
+        isNew: item.isNew || meta.isNew,
+      };
+    });
+  }, [catalog, tmdbSignal]);
+
   const recommendedItem = useMemo(
-    () => catalog.find((m) => m.popular && m.featured) || catalog[0],
-    [catalog]
+    () => getRecommendedMovies(enrichedCatalog, watchProgress, savedIds, 1, tmdbSignal)[0] || enrichedCatalog[0],
+    [enrichedCatalog, savedIds, tmdbSignal, watchProgress]
   );
 
   // Sync HTML lang & RTL direction
@@ -340,38 +625,39 @@ export default function App() {
     document.documentElement.dir = meta?.dir === 'rtl' ? 'rtl' : 'ltr';
   }, [language]);
 
-  // Automatic Country / Locale Language Detector (skipped once user picks a language manually)
+  // Region hint detection only (main app language always stays English unless changed manually)
   useEffect(() => {
-    let manual = false;
-    try {
-      manual = window.localStorage.getItem(STORAGE_KEYS.langManual) === '1';
-    } catch {
-      // Ignore storage error
-    }
-    if (manual) return;
-
-    const clientDetected = detectClientRegionLanguage();
-    if (clientDetected) {
-      setLanguage(clientDetected);
-      return;
-    }
-
+    const clientRegion = detectClientRegion();
     let cancelled = false;
     fetch('/api/geo-language')
       .then((res) => (res.ok ? res.json() : null))
-      .then((data: { language?: LanguageCode } | null) => {
-        if (cancelled || !data?.language) return;
-        try {
-          if (window.localStorage.getItem(STORAGE_KEYS.langManual) === '1') return;
-        } catch {
-          // Ignore
+      .then(
+        (
+          data: {
+            language?: LanguageCode;
+            country?: string | null;
+            countryCode?: string | null;
+          } | null
+        ) => {
+          if (cancelled || !data) return;
+
+          const resolvedCountryCode = data.countryCode || clientRegion.countryCode;
+          const resolvedCountryName = data.country || clientRegion.countryName;
+          const resolvedLang =
+            data.countryCode && data.language && SUPPORTED_LANG_CODES.includes(data.language)
+              ? data.language
+              : clientRegion.language ||
+                (data.language && SUPPORTED_LANG_CODES.includes(data.language) ? data.language : null);
+
+          setDetectedRegion({
+            countryCode: resolvedCountryCode,
+            countryName: resolvedCountryName,
+            language: resolvedLang,
+          });
         }
-        if (SUPPORTED_LANG_CODES.includes(data.language)) {
-          setLanguage(data.language);
-        }
-      })
+      )
       .catch(() => {
-        // Keep fallback language
+        // Keep client region hint fallback
       });
     return () => {
       cancelled = true;
@@ -464,8 +750,14 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, [catalog]);
 
-  // Firebase Auth listener
+  // Firebase Auth listener + redirect sign-in completion
   useEffect(() => {
+    resolveGoogleRedirectResult().then((redirectUser) => {
+      if (redirectUser) {
+        setToastMessage(`Welcome ${redirectUser.displayName || ''}`);
+      }
+    });
+
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
@@ -538,13 +830,20 @@ export default function App() {
       const signedInUser = await signInWithGoogleOnly();
       setToastMessage(`Welcome ${signedInUser.displayName || ''}`);
     } catch (error) {
-      const code = (error as { code?: string })?.code;
+      const code = (error as { code?: string })?.code || '';
+      if (code === 'auth/redirect-initiated' || code === 'auth/cancelled-popup-request' || code === 'auth/popup-closed-by-user') {
+        return;
+      }
       if (code === 'auth/unauthorized-domain') {
         setToastMessage(
           `Add "${window.location.hostname}" to Firebase Auth Authorized Domains`
         );
-      } else if (code !== 'auth/popup-closed-by-user') {
-        setToastMessage('Google Sign-In failed. Ensure Google provider is enabled in Firebase.');
+      } else if (code === 'auth/popup-blocked') {
+        setToastMessage('Sign-In popup was blocked by the browser. Please allow popups and try again.');
+      } else if (code === 'auth/network-request-failed') {
+        setToastMessage('Network error during Google Sign-In. Check your connection and retry.');
+      } else {
+        setToastMessage('Google Sign-In failed. Please retry or check browser popup settings.');
       }
     }
   }, []);
@@ -565,6 +864,7 @@ export default function App() {
 
   const handleNavigate = useCallback(
     (page: PageView) => {
+      userNavigatedRef.current = true;
       if (page === 'saved' && !user) {
         handleGoogleSignIn();
         return;
@@ -572,13 +872,15 @@ export default function App() {
       setDetailsItem(null);
       setActiveWatchChannel(null);
       setActivePage(page);
-      if (page === 'movies' || page === 'series') {
+      if (page === 'movies' || page === 'series' || page === 'anime' || page === 'short_drama') {
         setCatalogFilters({ ...DEFAULT_FILTERS });
       }
       const pathMap: Record<PageView, string> = {
         home: '/',
         movies: '/movies',
         series: '/series',
+        anime: '/anime',
+        short_drama: '/short-dramas',
         live: '/live',
         search: '/search',
         saved: '/',
@@ -598,6 +900,22 @@ export default function App() {
       // Ignore storage error
     }
   }, []);
+
+  const handleUseDetectedLanguage = useCallback(() => {
+    try {
+      window.localStorage.removeItem(STORAGE_KEYS.langManual);
+    } catch {
+      // Ignore
+    }
+    if (detectedRegion.language) {
+      setLanguage(detectedRegion.language);
+      setToastMessage(
+        detectedRegion.countryName
+          ? `Language set for ${detectedRegion.countryName}`
+          : 'Auto language applied'
+      );
+    }
+  }, [detectedRegion]);
 
   const handleSelectCountry = useCallback((country: string) => {
     setDetailsItem(null);
@@ -629,13 +947,22 @@ export default function App() {
       } else if (next.audio === 'swahili') {
         pushPath('/swahili-narrated');
       } else {
-        pushPath(activePage === 'series' ? '/series' : '/movies');
+        pushPath(
+          activePage === 'series'
+            ? '/series'
+            : activePage === 'anime'
+            ? '/anime'
+            : activePage === 'short_drama'
+            ? '/short-dramas'
+            : '/movies'
+        );
       }
     },
     [activePage]
   );
 
   const handleOpenDetails = useCallback((item: MediaItem) => {
+    userNavigatedRef.current = true;
     setActiveWatchChannel(null);
     setDetailsItem(item);
     pushPath(`/watch/${item.watchId}`);
@@ -643,11 +970,14 @@ export default function App() {
   }, []);
 
   const handleCloseDetails = useCallback(() => {
+    userNavigatedRef.current = true;
     setDetailsItem(null);
     const pathMap: Record<PageView, string> = {
       home: '/',
       movies: '/movies',
       series: '/series',
+      anime: '/anime',
+      short_drama: '/short-dramas',
       live: '/live',
       search: '/search',
       saved: '/',
@@ -664,13 +994,99 @@ export default function App() {
     });
   }, []);
 
-  const handleToggleDownload = useCallback((mediaId: string) => {
-    setDownloadedIds((prev) => {
-      const removing = prev.includes(mediaId);
-      setToastMessage(removing ? 'Removed from Downloads' : 'Saved for offline playback');
-      return removing ? prev.filter((id) => id !== mediaId) : [...prev, mediaId];
-    });
-  }, []);
+  const handleToggleDownload = useCallback(
+    async (itemOrId: MediaItem | string, episodeId?: string) => {
+      const targetItem =
+        typeof itemOrId === 'string'
+          ? catalog.find((m) => m.id === itemOrId) ||
+            offlineRecords.find((r) => r.item.id === itemOrId)?.item
+          : itemOrId;
+      const mediaId = typeof itemOrId === 'string' ? itemOrId : itemOrId.id;
+      const isAlreadyDownloaded = episodeId
+        ? offlineRecords.some((r) => r.item.id === mediaId && r.episodeId === episodeId)
+        : downloadedIds.includes(mediaId);
+
+      if (isAlreadyDownloaded || (typeof itemOrId === 'string' && episodeId)) {
+        await removeOfflineMedia(mediaId, episodeId);
+        const nextRecords = loadOfflineRecords();
+        setOfflineRecords(nextRecords);
+        setDownloadedIds(Array.from(new Set(nextRecords.map((r) => r.item.id))));
+        setToastMessage('Removed from Offline Downloads');
+        return;
+      }
+
+      if (!targetItem) return;
+      if (typeof downloadProgressMap[mediaId] === 'number') return;
+
+      setDownloadProgressMap((prev) => ({ ...prev, [mediaId]: 2 }));
+      setToastMessage(`Downloading "${targetItem.title}" for offline playback...`);
+
+      try {
+        const options = resolveAudioOptionsForItem(targetItem, catalog);
+        const { record } = await downloadMediaForOffline(targetItem, options, (pct) => {
+          setDownloadProgressMap((prev) => ({ ...prev, [mediaId]: pct }));
+        });
+        setDownloadedIds((prev) => (prev.includes(mediaId) ? prev : [...prev, mediaId]));
+        setOfflineRecords(loadOfflineRecords());
+        setToastMessage(
+          record.hasPlayableVideo
+            ? `"${targetItem.title}" saved locally for offline playback`
+            : `"${targetItem.title}" saved in Offline list`
+        );
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : 'Download interrupted — check connection and retry';
+        setToastMessage(errMsg);
+      } finally {
+        setDownloadProgressMap((prev) => {
+          const next = { ...prev };
+          delete next[mediaId];
+          return next;
+        });
+      }
+    },
+    [catalog, downloadProgressMap, downloadedIds, offlineRecords]
+  );
+
+  const handleDownloadSelectedEpisodes = useCallback(
+    (item: MediaItem, episodes: Episode[]) => {
+      const options = resolveAudioOptionsForItem(item, catalog);
+      const { queuedCount, skippedDuplicates } = enqueueBatchEpisodeDownloads(
+        item,
+        episodes,
+        options[0]?.streamUrl || item.streamUrl
+      );
+      if (queuedCount > 0) {
+        setToastMessage(
+          `Queued ${queuedCount} episode${queuedCount > 1 ? 's' : ''} of "${item.title}" for offline download`
+        );
+      } else if (skippedDuplicates > 0) {
+        setToastMessage(`Selected episodes are already saved or in download queue`);
+      } else {
+        setToastMessage('No episodes selected to download');
+      }
+    },
+    [catalog]
+  );
+
+  const handleSaveFileToDevice = useCallback(
+    async (item: MediaItem, episodeId?: string) => {
+      const options = resolveAudioOptionsForItem(item, catalog);
+      const epStream = episodeId
+        ? item.episodes?.find((e) => e.id === episodeId)?.streamUrl
+        : undefined;
+      const ok = await triggerDeviceFileSave(
+        item,
+        epStream || options[0]?.streamUrl || item.streamUrl,
+        episodeId
+      );
+      setToastMessage(
+        ok
+          ? `Saving "${item.title}" to your device Downloads...`
+          : 'This stream format only supports in-app offline playback'
+      );
+    },
+    [catalog]
+  );
 
   const handleShare = useCallback(async (item: MediaItem) => {
     const shareUrl = `${window.location.origin}/watch/${item.watchId}?s=${item.shareId}`;
@@ -787,139 +1203,212 @@ export default function App() {
         onSignIn={handleGoogleSignIn}
         onNavigate={handleNavigate}
         language={language}
+        detectedCountryName={detectedRegion.countryName}
         onChangeLanguage={handleSelectLanguage}
       />
 
-      <main className="flex-1 pb-20 md:pb-8">
-        {detailsItem ? (
-          <MovieDetailsView
-            item={detailsItem}
-            catalog={catalog}
+      <main className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        {!isOnline ? (
+          <OfflineContainersView
+            records={offlineRecords}
             language={language}
-            savedIds={savedIds}
-            downloadedIds={downloadedIds}
-            onBack={handleCloseDetails}
-            onSelectItem={handleOpenDetails}
-            onPlay={handleOpenPlay}
-            onToggleSave={handleToggleSave}
-            onToggleDownload={handleToggleDownload}
-            onShare={handleShare}
+            onPlayOffline={(offlineItem, epId) => handleOpenPlay(offlineItem, epId)}
+            onRemoveOffline={(mediaId, epId) => handleToggleDownload(mediaId, epId)}
+            onRetryConnection={() => window.location.reload()}
           />
+        ) : resolvingDeepLink ? (
+          <div className="flex min-h-[70vh] items-center justify-center pt-20">
+            <div className="flex flex-col items-center gap-3 text-center">
+              <div className="h-10 w-10 animate-spin rounded-full border-2 border-[#F41E83] border-t-transparent" />
+              <p className="text-xs font-medium text-zinc-400">Loading movie...</p>
+            </div>
+          </div>
         ) : (
-          <>
-            {activePage === 'home' && (
-              <HomeView
-                catalog={catalog}
-                liveChannels={LIVE_CHANNELS}
-                language={language}
-                savedIds={savedIds}
-                watchProgress={watchProgress}
-                onNavigate={handleNavigate}
-                onSelectCountry={handleSelectCountry}
-                onSelectGenre={handleSelectGenre}
-                onOpenDetails={handleOpenDetails}
-                onPlay={handleOpenPlay}
-                onToggleSave={handleToggleSave}
-                onSelectChannel={handleSelectChannel}
-              />
-            )}
-
-            {activePage === 'movies' && (
-              <CatalogView
-                kind="movie"
+          <Suspense
+            fallback={
+              <div className="flex min-h-[60vh] items-center justify-center pt-20">
+                <div className="h-9 w-9 animate-spin rounded-full border-2 border-[#F41E83] border-t-transparent" />
+              </div>
+            }
+          >
+            {detailsItem ? (
+              <MovieDetailsView
+                item={detailsItem}
                 catalog={catalog}
                 language={language}
-                savedIds={savedIds}
-                filters={catalogFilters}
-                onChangeFilters={handleChangeCatalogFilters}
-                onOpenDetails={handleOpenDetails}
-                onPlay={handleOpenPlay}
-                onToggleSave={handleToggleSave}
-              />
-            )}
-
-            {activePage === 'series' && (
-              <CatalogView
-                kind="series"
-                catalog={catalog}
-                language={language}
-                savedIds={savedIds}
-                filters={catalogFilters}
-                onChangeFilters={handleChangeCatalogFilters}
-                onOpenDetails={handleOpenDetails}
-                onPlay={handleOpenPlay}
-                onToggleSave={handleToggleSave}
-              />
-            )}
-
-            {activePage === 'search' && (
-              <SearchView
-                catalog={catalog}
-                liveChannels={LIVE_CHANNELS}
-                castList={castList}
-                language={language}
-                savedIds={savedIds}
-                onOpenDetails={handleOpenDetails}
-                onPlay={handleOpenPlay}
-                onToggleSave={handleToggleSave}
-                onSelectChannel={handleSelectChannel}
-              />
-            )}
-
-            {activePage === 'live' && (
-              <LiveTVView
-                channels={LIVE_CHANNELS}
-                activeWatchChannel={activeWatchChannel}
-                language={language}
-                onSelectChannel={handleSelectChannel}
-                onBackToGrid={handleBackToLiveGrid}
-                onShareChannel={handleShareLiveChannel}
-              />
-            )}
-
-            {activePage === 'saved' && (
-              <SavedView
-                catalog={catalog}
-                language={language}
-                user={user}
-                onSignIn={handleGoogleSignIn}
-                onSignOut={handleSignOut}
                 savedIds={savedIds}
                 downloadedIds={downloadedIds}
-                watchProgress={watchProgress}
-                preferences={preferences}
-                onUpdatePreferences={setPreferences}
-                onChangeLanguage={handleSelectLanguage}
-                onNavigate={handleNavigate}
-                onOpenDetails={handleOpenDetails}
+                offlineRecords={offlineRecords}
+                downloadProgress={downloadProgressMap[detailsItem.id]}
+                onBack={handleCloseDetails}
+                onSelectItem={handleOpenDetails}
                 onPlay={handleOpenPlay}
                 onToggleSave={handleToggleSave}
-                onRemoveDownload={handleToggleDownload}
-                onRemoveHistoryItem={(mediaId) =>
-                  setWatchProgress((prev) => prev.filter((entry) => entry.mediaId !== mediaId))
-                }
-                onClearHistory={() => setWatchProgress([])}
+                onToggleDownload={handleToggleDownload}
+                onDownloadSelectedEpisodes={handleDownloadSelectedEpisodes}
+                onSaveFileToDevice={handleSaveFileToDevice}
+                onShare={handleShare}
               />
-            )}
+            ) : (
+              <>
+                {activePage === 'home' && (
+                  <HomeView
+                    catalog={enrichedCatalog}
+                    liveChannels={LIVE_CHANNELS}
+                    language={language}
+                    savedIds={savedIds}
+                    watchProgress={watchProgress}
+                    tmdbSignal={tmdbSignal}
+                    onNavigate={handleNavigate}
+                    onSelectCountry={handleSelectCountry}
+                    onSelectGenre={handleSelectGenre}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                    onRemoveContinueItem={(mediaId) =>
+                      setWatchProgress((prev) => prev.filter((entry) => entry.mediaId !== mediaId))
+                    }
+                    onClearContinueWatching={() => setWatchProgress([])}
+                    onSelectChannel={handleSelectChannel}
+                  />
+                )}
 
-            {activePage === 'admin' && (
-              <AdminPanelView
-                user={user}
-                language={language}
-                catalog={catalog}
-                onSignIn={handleGoogleSignIn}
-                onBackHome={() => handleNavigate('home')}
-                onCatalogUpdated={refreshLiveCatalog}
-              />
+                {activePage === 'movies' && (
+                  <CatalogView
+                    contentType="movie"
+                    catalog={catalog}
+                    language={language}
+                    savedIds={savedIds}
+                    filters={catalogFilters}
+                    onChangeFilters={handleChangeCatalogFilters}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                  />
+                )}
+
+                {activePage === 'series' && (
+                  <CatalogView
+                    contentType="series"
+                    catalog={catalog}
+                    language={language}
+                    savedIds={savedIds}
+                    filters={catalogFilters}
+                    onChangeFilters={handleChangeCatalogFilters}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                  />
+                )}
+
+                {activePage === 'anime' && (
+                  <CatalogView
+                    contentType="anime"
+                    catalog={catalog}
+                    language={language}
+                    savedIds={savedIds}
+                    filters={catalogFilters}
+                    onChangeFilters={handleChangeCatalogFilters}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                  />
+                )}
+
+                {activePage === 'short_drama' && (
+                  <CatalogView
+                    contentType="short_drama"
+                    catalog={catalog}
+                    language={language}
+                    savedIds={savedIds}
+                    filters={catalogFilters}
+                    onChangeFilters={handleChangeCatalogFilters}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                  />
+                )}
+
+                {activePage === 'search' && (
+                  <SearchView
+                    catalog={catalog}
+                    liveChannels={LIVE_CHANNELS}
+                    castList={castList}
+                    language={language}
+                    savedIds={savedIds}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                    onSelectChannel={handleSelectChannel}
+                  />
+                )}
+
+                {activePage === 'live' && (
+                  <LiveTVView
+                    channels={LIVE_CHANNELS}
+                    activeWatchChannel={activeWatchChannel}
+                    language={language}
+                    onSelectChannel={handleSelectChannel}
+                    onBackToGrid={handleBackToLiveGrid}
+                    onShareChannel={handleShareLiveChannel}
+                  />
+                )}
+
+                {activePage === 'saved' && (
+                  <SavedView
+                    catalog={catalog}
+                    language={language}
+                    detectedCountryName={detectedRegion.countryName}
+                    user={user}
+                    onSignIn={handleGoogleSignIn}
+                    onSignOut={handleSignOut}
+                    savedIds={savedIds}
+                    downloadedIds={downloadedIds}
+                    offlineRecords={offlineRecords}
+                    downloadTasks={downloadTasks}
+                    onPauseDownloadTask={pauseDownloadTask}
+                    onResumeDownloadTask={resumeDownloadTask}
+                    onRetryDownloadTask={retryDownloadTask}
+                    onCancelDownloadTask={cancelDownloadTask}
+                    onClearFinishedDownloads={clearFinishedDownloadTasks}
+                    watchProgress={watchProgress}
+                    preferences={preferences}
+                    onUpdatePreferences={setPreferences}
+                    onChangeLanguage={handleSelectLanguage}
+                    onUseDetectedLanguage={handleUseDetectedLanguage}
+                    onNavigate={handleNavigate}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                    onRemoveDownload={handleToggleDownload}
+                    onSaveFileToDevice={handleSaveFileToDevice}
+                    onRemoveHistoryItem={(mediaId) =>
+                      setWatchProgress((prev) => prev.filter((entry) => entry.mediaId !== mediaId))
+                    }
+                    onClearHistory={() => setWatchProgress([])}
+                  />
+                )}
+
+                {activePage === 'admin' && (
+                  <AdminPanelView
+                    user={user}
+                    language={language}
+                    catalog={catalog}
+                    onSignIn={handleGoogleSignIn}
+                    onBackHome={() => handleNavigate('home')}
+                    onCatalogUpdated={refreshLiveCatalog}
+                  />
+                )}
+              </>
             )}
-          </>
+          </Suspense>
         )}
       </main>
 
       <footer className="hidden md:block border-t border-white/8 bg-[#08080C] py-6 select-none">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-10 text-xs text-zinc-500">
-          <span>NeliPlay · Global Movies, Swahili Narrated & Live TV</span>
-          <div className="flex items-center gap-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 sm:px-6 lg:px-10 text-xs text-zinc-500">
+          <span>NeliPlay · Global Movies, Short Dramas, Anime, Swahili Narrated & Live TV</span>
+          <div className="flex flex-wrap items-center gap-4 lg:gap-6">
             <button
               type="button"
               onClick={() => handleNavigate('movies')}
@@ -933,6 +1422,20 @@ export default function App() {
               className="hover:text-zinc-300 transition-colors"
             >
               {navCopy.series}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('short_drama')}
+              className="hover:text-zinc-300 transition-colors"
+            >
+              {navCopy.shortDrama}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('anime')}
+              className="hover:text-zinc-300 transition-colors"
+            >
+              {navCopy.anime}
             </button>
             <button
               type="button"
@@ -978,7 +1481,7 @@ export default function App() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 rounded-md bg-zinc-900 border border-[#F41E83]/40 px-4 py-2.5 text-xs sm:text-sm font-medium text-white shadow-xl"
+          className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 max-w-md rounded-md bg-zinc-900 border border-[#F41E83]/40 px-4 py-2.5 text-xs sm:text-sm font-medium text-white shadow-xl"
         >
           {toastMessage}
         </div>
@@ -1005,19 +1508,25 @@ export default function App() {
       )}
 
       {playerState && (
-        <VideoPlayerModal
-          item={playerState.item}
-          episodeId={playerState.episodeId}
-          initialTimeSec={playerState.initialTimeSec}
-          selectedAudioTrack={playerState.selectedAudioTrack}
-          availableAudioTracks={playerState.availableAudioTracks}
-          language={language}
-          defaultQuality={preferences.defaultQuality}
-          defaultSubtitle={preferences.defaultSubtitle}
-          onSaveProgress={handleSaveProgress}
-          onClose={() => setPlayerState(null)}
-        />
+        <Suspense fallback={null}>
+          <VideoPlayerModal
+            item={playerState.item}
+            episodeId={playerState.episodeId}
+            initialTimeSec={playerState.initialTimeSec}
+            selectedAudioTrack={playerState.selectedAudioTrack}
+            availableAudioTracks={playerState.availableAudioTracks}
+            language={language}
+            defaultQuality={preferences.defaultQuality}
+            defaultSubtitle={preferences.defaultSubtitle}
+            autoplayNext={preferences.autoplayNext}
+            onSaveProgress={handleSaveProgress}
+            onClose={() => setPlayerState(null)}
+          />
+        </Suspense>
       )}
+
+      <OfflineIndicator />
+      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
     </div>
   );
 }

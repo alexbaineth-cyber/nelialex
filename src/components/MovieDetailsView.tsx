@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Bookmark, Check, Download, Play, Share2, Star } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, Download, Play, Share2, Smartphone, Star } from 'lucide-react';
 import { Episode, LanguageCode, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { resolveAudioOptionsForItem } from '../data/catalog';
+import { makeOfflineRecordKey, OfflineMediaRecord } from '../lib/offlineDownloads';
 import { CastCredit, NeliLogoMark, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
+import { AppDownloadModal } from './AppDownloadModal';
 
 interface MovieDetailsViewProps {
   item: MediaItem;
@@ -12,11 +14,15 @@ interface MovieDetailsViewProps {
   language: LanguageCode;
   savedIds: string[];
   downloadedIds: string[];
+  offlineRecords?: OfflineMediaRecord[];
+  downloadProgress?: number;
   onBack: () => void;
   onSelectItem: (item: MediaItem) => void;
   onPlay: (item: MediaItem, episodeId?: string) => void;
   onToggleSave: (mediaId: string) => void;
-  onToggleDownload: (mediaId: string) => void;
+  onToggleDownload: (media: MediaItem) => void;
+  onDownloadSelectedEpisodes?: (media: MediaItem, episodes: Episode[]) => void;
+  onSaveFileToDevice?: (item: MediaItem, episodeId?: string) => void;
   onShare: (item: MediaItem) => void;
 }
 
@@ -26,17 +32,22 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
   language,
   savedIds,
   downloadedIds,
+  offlineRecords = [],
+  downloadProgress,
   onBack,
   onSelectItem,
   onPlay,
   onToggleSave,
-  onToggleDownload,
+  onToggleDownload: _onToggleDownload,
+  onDownloadSelectedEpisodes: _onDownloadSelectedEpisodes,
+  onSaveFileToDevice: _onSaveFileToDevice,
   onShare,
 }) => {
   const t = UI_COPY[language].details;
   const heroCopy = UI_COPY[language].hero;
   const isSaved = savedIds.includes(item.id);
-  const isDownloaded = downloadedIds.includes(item.id);
+  const _isDownloaded = downloadedIds.includes(item.id);
+  const [showAppDownloadModal, setShowAppDownloadModal] = useState(false);
 
   const [enrichedItem, setEnrichedItem] = useState<MediaItem>(item);
 
@@ -126,7 +137,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
   return (
     <article className="min-h-screen bg-[#0A0A0F] select-none">
       {/* Backdrop Stage */}
-      <section className="pt-12 md:pt-16 bg-[#0A0A0F]">
+      <section className="pt-[calc(3.5rem+env(safe-area-inset-top,0px))] md:pt-16 bg-[#0A0A0F]">
         <div className="relative w-full overflow-hidden">
           <div className="absolute inset-0">
             <PosterVisual
@@ -138,7 +149,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/30 to-transparent" />
           </div>
 
-          <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 py-8 lg:py-12 min-h-[490px] lg:min-h-[550px] flex flex-col justify-between">
+          <div className="relative z-10 mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-6 sm:py-8 lg:py-12 min-h-[420px] sm:min-h-[490px] lg:min-h-[550px] flex flex-col justify-between">
             <div className="flex items-center justify-between gap-4">
               <button
                 type="button"
@@ -182,7 +193,13 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
               <div className="flex-1 min-w-0 space-y-4">
                 <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-zinc-200">
                   <span className="font-bold text-[#F41E83]">
-                    {enrichedItem.kind === 'movie' ? heroCopy.movie : heroCopy.series}
+                    {enrichedItem.contentType === 'short_drama'
+                      ? heroCopy.shortDrama
+                      : enrichedItem.contentType === 'anime'
+                      ? heroCopy.anime
+                      : enrichedItem.kind === 'series'
+                      ? heroCopy.series
+                      : heroCopy.movie}
                   </span>
                   <span aria-hidden="true">·</span>
                   <span>{enrichedItem.country}</span>
@@ -190,6 +207,22 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   <span>{enrichedItem.year}</span>
                   <span aria-hidden="true">·</span>
                   <span>{enrichedItem.durationLabel}</span>
+                  {enrichedItem.episodes && enrichedItem.episodes.length > 0 && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-semibold text-white">
+                        {enrichedItem.episodes.length} {t.episodes}
+                      </span>
+                    </>
+                  )}
+                  {enrichedItem.videoAspectRatio === '9:16' && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="rounded bg-[#FF7A1A]/20 border border-[#FF7A1A]/40 px-1.5 py-0.5 text-[11px] font-bold text-[#FF7A1A]">
+                        9:16 Portrait
+                      </span>
+                    </>
+                  )}
                   <span aria-hidden="true">·</span>
                   <span>{enrichedItem.genres[0]}</span>
                   <span aria-hidden="true">·</span>
@@ -202,9 +235,17 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   )}
                 </div>
 
-                <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-sm">
-                  {enrichedItem.title}
-                </h1>
+                <div>
+                  <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-sm">
+                    {enrichedItem.title}
+                  </h1>
+                  {enrichedItem.originalTitle &&
+                    enrichedItem.originalTitle !== enrichedItem.title && (
+                      <p className="mt-1 text-xs sm:text-sm text-zinc-400">
+                        {enrichedItem.originalTitle}
+                      </p>
+                    )}
+                </div>
 
                 <div className="flex items-center gap-2 text-sm text-zinc-200 font-mono-tabular">
                   <Star className="h-4 w-4 fill-[#FF7A1A] text-[#FF7A1A]" />
@@ -220,11 +261,11 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   {language === 'sw' ? enrichedItem.synopsisSw : enrichedItem.synopsisEn}
                 </p>
 
-                <div className="pt-2 flex flex-wrap items-center gap-3">
+                <div className="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
                   <button
                     type="button"
                     onClick={() => onPlay(enrichedItem, primaryEpisodeId)}
-                    className="inline-flex items-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-6 py-3 text-sm font-bold text-white min-h-[44px] whitespace-nowrap shrink-0 transition-colors"
+                    className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 sm:px-6 py-3 text-sm font-bold text-white min-h-[44px] whitespace-nowrap shrink-0 transition-colors"
                   >
                     <Play className="h-4 w-4 fill-white" />
                     <span>{t.watchNow}</span>
@@ -233,34 +274,38 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   <button
                     type="button"
                     onClick={() => onToggleSave(enrichedItem.id)}
-                    className="inline-flex items-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-5 py-3 text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
                   >
                     {isSaved ? (
-                      <Check className="h-4 w-4 text-[#F41E83]" />
+                      <Check className="h-4 w-4 text-[#F41E83] shrink-0" />
                     ) : (
-                      <Bookmark className="h-4 w-4" />
+                      <Bookmark className="h-4 w-4 shrink-0" />
                     )}
-                    <span>{isSaved ? t.savedInList : t.addToList}</span>
+                    <span className="truncate">{isSaved ? t.savedInList : t.addToList}</span>
                   </button>
 
                   <button
                     type="button"
-                    onClick={() => onToggleDownload(enrichedItem.id)}
-                    className="inline-flex items-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-5 py-3 text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
+                    onClick={() => setShowAppDownloadModal(true)}
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
                   >
-                    {isDownloaded ? (
-                      <Check className="h-4 w-4 text-[#0099FF]" />
-                    ) : (
-                      <Download className="h-4 w-4" />
-                    )}
-                    <span>{isDownloaded ? t.downloaded : t.download}</span>
+                    <Smartphone className="h-4 w-4 text-[#0099FF] shrink-0" />
+                    <span className="truncate">
+                      {enrichedItem.episodes && enrichedItem.episodes.length > 0
+                        ? language === 'sw'
+                          ? `Pakua App (${enrichedItem.episodes.length})`
+                          : `Download in App (${enrichedItem.episodes.length})`
+                        : language === 'sw'
+                        ? 'Pakua Kwenye App'
+                        : 'Download in App'}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => onShare(enrichedItem)}
                     aria-label={t.share}
-                    className="inline-flex items-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
+                    className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-xs sm:text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
                   >
                     <Share2 className="h-4 w-4" />
                     <span>{t.share}</span>
@@ -277,14 +322,23 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Main Left 8 Columns */}
           <div className="lg:col-span-8 space-y-10">
-            {enrichedItem.kind === 'series' &&
-              enrichedItem.episodes &&
-              enrichedItem.episodes.length > 0 && (
-                <div className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="font-display text-xl font-bold text-white">{t.episodes}</h2>
+            {enrichedItem.episodes && enrichedItem.episodes.length > 0 && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="font-display text-xl font-bold text-white">
+                    {t.episodes} ({enrichedItem.episodes.length})
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAppDownloadModal(true)}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-[#1B1B24] hover:bg-[#252533] border border-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#0099FF]" />
+                      <span>{language === 'sw' ? 'Pakua Kwenye App' : 'Download in App'}</span>
+                    </button>
                     {seasons.length > 1 && (
-                      <div className="inline-flex rounded-md bg-[#16161B] p-1">
+                      <div className="inline-flex flex-wrap rounded-md bg-[#16161B] p-1 gap-1">
                         {seasons.map((seasonNum) => (
                           <button
                             key={seasonNum}
@@ -302,9 +356,14 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                       </div>
                     )}
                   </div>
+                </div>
 
-                  <div className="divide-y divide-white/8 rounded-xl bg-[#131317] overflow-hidden border border-white/8">
-                    {seasonEpisodes.map((ep) => (
+                <div className="divide-y divide-white/8 rounded-xl bg-[#131317] overflow-hidden border border-white/8">
+                  {seasonEpisodes.map((ep) => {
+                    const epSaved = offlineRecords.some(
+                      (r) => r.recordKey === makeOfflineRecordKey(enrichedItem.id, ep.id) && r.hasPlayableVideo
+                    );
+                    return (
                       <div
                         key={ep.id}
                         className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 hover:bg-[#1A1A20] transition-colors"
@@ -329,6 +388,12 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{ep.durationMinutes}m</span>
+                              {epSaved && (
+                                <span className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                  <Check className="h-2.5 w-2.5" />
+                                  Offline
+                                </span>
+                              )}
                             </div>
                             <h3 className="mt-1 font-display text-sm sm:text-base font-semibold text-white">
                               {ep.number}. {language === 'sw' ? ep.titleSw : ep.titleEn}
@@ -348,10 +413,11 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                           <span>{t.playEpisode}</span>
                         </button>
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              )}
+              </div>
+            )}
 
             {/* Cast Grid */}
             {enrichedItem.cast.length > 0 && (
@@ -387,48 +453,48 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
               </div>
               <dl className="divide-y divide-white/8 text-sm">
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">{t.titleLabel}</dt>
-                  <dd className="text-right font-medium text-white">{enrichedItem.title}</dd>
+                  <dt className="text-zinc-400 shrink-0">{t.titleLabel}</dt>
+                  <dd className="text-right font-medium text-white min-w-0 break-words">{enrichedItem.title}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">{t.countryLabel}</dt>
-                  <dd className="text-right font-medium text-white">{enrichedItem.country}</dd>
+                  <dt className="text-zinc-400 shrink-0">{t.countryLabel}</dt>
+                  <dd className="text-right font-medium text-white min-w-0 break-words">{enrichedItem.country}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">{t.genreLabel}</dt>
-                  <dd className="text-right font-medium text-white">
+                  <dt className="text-zinc-400 shrink-0">{t.genreLabel}</dt>
+                  <dd className="text-right font-medium text-white min-w-0 break-words">
                     {enrichedItem.genres[0]}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">{t.yearLabel}</dt>
-                  <dd className="text-right font-medium text-white font-mono-tabular">
+                  <dt className="text-zinc-400 shrink-0">{t.yearLabel}</dt>
+                  <dd className="text-right font-medium text-white font-mono-tabular shrink-0">
                     {enrichedItem.year}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">{t.languageLabel}</dt>
-                  <dd className="text-right font-medium text-white">
+                  <dt className="text-zinc-400 shrink-0">{t.languageLabel}</dt>
+                  <dd className="text-right font-medium text-white min-w-0 break-words">
                     {audioOptions.length > 1
                       ? audioOptions.map((a) => a.languageName).join(' / ')
                       : enrichedItem.language}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">{t.durationLabel}</dt>
-                  <dd className="text-right font-medium text-white font-mono-tabular">
+                  <dt className="text-zinc-400 shrink-0">{t.durationLabel}</dt>
+                  <dd className="text-right font-medium text-white font-mono-tabular shrink-0">
                     {enrichedItem.durationLabel}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">Content ID</dt>
-                  <dd className="text-right font-semibold text-white font-mono-tabular">
+                  <dt className="text-zinc-400 shrink-0">Content ID</dt>
+                  <dd className="text-right font-semibold text-white font-mono-tabular min-w-0 break-all">
                     {enrichedItem.contentId}
                   </dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
-                  <dt className="text-zinc-400">Watch / Share ID</dt>
-                  <dd className="text-right font-medium text-zinc-200 font-mono-tabular">
+                  <dt className="text-zinc-400 shrink-0">Watch / Share ID</dt>
+                  <dd className="text-right font-medium text-zinc-200 font-mono-tabular min-w-0 break-all">
                     {enrichedItem.watchId} · {enrichedItem.shareId}
                   </dd>
                 </div>
@@ -441,7 +507,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
         {similarItems.length > 0 && (
           <div className="pt-8 border-t border-white/8 space-y-5">
             <h2 className="font-display text-xl font-bold text-white">{t.similar}</h2>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3 sm:gap-4">
               {similarItems.map((similar) => (
                 <MediaCard
                   key={similar.id}
@@ -458,6 +524,16 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
           </div>
         )}
       </section>
+
+      {showAppDownloadModal && (
+        <AppDownloadModal
+          item={enrichedItem}
+          language={language}
+          isSaved={isSaved}
+          onToggleSave={onToggleSave}
+          onClose={() => setShowAppDownloadModal(false)}
+        />
+      )}
     </article>
   );
 };

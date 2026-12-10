@@ -26,6 +26,8 @@ export interface UiDictionary {
     home: string;
     movies: string;
     series: string;
+    anime: string;
+    shortDrama: string;
     live: string;
     saved: string;
     search: string;
@@ -39,6 +41,8 @@ export interface UiDictionary {
     details: string;
     movie: string;
     series: string;
+    anime: string;
+    shortDrama: string;
   };
   sections: {
     continueWatching: string;
@@ -48,6 +52,10 @@ export interface UiDictionary {
     topOfWeek: string;
     actionThriller: string;
     swahiliNarrated: string;
+    anime: string;
+    shortDramas: string;
+    recentlyAdded: string;
+    recommended: string;
     liveChannels: string;
     browseByCountry: string;
     seeAll: string;
@@ -55,8 +63,12 @@ export interface UiDictionary {
   catalog: {
     moviesTitle: string;
     seriesTitle: string;
+    animeTitle: string;
+    shortDramaTitle: string;
     searchMoviesPlaceholder: string;
     searchSeriesPlaceholder: string;
+    searchAnimePlaceholder: string;
+    searchShortDramaPlaceholder: string;
     allGenres: string;
     allCountries: string;
     allYears: string;
@@ -71,6 +83,8 @@ export interface UiDictionary {
     genreLabel: string;
     yearLabel: string;
     audioLabel: string;
+    loadMore: string;
+    loadingMore: string;
   };
   search: {
     title: string;
@@ -78,6 +92,8 @@ export interface UiDictionary {
     all: string;
     movies: string;
     series: string;
+    anime: string;
+    shortDramas: string;
     cast: string;
     liveTv: string;
     resultsFound: string;
@@ -120,6 +136,7 @@ export interface UiDictionary {
     addToList: string;
     savedInList: string;
     download: string;
+    downloadAllEpisodes: string;
     downloaded: string;
     share: string;
     back: string;
@@ -162,6 +179,8 @@ const EN_COPY: UiDictionary = {
     home: 'Home',
     movies: 'Movies',
     series: 'Series',
+    anime: 'Anime',
+    shortDrama: 'Short Dramas',
     live: 'Live TV',
     saved: 'Account',
     search: 'Search',
@@ -175,6 +194,8 @@ const EN_COPY: UiDictionary = {
     details: 'Details',
     movie: 'Movie',
     series: 'Series',
+    anime: 'Anime',
+    shortDrama: 'Short Drama',
   },
   sections: {
     continueWatching: 'Continue Watching',
@@ -184,6 +205,10 @@ const EN_COPY: UiDictionary = {
     topOfWeek: 'Top of the Week',
     actionThriller: 'Action & Thriller',
     swahiliNarrated: 'Swahili Narrated',
+    anime: 'Anime',
+    shortDramas: 'Short Dramas',
+    recentlyAdded: 'Recently Added',
+    recommended: 'Recommended For You',
     liveChannels: 'Live TV Channels',
     browseByCountry: 'Browse by Country',
     seeAll: 'See All',
@@ -191,8 +216,12 @@ const EN_COPY: UiDictionary = {
   catalog: {
     moviesTitle: 'Movies',
     seriesTitle: 'Series',
+    animeTitle: 'Anime',
+    shortDramaTitle: 'Short Dramas',
     searchMoviesPlaceholder: 'Search title, Content ID, country...',
     searchSeriesPlaceholder: 'Search series, Content ID, country...',
+    searchAnimePlaceholder: 'Search anime, donghua, genres...',
+    searchShortDramaPlaceholder: 'Search vertical short dramas...',
     allGenres: 'All Genres',
     allCountries: 'All Countries',
     allYears: 'All Years',
@@ -207,13 +236,17 @@ const EN_COPY: UiDictionary = {
     genreLabel: 'Genre',
     yearLabel: 'Year',
     audioLabel: 'Audio',
+    loadMore: 'Load More',
+    loadingMore: 'Loading...',
   },
   search: {
     title: 'Search NeliPlay',
-    placeholder: 'Search movies, countries (e.g. China), Content ID, Watch ID, or Live TV...',
+    placeholder: 'Search movies, short dramas, anime, countries, Content ID, or Live TV...',
     all: 'All',
     movies: 'Movies',
     series: 'Series',
+    anime: 'Anime',
+    shortDramas: 'Short Dramas',
     cast: 'Cast',
     liveTv: 'Live TV',
     resultsFound: 'results found',
@@ -256,6 +289,7 @@ const EN_COPY: UiDictionary = {
     addToList: 'My List',
     savedInList: 'In My List',
     download: 'Download',
+    downloadAllEpisodes: 'Download All Episodes',
     downloaded: 'Saved Offline',
     share: 'Share',
     back: 'Back',
@@ -298,6 +332,8 @@ const SW_COPY: UiDictionary = {
     home: 'Nyumbani',
     movies: 'Filamu',
     series: 'Mfululizo',
+    anime: 'Anime',
+    shortDrama: 'Short Dramas',
     live: 'Live TV',
     saved: 'Akaunti',
     search: 'Tafuta',
@@ -311,6 +347,8 @@ const SW_COPY: UiDictionary = {
     details: 'Maelezo',
     movie: 'Filamu',
     series: 'Mfululizo',
+    anime: 'Anime',
+    shortDrama: 'Short Drama',
   },
   sections: {
     continueWatching: 'Inaendelea Kuangalia',
@@ -320,6 +358,10 @@ const SW_COPY: UiDictionary = {
     topOfWeek: 'Bora za Wiki',
     actionThriller: 'Action na Kusisimua',
     swahiliNarrated: 'Swahili Narrated',
+    anime: 'Anime',
+    shortDramas: 'Short Dramas',
+    recentlyAdded: 'Zilizoongezwa Hivi Karibuni',
+    recommended: 'Zilizopendekezwa Kwako Leo',
     liveChannels: 'Vituo vya Live TV',
     browseByCountry: 'Chagua kwa Nchi',
     seeAll: 'Tazama Zote',
@@ -327,8 +369,12 @@ const SW_COPY: UiDictionary = {
   catalog: {
     moviesTitle: 'Filamu',
     seriesTitle: 'Mfululizo (Series)',
+    animeTitle: 'Anime',
+    shortDramaTitle: 'Short Dramas',
     searchMoviesPlaceholder: 'Tafuta filamu, Content ID, nchi...',
     searchSeriesPlaceholder: 'Tafuta mfululizo, Content ID, nchi...',
+    searchAnimePlaceholder: 'Tafuta anime, donghua, aina...',
+    searchShortDramaPlaceholder: 'Tafuta short dramas fupi...',
     allGenres: 'Aina Zote',
     allCountries: 'Nchi Zote',
     allYears: 'Miaka Yote',
@@ -343,13 +389,17 @@ const SW_COPY: UiDictionary = {
     genreLabel: 'Aina',
     yearLabel: 'Mwaka',
     audioLabel: 'Sauti',
+    loadMore: 'Pakia Zaidi',
+    loadingMore: 'Inapakia...',
   },
   search: {
     title: 'Tafuta NeliPlay',
-    placeholder: 'Tafuta filamu, nchi (mfano China), Content ID, Watch ID, au Live TV...',
+    placeholder: 'Tafuta filamu, short dramas, anime, nchi, Content ID, au Live TV...',
     all: 'Zote',
     movies: 'Filamu',
     series: 'Mfululizo',
+    anime: 'Anime',
+    shortDramas: 'Short Dramas',
     cast: 'Wachezaji',
     liveTv: 'Live TV',
     resultsFound: 'matokeo',
@@ -392,6 +442,7 @@ const SW_COPY: UiDictionary = {
     addToList: 'Orodha Yangu',
     savedInList: 'Katika Orodha',
     download: 'Pakua',
+    downloadAllEpisodes: 'Pakua Vipindi Vyote',
     downloaded: 'Imepakuliwa',
     share: 'Shiriki',
     back: 'Rudi Nyuma',

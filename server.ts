@@ -1,12 +1,43 @@
 import 'dotenv/config';
 import express from 'express';
 import fs from 'fs';
+import http from 'http';
 import crypto from 'crypto';
 import dns from 'dns/promises';
 import net from 'net';
 import path from 'path';
 import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
+import type {
+  AdminItemOverride,
+  HongniuSyncState,
+  ServerAdConfig,
+  ServerContentType,
+  ServerMediaRecord,
+} from './server/shared-types.ts';
+import {
+  loadAdminOverrides,
+  loadHongniuCatalogueStore,
+  loadHongniuSyncState,
+  loadTelemetryStore,
+  loadTranslationCache,
+  saveAdminOverrides,
+  saveHongniuCatalogueStore,
+  saveHongniuSyncState,
+  saveTelemetryStore,
+  saveTranslationCache,
+} from './server/storage-store.ts';
+import {
+  computeTranslationSourceHash,
+  containsChinese,
+  getTranslationStatusSnapshot,
+  runBackgroundTranslationPass,
+} from './server/translation-service.ts';
+import {
+  initializeHongniuStartup,
+  runDomainHealthChecks,
+  syncHongniuPages,
+} from './server/hongniu-service.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,41 +49,15 @@ const TMDB_IMG_POSTER = 'https://image.tmdb.org/t/p/w500';
 const TMDB_IMG_BACKDROP = 'https://image.tmdb.org/t/p/w1280';
 const TMDB_IMG_PROFILE = 'https://image.tmdb.org/t/p/w185';
 
-interface CatalogMediaRecord {
-  id: string;
-  tmdbId?: number;
-  imdbId?: string;
-  contentId: string;
-  watchId: string;
-  shareId: string;
-  kind: 'movie' | 'series';
-  title: string;
-  year: number;
-  country: string;
-  genres: string[];
-  language: string;
-  swahiliNarrated?: boolean;
-  rating: number;
-  votes?: string;
-  durationMinutes?: number;
-  durationLabel?: string;
-  ageRating?: string;
-  image?: string;
-  backdropImage?: string;
-  artworkTheme?: Record<string, string>;
-  featured?: boolean;
-  popular?: boolean;
-  topOfWeek?: boolean;
-  isNew?: boolean;
-  streamUrl?: string;
-  streamDomainKey?: string;
-  streamPath?: string;
-  sourceProvider?: string;
-  synopsisEn: string;
-  synopsisSw?: string;
-  castIds?: string[];
-  subtitles?: { startSec: number; endSec: number; sw: string; en: string }[];
-}
+type AudioTrackRecord = {
+  id: 'main' | 'sw';
+  label: string;
+  languageName: string;
+  streamUrl: string;
+  isSwahiliNarrated?: boolean;
+};
+
+type CatalogMediaRecord = ServerMediaRecord;
 
 interface CatalogLiveRecord {
   id: string;
@@ -61,10 +66,12 @@ interface CatalogLiveRecord {
   shareId: string;
   name: string;
   country?: string;
+  categorySw?: string;
   categoryEn: string;
   descriptionEn: string;
   previewImage: string;
   streamUrl?: string;
+  streamTag?: string;
 }
 
 interface CatalogFilePayload {
@@ -76,6 +83,8 @@ interface CatalogFilePayload {
 
 interface CustomMovieDraft {
   id: string;
+  order?: number;
+  number?: number;
   title: string;
   streamUrl: string;
   streamDomainKey?: string;
@@ -87,6 +96,7 @@ interface CustomMovieDraft {
   genre: string;
   country: string;
   year: number;
+  lang?: string;
   language?: string;
   swahiliNarrated?: boolean;
   posterImage?: string;
@@ -100,12 +110,13 @@ interface RuntimeAdminStore {
   customMovies: CustomMovieDraft[];
 }
 
+// Legacy GitHub raw movie.json disconnected from active catalogue pipeline
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const RUNTIME_CONFIG_PATH = path.resolve(DATA_DIR, 'runtime-catalog-config.json');
 
 function loadRuntimeAdminStore(): RuntimeAdminStore {
   const defaults: RuntimeAdminStore = {
-    rawMoviesUrl: process.env.RAW_MOVIES_JSON_URL?.trim() || '',
+    rawMoviesUrl: '',
     streamDomains: {},
     customMovies: [],
   };
@@ -114,10 +125,7 @@ function loadRuntimeAdminStore(): RuntimeAdminStore {
       const parsed = JSON.parse(fs.readFileSync(RUNTIME_CONFIG_PATH, 'utf-8')) as Partial<RuntimeAdminStore>;
       return {
         claimedAdminEmail: typeof parsed.claimedAdminEmail === 'string' ? parsed.claimedAdminEmail : undefined,
-        rawMoviesUrl:
-          typeof parsed.rawMoviesUrl === 'string' && parsed.rawMoviesUrl.trim()
-            ? parsed.rawMoviesUrl.trim()
-            : defaults.rawMoviesUrl,
+        rawMoviesUrl: '',
         streamDomains:
           parsed.streamDomains && typeof parsed.streamDomains === 'object'
             ? parsed.streamDomains
@@ -207,6 +215,83 @@ function sanitizeHttpUrl(raw?: string): string | undefined {
   return undefined;
 }
 
+const LANGUAGE_CODE_LABELS: Record<
+  string,
+  { language: string; swahiliNarrated: boolean }
+> = {
+  sw: { language: 'Swahili Narrated', swahiliNarrated: true },
+  swahili: { language: 'Swahili Narrated', swahiliNarrated: true },
+  'swahili narrated': { language: 'Swahili Narrated', swahiliNarrated: true },
+  kiswahili: { language: 'Swahili Narrated', swahiliNarrated: true },
+  en: { language: 'English', swahiliNarrated: false },
+  eng: { language: 'English', swahiliNarrated: false },
+  english: { language: 'English', swahiliNarrated: false },
+  fr: { language: 'French', swahiliNarrated: false },
+  french: { language: 'French', swahiliNarrated: false },
+  es: { language: 'Spanish', swahiliNarrated: false },
+  spanish: { language: 'Spanish', swahiliNarrated: false },
+  pt: { language: 'Portuguese', swahiliNarrated: false },
+  portuguese: { language: 'Portuguese', swahiliNarrated: false },
+  ar: { language: 'Arabic', swahiliNarrated: false },
+  arabic: { language: 'Arabic', swahiliNarrated: false },
+  zh: { language: 'Chinese', swahiliNarrated: false },
+  cn: { language: 'Chinese', swahiliNarrated: false },
+  chinese: { language: 'Chinese', swahiliNarrated: false },
+  hi: { language: 'Hindi', swahiliNarrated: false },
+  in: { language: 'Hindi', swahiliNarrated: false },
+  hindi: { language: 'Hindi', swahiliNarrated: false },
+  ko: { language: 'Korean', swahiliNarrated: false },
+  kr: { language: 'Korean', swahiliNarrated: false },
+  korean: { language: 'Korean', swahiliNarrated: false },
+  de: { language: 'German', swahiliNarrated: false },
+  german: { language: 'German', swahiliNarrated: false },
+};
+
+function resolveLanguageSpec(entry: Record<string, unknown>): {
+  language: string;
+  swahiliNarrated: boolean;
+} {
+  const rawLangValue =
+    (typeof entry.lang === 'string' && entry.lang.trim()) ||
+    (typeof entry.language === 'string' && entry.language.trim()) ||
+    (Array.isArray(entry.languages) && typeof entry.languages[0] === 'string'
+      ? entry.languages[0].trim()
+      : '') ||
+    (typeof entry.languages === 'string' && entry.languages.trim()) ||
+    '';
+
+  const normalized = rawLangValue.toLowerCase();
+  if (normalized && LANGUAGE_CODE_LABELS[normalized]) {
+    const matched = LANGUAGE_CODE_LABELS[normalized];
+    return {
+      language: matched.language,
+      swahiliNarrated: Boolean(entry.swahiliNarrated) || matched.swahiliNarrated,
+    };
+  }
+  if (entry.swahiliNarrated) {
+    return { language: 'Swahili Narrated', swahiliNarrated: true };
+  }
+  if (rawLangValue) {
+    const capitalized =
+      rawLangValue.length <= 3
+        ? rawLangValue.toUpperCase()
+        : rawLangValue.charAt(0).toUpperCase() + rawLangValue.slice(1);
+    return { language: capitalized, swahiliNarrated: false };
+  }
+  return { language: 'English', swahiliNarrated: false };
+}
+
+function parseEntryOrder(entry: Record<string, unknown>): number | undefined {
+  const candidate = entry.number ?? entry.order ?? entry.no ?? entry.rank;
+  if (typeof candidate === 'number' && Number.isFinite(candidate)) {
+    return candidate;
+  }
+  if (typeof candidate === 'string' && /^\d+(\.\d+)?$/.test(candidate.trim())) {
+    return Number(candidate.trim());
+  }
+  return undefined;
+}
+
 function normalizeCustomEntryToMedia(
   entry: Record<string, unknown>,
   idx: number,
@@ -251,7 +336,46 @@ function normalizeCustomEntryToMedia(
     { streamUrl: rawStreamUrl, streamDomainKey, streamPath },
     domains
   );
-  if (!resolvedUrl) return null;
+
+  // Support optional multi-language tracks array inside a single movie.json entry
+  const rawTracks = Array.isArray(entry.tracks)
+    ? (entry.tracks as Record<string, unknown>[])
+    : Array.isArray(entry.audioTracks)
+    ? (entry.audioTracks as Record<string, unknown>[])
+    : [];
+
+  const audioTracks: AudioTrackRecord[] = [];
+  for (const tr of rawTracks) {
+    if (!tr || typeof tr !== 'object') continue;
+    const trDomainKey =
+      typeof tr.streamDomainKey === 'string' && tr.streamDomainKey.trim()
+        ? tr.streamDomainKey.trim()
+        : streamDomainKey;
+    const trPath = typeof tr.streamPath === 'string' ? tr.streamPath.trim() : undefined;
+    const trRawUrl = sanitizeHttpUrl(typeof tr.streamUrl === 'string' ? tr.streamUrl : undefined);
+    const trResolved = resolveStreamWithDomains(
+      { streamUrl: trRawUrl, streamDomainKey: trDomainKey, streamPath: trPath },
+      domains
+    );
+    if (!trResolved) continue;
+    const langSpec = resolveLanguageSpec(tr);
+    const trackId: 'main' | 'sw' = langSpec.swahiliNarrated || tr.id === 'sw' ? 'sw' : 'main';
+    audioTracks.push({
+      id: trackId,
+      label:
+        typeof tr.label === 'string' && tr.label.trim()
+          ? tr.label.trim()
+          : langSpec.swahiliNarrated
+          ? 'Swahili Narrated'
+          : `Main Language (${langSpec.language})`,
+      languageName: langSpec.swahiliNarrated ? 'Swahili' : langSpec.language,
+      streamUrl: trResolved,
+      isSwahiliNarrated: langSpec.swahiliNarrated,
+    });
+  }
+
+  const primaryPlayableUrl = resolvedUrl || audioTracks[0]?.streamUrl;
+  if (!primaryPlayableUrl) return null;
 
   const genre =
     typeof entry.genre === 'string' && entry.genre.trim()
@@ -262,19 +386,31 @@ function normalizeCustomEntryToMedia(
   const country =
     typeof entry.country === 'string' && entry.country.trim() ? entry.country.trim() : 'USA';
   const year = typeof entry.year === 'number' && entry.year > 1900 ? entry.year : 2026;
-  const swahiliNarrated = Boolean(entry.swahiliNarrated);
+  const order = parseEntryOrder(entry);
+  const langSpec = resolveLanguageSpec(entry);
+  const swahiliNarrated =
+    langSpec.swahiliNarrated ||
+    (audioTracks.length === 1 && Boolean(audioTracks[0]?.isSwahiliNarrated));
+
   const poster = sanitizeHttpUrl(
     typeof entry.posterImage === 'string'
       ? entry.posterImage
       : typeof entry.image === 'string'
       ? entry.image
+      : typeof entry.poster === 'string'
+      ? entry.poster
       : undefined
   );
-  const numCode = `${prefix}${200 + idx}`;
+  const backdrop = sanitizeHttpUrl(
+    typeof entry.backdropImage === 'string' ? entry.backdropImage : undefined
+  );
+
+  const numCode = `${prefix}${200 + (order ?? idx)}`;
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || numCode.toLowerCase();
 
   return {
-    id: typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : `${slug}-${idx}`,
+    id: typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim() : `${slug}-${order ?? idx}`,
+    order,
     contentId:
       typeof entry.contentId === 'string' && entry.contentId.trim()
         ? entry.contentId.trim()
@@ -294,12 +430,7 @@ function normalizeCustomEntryToMedia(
     year,
     country,
     genres: [genre],
-    language:
-      typeof entry.language === 'string' && entry.language.trim()
-        ? entry.language.trim()
-        : swahiliNarrated
-        ? 'Swahili Narrated'
-        : 'English',
+    language: langSpec.language,
     swahiliNarrated,
     rating: typeof entry.rating === 'number' ? entry.rating : 7.8,
     votes: typeof entry.votes === 'string' ? entry.votes : '8.2k',
@@ -307,7 +438,7 @@ function normalizeCustomEntryToMedia(
     durationLabel: typeof entry.durationLabel === 'string' ? entry.durationLabel : '1h 52m',
     ageRating: typeof entry.ageRating === 'string' ? entry.ageRating : '13+',
     image: poster,
-    backdropImage: poster,
+    backdropImage: backdrop || poster,
     artworkTheme: {
       gradientFrom: '#1B1829',
       gradientVia: '#28233C',
@@ -319,10 +450,11 @@ function normalizeCustomEntryToMedia(
     popular: Boolean(entry.popular),
     featured: Boolean(entry.featured),
     topOfWeek: Boolean(entry.topOfWeek),
-    streamUrl: resolvedUrl,
+    streamUrl: primaryPlayableUrl,
     streamDomainKey,
     streamPath,
     sourceProvider: streamDomainKey,
+    audioTracks: audioTracks.length > 0 ? audioTracks : undefined,
     synopsisEn:
       typeof entry.synopsisEn === 'string' && entry.synopsisEn.trim()
         ? entry.synopsisEn.trim()
@@ -340,44 +472,139 @@ function normalizeCustomEntryToMedia(
   };
 }
 
-function loadCatalogData(): CatalogFilePayload {
+function sortByNumberedOrder(items: CatalogMediaRecord[]): CatalogMediaRecord[] {
+  return items
+    .map((item, idx) => ({ item, idx }))
+    .sort((a, b) => {
+      const hasA = typeof a.item.order === 'number';
+      const hasB = typeof b.item.order === 'number';
+      if (hasA && hasB) return (a.item.order as number) - (b.item.order as number) || a.idx - b.idx;
+      if (hasA) return -1;
+      if (hasB) return 1;
+      return a.idx - b.idx;
+    })
+    .map((entry) => entry.item);
+}
+
+function applyAdminOverrideToItem(
+  item: CatalogMediaRecord,
+  override?: AdminItemOverride
+): CatalogMediaRecord {
+  if (!override) return item;
+  const next: CatalogMediaRecord = {
+    ...item,
+    title: override.title?.trim() ? override.title.trim() : item.title,
+    synopsisEn: override.synopsisEn?.trim() ? override.synopsisEn.trim() : item.synopsisEn,
+    contentType: override.contentType || item.contentType,
+    genres: override.genres?.length ? override.genres : item.genres,
+    categoryLabel: override.categoryLabel ?? item.categoryLabel,
+    tmdbId: typeof override.tmdbId === 'number' ? override.tmdbId : item.tmdbId,
+    tmdbStatus: override.tmdbStatus || item.tmdbStatus,
+    image: override.image?.trim() ? override.image.trim() : item.image,
+    backdropImage: override.backdropImage?.trim() ? override.backdropImage.trim() : item.backdropImage,
+    visibility: override.visibility || item.visibility,
+    rightsVerified:
+      typeof override.rightsVerified === 'boolean' ? override.rightsVerified : item.rightsVerified,
+    rightsStatus: override.rightsStatus || item.rightsStatus,
+    videoAspectRatio: override.videoAspectRatio || item.videoAspectRatio,
+    adConfig: override.adConfig || item.adConfig,
+  };
+  if (override.title?.trim()) {
+    next.translationStatus = 'translated';
+    next.translationSource = 'manual';
+  }
+  return next;
+}
+
+function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFilePayload {
   const base = loadBaseCatalogData();
   const runtime = loadRuntimeAdminStore();
+  const overrides = loadAdminOverrides();
+  const hongniuStore = loadHongniuCatalogueStore();
+
   const mergedDomains: Record<string, string> = {
     ...(base.streamDomains || {}),
-    ...(remoteSyncCache.streamDomains || {}),
     ...(runtime.streamDomains || {}),
   };
 
-  const baseMedia = base.media.map((m) => ({
-    ...m,
-    streamUrl: resolveStreamWithDomains(m, mergedDomains),
-  }));
+  // Protected embedded Swahili & base catalog: never alter IDs, URLs, watchIds, shareIds, or labels
+  const baseMedia: CatalogMediaRecord[] = base.media.map((m) => {
+    const protectedItem: CatalogMediaRecord = {
+      ...m,
+      contentType: m.contentType || (m.kind === 'series' ? 'series' : 'movie'),
+      streamUrl: resolveStreamWithDomains(m, mergedDomains),
+      sourceProvider: m.sourceProvider || (m.swahiliNarrated ? 'neliplay-swahili' : 'neliplay-core'),
+      translationStatus: m.translationStatus || 'not_needed',
+      rightsVerified: m.rightsVerified ?? true,
+      rightsStatus: m.rightsStatus || 'verified',
+      visibility: m.visibility || 'public',
+      videoAspectRatio: m.videoAspectRatio || '16:9',
+      adConfig: m.adConfig || {
+        hasEmbeddedAd: false,
+        adDurationSeconds: 0,
+        skipWindowSeconds: 60,
+        skipTargetSeconds: 0,
+      },
+    };
+    return applyAdminOverrideToItem(protectedItem, overrides[m.id]);
+  });
 
-  const customMedia = runtime.customMovies
-    .map((cm, idx) =>
-      normalizeCustomEntryToMedia(cm as unknown as Record<string, unknown>, idx, 'A', mergedDomains)
-    )
-    .filter((m): m is CatalogMediaRecord => Boolean(m));
+  const customMedia = sortByNumberedOrder(
+    runtime.customMovies
+      .map((cm, idx) =>
+        normalizeCustomEntryToMedia(cm as unknown as Record<string, unknown>, idx, 'A', mergedDomains)
+      )
+      .filter((m): m is CatalogMediaRecord => Boolean(m))
+      .map((m) =>
+        applyAdminOverrideToItem(
+          {
+            ...m,
+            contentType: m.contentType || (m.kind === 'series' ? 'series' : 'movie'),
+            rightsVerified: true,
+            rightsStatus: 'verified',
+            visibility: 'public',
+          },
+          overrides[m.id]
+        )
+      )
+  );
 
-  const remoteMedia = remoteSyncCache.movies.map((rm) => ({
-    ...rm,
-    streamUrl: resolveStreamWithDomains(rm, mergedDomains),
-  }));
+  const hongniuMedia = Object.values(hongniuStore)
+    .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || b.year - a.year)
+    .map((hm) => applyAdminOverrideToItem(hm, overrides[hm.id]));
+
+  const isSportsMedia = (m: CatalogMediaRecord) =>
+    /\bsports?\b/i.test(String(m.categoryLabel || '')) ||
+    (m.genres || []).some((g) => /\bsports?\b/i.test(g));
 
   const seenIds = new Set<string>();
   const combined: CatalogMediaRecord[] = [];
-  for (const item of [...customMedia, ...remoteMedia, ...baseMedia]) {
+  for (const item of [...baseMedia, ...customMedia, ...hongniuMedia]) {
     if (seenIds.has(item.id)) continue;
+    if (!options.includeHidden && item.visibility === 'hidden') continue;
+    if (isSportsMedia(item)) continue;
     seenIds.add(item.id);
     combined.push(item);
   }
+
+  const filteredLiveChannels = (base.liveChannels || []).filter((ch) => {
+    const tag = String(ch.streamTag || '').toLowerCase();
+    const catEn = String(ch.categoryEn || '').toLowerCase();
+    const catSw = String(ch.categorySw || '').toLowerCase();
+    const name = String(ch.name || '').toLowerCase();
+    return (
+      tag !== 'sports' &&
+      !/\bsports?\b/i.test(catEn) &&
+      !/\bmichezo\b/i.test(catSw) &&
+      !/\bsports?\b/i.test(name)
+    );
+  });
 
   return {
     streamDomains: mergedDomains,
     cast: base.cast || {},
     media: combined,
-    liveChannels: base.liveChannels,
+    liveChannels: filteredLiveChannels,
   };
 }
 
@@ -449,7 +676,7 @@ function escapeHtml(str: string): string {
 function injectPageSeoIntoHtml(html: string, req: express.Request): string {
   const origin = getBaseUrl(req);
   const { media, liveChannels } = loadCatalogData();
-  const reqPath = req.path;
+  const reqPath = req.path.replace(/\/+$/, '') || '/';
   const lowerPath = reqPath.toLowerCase();
 
   let title = '';
@@ -460,7 +687,7 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
 
   // 1. Live TV Channel Watch Page (/live/:watchId)
   if (lowerPath.startsWith('/live/')) {
-    const token = decodeURIComponent(lowerPath.slice('/live/'.length)).trim();
+    const token = decodeURIComponent(lowerPath.slice('/live/'.length)).split('/')[0].trim();
     const ch = liveChannels.find(
       (c) =>
         c.id.toLowerCase() === token ||
@@ -533,7 +760,7 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
     };
   }
 
-  // 5. Swahili Narrated Page (/swahili-narrated)
+  // 5. Swahili Narrated, Anime, Short Dramas & Admin SEO
   if (!title && lowerPath === '/swahili-narrated') {
     title = 'Watch All Swahili Narrated Movies on NeliPlay';
     desc = 'Stream international movies translated and narrated in Swahili in HD on NeliPlay.';
@@ -545,10 +772,40 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
       url: canonicalUrl,
     };
   }
+  if (!title && lowerPath === '/anime') {
+    title = 'Watch Anime Series & Movies Online | NeliPlay';
+    desc = 'Stream Chinese donghua, Japanese anime series, and animated films in HD on NeliPlay.';
+    jsonLdPayload = {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+    };
+  }
+  if (!title && (lowerPath === '/short-dramas' || lowerPath === '/short_drama')) {
+    title = 'Watch Short Dramas Online | NeliPlay';
+    desc = 'Watch vertical 9:16 short dramas, serialized mini-episodes, and trending reels on NeliPlay.';
+    jsonLdPayload = {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+    };
+  }
+  if (lowerPath === '/admin') {
+    return html.replace(
+      /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
+      '<meta name="robots" content="noindex, nofollow" />'
+    );
+  }
 
   // 6. Individual Movie / Series Watch Page (/watch/:id or ?watch= / ?id= / ?s=)
   if (!title) {
-    const paramToken = lowerPath.startsWith('/watch/') ? lowerPath.slice('/watch/'.length) : '';
+    const paramToken = lowerPath.startsWith('/watch/')
+      ? decodeURIComponent(lowerPath.slice('/watch/'.length)).split('/')[0]
+      : '';
     const queryToken = String(req.query.watch || req.query.id || req.query.s || '');
     const token = (paramToken || queryToken).trim().toLowerCase();
     if (token) {
@@ -557,7 +814,9 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
           m.id.toLowerCase() === token ||
           m.contentId.toLowerCase() === token ||
           m.watchId.toLowerCase() === token ||
-          m.shareId.toLowerCase() === token
+          m.shareId.toLowerCase() === token ||
+          (m.tmdbId ? `tmdb-${m.tmdbId}` === token || String(m.tmdbId) === token : false) ||
+          slugify(m.title) === token
       );
       if (item) {
         const demonym = countryDemonym(item.country);
@@ -774,6 +1033,59 @@ async function startServer() {
   const app = express();
   app.use(express.json());
 
+  // Android App Links & iOS Universal Links verification endpoints (YouTube-style app <-> web deep linking)
+  app.get('/.well-known/assetlinks.json', (_req, res) => {
+    const packageName = process.env.ANDROID_APP_PACKAGE?.trim() || 'com.neliplay.app';
+    const rawFingerprints = (process.env.ANDROID_SHA256_FINGERPRINT || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const fingerprints =
+      rawFingerprints.length > 0
+        ? rawFingerprints
+        : ['REPLACE_WITH_YOUR_RELEASE_SHA256_CERT_FINGERPRINT'];
+    res
+      .status(200)
+      .set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+      .json([
+        {
+          relation: ['delegate_permission/common.handle_all_urls'],
+          target: {
+            namespace: 'android_app',
+            package_name: packageName,
+            sha256_cert_fingerprints: fingerprints,
+          },
+        },
+      ]);
+  });
+
+  app.get('/.well-known/apple-app-site-association', (_req, res) => {
+    const teamId = process.env.APPLE_TEAM_ID?.trim() || 'TEAM_ID';
+    const bundleId = process.env.APPLE_BUNDLE_ID?.trim() || 'com.neliplay.app';
+    res
+      .status(200)
+      .set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+      .json({
+        applinks: {
+          apps: [],
+          details: [
+            {
+              appID: `${teamId}.${bundleId}`,
+              paths: [
+                '/watch/*',
+                '/live/*',
+                '/movies',
+                '/series',
+                '/anime',
+                '/short-dramas',
+                '/search',
+              ],
+            },
+          ],
+        },
+      });
+  });
+
   // Google Search Console verification file
   app.get('/google4d36dff7c2547ab2.html', (_req, res) => {
     res.type('text/html').send('google-site-verification: google4d36dff7c2547ab2.html');
@@ -796,6 +1108,8 @@ async function startServer() {
           'Allow: /',
           'Allow: /movies',
           'Allow: /series',
+          'Allow: /anime',
+          'Allow: /short-dramas',
           'Allow: /live',
           'Allow: /watch/',
           'Allow: /live/',
@@ -810,14 +1124,14 @@ async function startServer() {
       );
   });
 
-  // 100% Automatic XML Sitemap read dynamically from catalog + synced movies.json
+  // 100% Automatic XML Sitemap read dynamically from catalog
   app.get('/sitemap.xml', async (req, res) => {
-    await syncRemoteMoviesJson(false);
     const origin = getBaseUrl(req);
-    const { media, liveChannels } = loadCatalogData();
+    const { media: allMedia, liveChannels } = loadCatalogData();
+    const media = allMedia.slice(0, 1500);
     const today = new Date().toISOString().slice(0, 10);
 
-    const basePages = ['/', '/movies', '/series', '/live', '/swahili-narrated'];
+    const basePages = ['/', '/movies', '/series', '/anime', '/short-dramas', '/live', '/swahili-narrated'];
     const countries = Array.from(new Set(media.map((m) => slugify(m.country)).filter(Boolean)));
     const genres = Array.from(new Set(media.flatMap((m) => m.genres.map((g) => slugify(g))).filter(Boolean)));
     const years = Array.from(new Set(media.map((m) => String(m.year))));
@@ -967,6 +1281,9 @@ ${liveUrls}
     'ymuuy.com',
     'hongniuzy1.com',
     'hongniuzy.com',
+    'hongniuzy2.com',
+    'hongniuzy3.com',
+    'hongniuzyimage.com',
     'dailymotion.com',
   ];
 
@@ -978,7 +1295,7 @@ ${liveUrls}
     if (TRUSTED_MEDIA_HOST_SUFFIXES.some((suf) => lower === suf || lower.endsWith(`.${suf}`))) {
       return true;
     }
-    const { media, liveChannels, streamDomains } = loadCatalogData();
+    const { media, liveChannels, streamDomains } = loadCatalogData({ includeHidden: true });
     const knownHosts = new Set<string>();
     for (const domainBase of Object.values(streamDomains || {})) {
       if (domainBase) {
@@ -1070,7 +1387,9 @@ ${liveUrls}
       }
 
       const controller = new AbortController();
-      req.on('close', () => controller.abort());
+      res.on('close', () => {
+        if (!res.writableEnded) controller.abort();
+      });
 
       const upstream = await fetch(safeUrl.href, {
         headers: forwardHeaders,
@@ -1152,17 +1471,146 @@ ${liveUrls}
     }
   });
 
-  // --- Auto Language Detector (GeoIP Headers + Accept-Language) ---
-  app.get('/api/geo-language', (req, res) => {
-    const countryHeader = String(
-      req.headers['x-appengine-country'] ||
-        req.headers['cf-ipcountry'] ||
-        req.headers['x-country-code'] ||
+  // --- Auto Country & Language Detector (Proxy Headers + Real Public IP GeoIP Lookup + Accept-Language) ---
+  const geoIpCache = new Map<string, { countryCode: string; expiresAt: number }>();
+
+  const COUNTRY_NAMES: Record<string, string> = {
+    TZ: 'Tanzania',
+    KE: 'Kenya',
+    UG: 'Uganda',
+    RW: 'Rwanda',
+    BI: 'Burundi',
+    CD: 'DR Congo',
+    IN: 'India',
+    US: 'United States',
+    GB: 'United Kingdom',
+    CA: 'Canada',
+    AU: 'Australia',
+    NG: 'Nigeria',
+    ZA: 'South Africa',
+    GH: 'Ghana',
+    SA: 'Saudi Arabia',
+    AE: 'UAE',
+    EG: 'Egypt',
+    MA: 'Morocco',
+    QA: 'Qatar',
+    KW: 'Kuwait',
+    OM: 'Oman',
+    JO: 'Jordan',
+    LB: 'Lebanon',
+    IQ: 'Iraq',
+    BH: 'Bahrain',
+    DZ: 'Algeria',
+    TN: 'Tunisia',
+    FR: 'France',
+    BE: 'Belgium',
+    SN: 'Senegal',
+    CI: 'Côte d’Ivoire',
+    CM: 'Cameroon',
+    ES: 'Spain',
+    MX: 'Mexico',
+    AR: 'Argentina',
+    CO: 'Colombia',
+    CL: 'Chile',
+    PE: 'Peru',
+    BR: 'Brazil',
+    PT: 'Portugal',
+    AO: 'Angola',
+    MZ: 'Mozambique',
+    CN: 'China',
+    TW: 'Taiwan',
+    HK: 'Hong Kong',
+    SG: 'Singapore',
+    KR: 'South Korea',
+    JP: 'Japan',
+    DE: 'Germany',
+    AT: 'Austria',
+    CH: 'Switzerland',
+  };
+
+  function extractPublicClientIp(req: express.Request): string | null {
+    const rawCandidates = [
+      req.headers['cf-connecting-ip'],
+      req.headers['x-real-ip'],
+      typeof req.headers['x-forwarded-for'] === 'string'
+        ? req.headers['x-forwarded-for'].split(',')[0]
+        : Array.isArray(req.headers['x-forwarded-for'])
+        ? req.headers['x-forwarded-for'][0]?.split(',')[0]
+        : undefined,
+      req.socket?.remoteAddress,
+    ];
+
+    for (const cand of rawCandidates) {
+      if (typeof cand !== 'string') continue;
+      let ip = cand.trim();
+      if (!ip) continue;
+      if (ip.startsWith('::ffff:')) ip = ip.slice('::ffff:'.length);
+      if (net.isIP(ip) && !isPrivateIp(ip)) {
+        return ip;
+      }
+    }
+    return null;
+  }
+
+  async function lookupCountryByIp(ip: string): Promise<string | null> {
+    const cached = geoIpCache.get(ip);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.countryCode;
+    }
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 2200);
+      const r = await fetch(`https://api.country.is/${encodeURIComponent(ip)}`, {
+        headers: { Accept: 'application/json' },
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (!r.ok) return null;
+      const data = (await r.json()) as { country?: string };
+      const code = typeof data.country === 'string' ? data.country.trim().toUpperCase() : '';
+      if (/^[A-Z]{2}$/.test(code) && code !== 'ZZ' && code !== 'XX') {
+        if (geoIpCache.size > 2000) geoIpCache.clear();
+        geoIpCache.set(ip, { countryCode: code, expiresAt: Date.now() + 12 * 3600 * 1000 });
+        return code;
+      }
+    } catch {
+      // Ignore network/timeout fallback
+    }
+    return null;
+  }
+
+  app.get('/api/geo-language', async (req, res) => {
+    const rawHeaderCountry = String(
+      req.headers['cf-ipcountry'] ||
+        req.headers['x-appengine-country'] ||
         req.headers['x-vercel-ip-country'] ||
+        req.headers['x-country-code'] ||
+        req.headers['x-geo-country'] ||
+        req.headers['cloudfront-viewer-country'] ||
         ''
     )
       .trim()
       .toUpperCase();
+
+    let countryCode =
+      /^[A-Z]{2}$/.test(rawHeaderCountry) &&
+      rawHeaderCountry !== 'ZZ' &&
+      rawHeaderCountry !== 'XX' &&
+      rawHeaderCountry !== 'T1'
+        ? rawHeaderCountry
+        : '';
+    let source = countryCode ? 'proxy-header' : 'accept-language';
+
+    if (!countryCode) {
+      const clientIp = extractPublicClientIp(req);
+      if (clientIp) {
+        const geoCode = await lookupCountryByIp(clientIp);
+        if (geoCode) {
+          countryCode = geoCode;
+          source = 'geoip';
+        }
+      }
+    }
 
     const countryToLang: Record<string, string> = {
       IN: 'hi',
@@ -1170,6 +1618,7 @@ ${liveUrls}
       KE: 'sw',
       UG: 'sw',
       RW: 'sw',
+      BI: 'sw',
       CD: 'sw',
       SA: 'ar',
       AE: 'ar',
@@ -1210,9 +1659,9 @@ ${liveUrls}
     };
 
     const supported = new Set(['en', 'sw', 'fr', 'es', 'pt', 'ar', 'zh', 'hi', 'ko', 'de']);
-    let detected = countryToLang[countryHeader];
+    let detected = countryCode ? countryToLang[countryCode] : undefined;
 
-    if (!detected) {
+    if (!detected && !countryCode) {
       const acceptLang = String(req.headers['accept-language'] || '').toLowerCase();
       const firstCode = acceptLang.split(',')[0]?.split('-')[0]?.trim();
       if (firstCode && supported.has(firstCode)) {
@@ -1220,9 +1669,24 @@ ${liveUrls}
       }
     }
 
+    let countryName: string | null = null;
+    if (countryCode) {
+      countryName = COUNTRY_NAMES[countryCode] || null;
+      if (!countryName) {
+        try {
+          countryName =
+            new Intl.DisplayNames(['en'], { type: 'region' }).of(countryCode) || countryCode;
+        } catch {
+          countryName = countryCode;
+        }
+      }
+    }
+
     res.json({
       language: detected || 'en',
-      country: countryHeader || null,
+      country: countryName || countryCode || null,
+      countryCode: countryCode || null,
+      source,
     });
   });
 
@@ -1482,89 +1946,72 @@ ${liveUrls}
     return parsed;
   }
 
-  async function syncRemoteMoviesJson(force = false): Promise<void> {
-    const runtime = loadRuntimeAdminStore();
-    const targetUrl = runtime.rawMoviesUrl.trim();
-    if (!targetUrl) {
-      remoteSyncCache = {
-        url: '',
-        fetchedAt: Date.now(),
-        streamDomains: {},
-        movies: [],
-        error: null,
-      };
-      return;
-    }
+  const tmdbRemoteEnrichCache = new Map<
+    string,
+    { image?: string; backdropImage?: string; synopsisEn?: string; rating?: number; country?: string }
+  >();
 
-    const cacheAgeMs = Date.now() - remoteSyncCache.fetchedAt;
-    if (!force && remoteSyncCache.url === targetUrl && cacheAgeMs < 5 * 60 * 1000) {
-      return;
-    }
+  async function enrichRemoteMoviesFromTmdb(movies: CatalogMediaRecord[]): Promise<void> {
+    if (!getTmdbAuth()) return;
+    const candidates = movies.filter((m) => m.tmdbId && (!m.image || !m.backdropImage)).slice(0, 25);
+    await Promise.all(
+      candidates.map(async (item) => {
+        if (!item.tmdbId) return;
+        const cacheKey = `${item.kind}:${item.tmdbId}`;
+        const cached = tmdbRemoteEnrichCache.get(cacheKey);
+        if (cached) {
+          if (!item.image && cached.image) item.image = cached.image;
+          if (!item.backdropImage && cached.backdropImage) item.backdropImage = cached.backdropImage;
+          if (cached.synopsisEn && item.synopsisEn.includes('Now streaming on NeliPlay.')) {
+            item.synopsisEn = cached.synopsisEn;
+          }
+          if (cached.rating) item.rating = cached.rating;
+          return;
+        }
+        try {
+          const endpointKind = item.kind === 'series' ? 'tv' : 'movie';
+          const data = (await tmdbFetch(`/${endpointKind}/${item.tmdbId}?language=en-US`)) as {
+            poster_path?: string | null;
+            backdrop_path?: string | null;
+            overview?: string;
+            vote_average?: number;
+          };
+          const enriched = {
+            image: data.poster_path ? `${TMDB_IMG_POSTER}${data.poster_path}` : undefined,
+            backdropImage: data.backdrop_path
+              ? `${TMDB_IMG_BACKDROP}${data.backdrop_path}`
+              : data.poster_path
+              ? `${TMDB_IMG_BACKDROP}${data.poster_path}`
+              : undefined,
+            synopsisEn: data.overview?.trim(),
+            rating:
+              typeof data.vote_average === 'number' && data.vote_average > 0
+                ? Number(data.vote_average.toFixed(1))
+                : undefined,
+          };
+          tmdbRemoteEnrichCache.set(cacheKey, enriched);
+          if (!item.image && enriched.image) item.image = enriched.image;
+          if (!item.backdropImage && enriched.backdropImage) item.backdropImage = enriched.backdropImage;
+          if (enriched.synopsisEn && item.synopsisEn.includes('Now streaming on NeliPlay.')) {
+            item.synopsisEn = enriched.synopsisEn;
+          }
+          if (enriched.rating) item.rating = enriched.rating;
+        } catch {
+          // Non-fatal enrichment error
+        }
+      })
+    );
+  }
 
-    const safeUrl = await validateRemoteJsonUrlSafe(targetUrl);
-    if (!safeUrl) {
-      remoteSyncCache = {
-        ...remoteSyncCache,
-        url: targetUrl,
-        fetchedAt: Date.now(),
-        error: 'Remote URL must be a valid public HTTPS endpoint',
-      };
-      return;
-    }
-
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 6000);
-      const r = await fetch(safeUrl.href, {
-        redirect: 'error',
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-      clearTimeout(timeout);
-      if (!r.ok) {
-        throw new Error(`Remote JSON returned HTTP ${r.status}`);
-      }
-      const rawText = await r.text();
-      if (rawText.length > 2 * 1024 * 1024) {
-        throw new Error('Remote movies.json exceeds 2MB size limit');
-      }
-      const parsed = JSON.parse(rawText) as
-        | { streamDomains?: Record<string, string>; movies?: Record<string, unknown>[] }
-        | Record<string, unknown>[];
-      const remoteDomains =
-        !Array.isArray(parsed) && parsed.streamDomains && typeof parsed.streamDomains === 'object'
-          ? parsed.streamDomains
-          : {};
-      const rawEntries = Array.isArray(parsed)
-        ? parsed
-        : Array.isArray(parsed.movies)
-        ? parsed.movies
-        : [];
-      const baseDomains = {
-        ...(loadBaseCatalogData().streamDomains || {}),
-        ...remoteDomains,
-        ...runtime.streamDomains,
-      };
-      const movies = rawEntries
-        .slice(0, 500)
-        .map((entry, idx) => normalizeCustomEntryToMedia(entry, idx, 'R', baseDomains))
-        .filter((m): m is CatalogMediaRecord => Boolean(m));
-
-      remoteSyncCache = {
-        url: targetUrl,
-        fetchedAt: Date.now(),
-        streamDomains: remoteDomains,
-        movies,
-        error: null,
-      };
-    } catch (err) {
-      remoteSyncCache = {
-        ...remoteSyncCache,
-        url: targetUrl,
-        fetchedAt: Date.now(),
-        error: err instanceof Error ? err.message : 'Failed to sync remote movies.json',
-      };
-    }
+  // Old raw GitHub movie.json sync is intentionally disconnected
+  async function syncRemoteMoviesJson(_force = false): Promise<void> {
+    remoteSyncCache = {
+      url: '',
+      fetchedAt: Date.now(),
+      streamDomains: {},
+      movies: [],
+      error: null,
+    };
   }
 
   function resolveAuthorizedAdminEmail(
@@ -1592,23 +2039,281 @@ ${liveUrls}
     return { authorized: false, adminEmail: '' };
   }
 
-  app.get('/api/catalog', async (_req, res) => {
-    await syncRemoteMoviesJson(false);
+  function computeCatalogCounts(media: CatalogMediaRecord[]) {
+    let movies = 0;
+    let series = 0;
+    let anime = 0;
+    let shortDramas = 0;
+    let swahiliNarrated = 0;
+    let totalEpisodes = 0;
+    for (const m of media) {
+      if (m.swahiliNarrated) swahiliNarrated += 1;
+      const cType = m.contentType || (m.kind === 'series' ? 'series' : 'movie');
+      if (cType === 'anime') anime += 1;
+      else if (cType === 'short_drama') shortDramas += 1;
+      else if (cType === 'series') series += 1;
+      else movies += 1;
+      totalEpisodes += m.episodes?.length || 0;
+    }
+    return {
+      total: media.length,
+      movies,
+      series,
+      anime,
+      shortDramas,
+      swahiliNarrated,
+      totalEpisodes,
+    };
+  }
+
+  // Homepage / lightweight initial catalog (never sends thousands of Hongniu rows at once)
+  app.get('/api/catalog', (_req, res) => {
     const data = loadCatalogData();
+    const counts = computeCatalogCounts(data.media);
+
+    const protectedAndCustom = data.media.filter((m) => m.sourceProvider !== 'hongniu');
+    const hongniuItems = data.media
+      .filter((m) => m.sourceProvider === 'hongniu')
+      .slice()
+      .sort((a, b) => {
+        const ta = a.translationStatus === 'translated' ? 1 : 0;
+        const tb = b.translationStatus === 'translated' ? 1 : 0;
+        if (ta !== tb) return tb - ta;
+        const tmdbA = a.tmdbId ? 1 : 0;
+        const tmdbB = b.tmdbId ? 1 : 0;
+        if (tmdbA !== tmdbB) return tmdbB - tmdbA;
+        if ((b.year || 0) !== (a.year || 0)) return (b.year || 0) - (a.year || 0);
+        return (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
+
+    // Curated balanced preview across movies, series, anime, and short dramas for fast initial paint
+    const pickTop = (type: ServerContentType, cap: number) =>
+      hongniuItems.filter((m) => m.contentType === type).slice(0, cap);
+
+    const balancedPreview = [
+      ...protectedAndCustom,
+      ...pickTop('short_drama', 36),
+      ...pickTop('anime', 36),
+      ...pickTop('series', 36),
+      ...pickTop('movie', 48),
+    ];
+
+    const seen = new Set<string>();
+    const media = balancedPreview.filter((m) => {
+      if (seen.has(m.id)) return false;
+      seen.add(m.id);
+      return true;
+    });
+
     res.json({
       streamDomains: data.streamDomains || {},
       cast: data.cast || {},
-      media: data.media,
+      media,
       liveChannels: data.liveChannels,
-      syncedAt: remoteSyncCache.fetchedAt || Date.now(),
+      counts,
+      totalCatalogCount: data.media.length,
+      syncedAt: loadHongniuSyncState().lastSyncedAt || Date.now(),
     });
   });
 
-  app.get('/api/admin/config', async (req, res) => {
+  // Backend paginated browse & search endpoint across full catalogue (base + custom + Hongniu)
+  app.get('/api/catalog/browse', (req, res) => {
+    const data = loadCatalogData();
+    const page = Math.max(1, Number(req.query.page || 1) || 1);
+    const limit = Math.min(60, Math.max(6, Number(req.query.limit || 24) || 24));
+    const contentType = String(req.query.contentType || 'all').trim().toLowerCase();
+    const genre = String(req.query.genre || 'All').trim();
+    const country = String(req.query.country || 'All').trim();
+    const year = String(req.query.year || 'All').trim();
+    const audio = String(req.query.audio || 'all').trim().toLowerCase();
+    const q = String(req.query.q || '').trim().toLowerCase();
+
+    const filtered = data.media.filter((item) => {
+      const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
+      if (contentType === 'movie' && cType !== 'movie') return false;
+      if (contentType === 'series' && cType !== 'series') return false;
+      if (contentType === 'anime' && cType !== 'anime') return false;
+      if (contentType === 'short_drama' && cType !== 'short_drama') return false;
+      if (contentType === 'swahili' && !item.swahiliNarrated) return false;
+
+      if (genre !== 'All' && !item.genres.some((g) => g.toLowerCase() === genre.toLowerCase())) {
+        return false;
+      }
+      if (country !== 'All' && item.country.toLowerCase() !== country.toLowerCase()) {
+        return false;
+      }
+      if (year !== 'All' && String(item.year) !== year) {
+        return false;
+      }
+      if (audio === 'swahili' && !item.swahiliNarrated) return false;
+      if (audio === 'original' && item.swahiliNarrated) return false;
+
+      if (q) {
+        const matches =
+          item.title.toLowerCase().includes(q) ||
+          (item.originalTitle || '').toLowerCase().includes(q) ||
+          item.contentId.toLowerCase().includes(q) ||
+          item.watchId.toLowerCase().includes(q) ||
+          item.country.toLowerCase().includes(q) ||
+          item.genres.some((g) => g.toLowerCase().includes(q)) ||
+          (item.synopsisEn || '').toLowerCase().includes(q);
+        if (!matches) return false;
+      }
+      return true;
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+    const items = filtered.slice(start, start + limit);
+
+    res.json({
+      items,
+      page: safePage,
+      limit,
+      total,
+      totalPages,
+      hasMore: safePage < totalPages,
+      counts: computeCatalogCounts(data.media),
+    });
+  });
+
+  // Lookup full single item (including all episodes) by token for deep links & details
+  app.get('/api/catalog/item/:token', (req, res) => {
+    const token = decodeURIComponent(String(req.params.token || '')).trim().toLowerCase();
+    if (!token) {
+      res.status(400).json({ error: 'Missing item token' });
+      return;
+    }
+    const { media } = loadCatalogData();
+    const found = media.find(
+      (m) =>
+        m.id.toLowerCase() === token ||
+        m.contentId.toLowerCase() === token ||
+        m.watchId.toLowerCase() === token ||
+        m.shareId.toLowerCase() === token ||
+        (m.tmdbId ? `tmdb-${m.tmdbId}` === token || String(m.tmdbId) === token : false) ||
+        slugify(m.title) === token
+    );
+    if (!found) {
+      res.status(404).json({ error: 'Item not found' });
+      return;
+    }
+    res.json({ item: found });
+  });
+
+  // Shared Android App Compatible Unified API Schema (paginated)
+  app.get('/api/v1/android/catalog', (req, res) => {
+    const data = loadCatalogData();
+    const page = Math.max(1, Number(req.query.page || 1) || 1);
+    const limit = Math.min(100, Math.max(10, Number(req.query.limit || 40) || 40));
+    const contentType = String(req.query.contentType || 'all').trim().toLowerCase();
+
+    const filtered =
+      contentType === 'all'
+        ? data.media
+        : data.media.filter((m) => (m.contentType || m.kind) === contentType);
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (Math.min(page, totalPages) - 1) * limit;
+    const slice = filtered.slice(start, start + limit);
+
+    res.json({
+      schemaVersion: '1.0',
+      platform: 'neliplay-shared',
+      page: Math.min(page, totalPages),
+      limit,
+      total,
+      totalPages,
+      counts: computeCatalogCounts(data.media),
+      items: slice.map((m) => ({
+        id: m.id,
+        contentId: m.contentId,
+        sourceId: m.sourceId || null,
+        watchId: m.watchId,
+        shareId: m.shareId,
+        tmdbId: m.tmdbId || null,
+        contentType: m.contentType || m.kind,
+        kind: m.kind,
+        category: m.categoryLabel || m.genres[0] || 'Drama',
+        genres: m.genres,
+        title: m.title,
+        originalTitle: m.originalTitle || null,
+        synopsisEn: m.synopsisEn,
+        originalSynopsis: m.originalSynopsis || null,
+        poster: m.image || null,
+        backdrop: m.backdropImage || m.image || null,
+        year: m.year,
+        country: m.country,
+        language: m.language,
+        swahiliNarrated: Boolean(m.swahiliNarrated),
+        rating: m.rating,
+        streamUrl: m.streamUrl || null,
+        audioTracks: m.audioTracks || [],
+        episodes: (m.episodes || []).map((ep) => ({
+          id: ep.id,
+          season: ep.season,
+          seasonName: ep.seasonName || `Season ${ep.season}`,
+          number: ep.number,
+          titleEn: ep.titleEn,
+          originalTitle: ep.originalTitle || null,
+          streamUrl: ep.streamUrl || m.streamUrl || null,
+          posterImage: ep.posterImage || m.image || null,
+        })),
+        videoAspectRatio: m.videoAspectRatio || '16:9',
+        adConfig: m.adConfig || {
+          hasEmbeddedAd: false,
+          adDurationSeconds: 0,
+          skipWindowSeconds: 60,
+          skipTargetSeconds: 0,
+        },
+        translationStatus: m.translationStatus || 'not_needed',
+        rightsVerified: Boolean(m.rightsVerified),
+        rightsStatus: m.rightsStatus || 'provider_api',
+        visibility: m.visibility || 'public',
+        sourceProvider: m.sourceProvider || 'neliplay-core',
+      })),
+    });
+  });
+
+  // Genuine measured client telemetry (no fabricated numbers)
+  app.post('/api/telemetry/event', (req, res) => {
+    const body = req.body as {
+      type?: 'play' | 'playback_error' | 'download_success' | 'download_error';
+      mediaId?: string;
+      detail?: string;
+    };
+    const allowed = new Set(['play', 'playback_error', 'download_success', 'download_error']);
+    if (!body?.type || !allowed.has(body.type) || !body?.mediaId) {
+      res.status(400).json({ error: 'Invalid telemetry event' });
+      return;
+    }
+    const telemetry = loadTelemetryStore();
+    if (body.type === 'play') {
+      telemetry.totalPlays += 1;
+      telemetry.viewCountsById[body.mediaId] = (telemetry.viewCountsById[body.mediaId] || 0) + 1;
+    } else if (body.type === 'playback_error') {
+      telemetry.playbackErrors += 1;
+    } else if (body.type === 'download_error') {
+      telemetry.downloadErrors += 1;
+    }
+    telemetry.recentEvents.unshift({
+      type: body.type,
+      mediaId: String(body.mediaId).slice(0, 80),
+      detail: body.detail ? String(body.detail).slice(0, 200) : undefined,
+      timestamp: Date.now(),
+    });
+    saveTelemetryStore(telemetry);
+    res.json({ ok: true });
+  });
+
+  async function requireAdmin(req: express.Request, res: express.Response): Promise<{ adminEmail: string; runtime: RuntimeAdminStore } | null> {
     const verified = await verifyFirebaseBearerToken(req.headers.authorization);
     if (!verified) {
       res.status(401).json({ error: 'Authentication required. Sign in with Google first.' });
-      return;
+      return null;
     }
     const runtime = loadRuntimeAdminStore();
     const { authorized, adminEmail } = resolveAuthorizedAdminEmail(runtime, verified);
@@ -1616,60 +2321,41 @@ ${liveUrls}
       res.status(403).json({
         error: `Admin access is restricted to ${adminEmail || 'the owner account'}.`,
       });
-      return;
+      return null;
     }
+    return { adminEmail, runtime };
+  }
 
-    await syncRemoteMoviesJson(false);
+  app.get('/api/admin/config', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
     const base = loadBaseCatalogData();
+    const syncState = loadHongniuSyncState();
     res.json({
       authorized: true,
-      adminEmail,
-      rawMoviesUrl: runtime.rawMoviesUrl,
+      adminEmail: authCtx.adminEmail,
+      rawMoviesUrl: '',
+      legacyMovieJsonDisconnected: true,
       streamDomains: {
         ...(base.streamDomains || {}),
-        ...(remoteSyncCache.streamDomains || {}),
-        ...(runtime.streamDomains || {}),
+        ...(authCtx.runtime.streamDomains || {}),
       },
-      customMovies: runtime.customMovies,
-      lastRemoteSyncAt: remoteSyncCache.fetchedAt || null,
-      remoteMovieCount: remoteSyncCache.movies.length,
-      remoteSyncError: remoteSyncCache.error,
+      customMovies: authCtx.runtime.customMovies,
+      lastRemoteSyncAt: syncState.lastSyncedAt,
+      remoteMovieCount: syncState.importedCount,
+      remoteSyncError: syncState.lastError,
     });
   });
 
   app.post('/api/admin/config', async (req, res) => {
-    const verified = await verifyFirebaseBearerToken(req.headers.authorization);
-    if (!verified) {
-      res.status(401).json({ error: 'Authentication required. Sign in with Google first.' });
-      return;
-    }
-    const runtime = loadRuntimeAdminStore();
-    const { authorized, adminEmail } = resolveAuthorizedAdminEmail(runtime, verified);
-    if (!authorized) {
-      res.status(403).json({ error: 'Admin access denied' });
-      return;
-    }
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const runtime = authCtx.runtime;
 
     const body = req.body as {
-      rawMoviesUrl?: string;
       streamDomains?: Record<string, string>;
       customMovies?: CustomMovieDraft[];
-      forceSync?: boolean;
     };
-
-    if (typeof body.rawMoviesUrl === 'string') {
-      const trimmedUrl = body.rawMoviesUrl.trim();
-      if (trimmedUrl) {
-        const safe = await validateRemoteJsonUrlSafe(trimmedUrl);
-        if (!safe) {
-          res.status(400).json({ error: 'Remote movies.json URL must be a public HTTPS URL' });
-          return;
-        }
-        runtime.rawMoviesUrl = safe.href;
-      } else {
-        runtime.rawMoviesUrl = '';
-      }
-    }
 
     if (body.streamDomains && typeof body.streamDomains === 'object') {
       const cleanedDomains: Record<string, string> = {};
@@ -1687,84 +2373,380 @@ ${liveUrls}
       runtime.customMovies = body.customMovies
         .slice(0, 300)
         .filter((m) => m && typeof m.title === 'string' && typeof m.streamUrl === 'string')
-        .map((m) => ({
-          id: typeof m.id === 'string' && m.id.trim() ? m.id.trim() : `adm-${Date.now()}`,
-          title: m.title.trim().slice(0, 140),
-          streamUrl: sanitizeHttpUrl(m.streamUrl) || '',
-          streamDomainKey:
-            typeof m.streamDomainKey === 'string' ? m.streamDomainKey.trim().slice(0, 32) : undefined,
-          streamPath: typeof m.streamPath === 'string' ? m.streamPath.trim().slice(0, 300) : undefined,
-          tmdbUrl: sanitizeHttpUrl(m.tmdbUrl),
-          imdbUrl: sanitizeHttpUrl(m.imdbUrl),
-          tmdbId: typeof m.tmdbId === 'number' ? m.tmdbId : undefined,
-          imdbId: typeof m.imdbId === 'string' ? m.imdbId.trim().slice(0, 24) : undefined,
-          genre: typeof m.genre === 'string' && m.genre.trim() ? m.genre.trim() : 'Drama',
-          country: typeof m.country === 'string' && m.country.trim() ? m.country.trim() : 'USA',
-          year: typeof m.year === 'number' ? m.year : 2026,
-          language: typeof m.language === 'string' ? m.language.trim() : 'English',
-          swahiliNarrated: Boolean(m.swahiliNarrated),
-          posterImage: sanitizeHttpUrl(m.posterImage),
-        }))
+        .map((m) => {
+          const orderNum =
+            typeof m.order === 'number'
+              ? m.order
+              : typeof m.number === 'number'
+              ? m.number
+              : undefined;
+          const langSpec = resolveLanguageSpec(m as unknown as Record<string, unknown>);
+          return {
+            id: typeof m.id === 'string' && m.id.trim() ? m.id.trim() : `adm-${Date.now()}`,
+            order: orderNum,
+            number: orderNum,
+            title: m.title.trim().slice(0, 140),
+            streamUrl: sanitizeHttpUrl(m.streamUrl) || '',
+            streamDomainKey:
+              typeof m.streamDomainKey === 'string' ? m.streamDomainKey.trim().slice(0, 32) : undefined,
+            streamPath: typeof m.streamPath === 'string' ? m.streamPath.trim().slice(0, 300) : undefined,
+            tmdbUrl: sanitizeHttpUrl(m.tmdbUrl),
+            imdbUrl: sanitizeHttpUrl(m.imdbUrl),
+            tmdbId: typeof m.tmdbId === 'number' ? m.tmdbId : undefined,
+            imdbId: typeof m.imdbId === 'string' ? m.imdbId.trim().slice(0, 24) : undefined,
+            genre: typeof m.genre === 'string' && m.genre.trim() ? m.genre.trim() : 'Drama',
+            country: typeof m.country === 'string' && m.country.trim() ? m.country.trim() : 'USA',
+            year: typeof m.year === 'number' ? m.year : 2026,
+            lang: typeof m.lang === 'string' ? m.lang.trim().toLowerCase().slice(0, 16) : undefined,
+            language: langSpec.language,
+            swahiliNarrated: langSpec.swahiliNarrated,
+            posterImage: sanitizeHttpUrl(m.posterImage),
+          };
+        })
         .filter((m) => Boolean(m.streamUrl));
     }
 
+    runtime.rawMoviesUrl = '';
     saveRuntimeAdminStore(runtime);
-    await syncRemoteMoviesJson(Boolean(body.forceSync || typeof body.rawMoviesUrl === 'string'));
     const base = loadBaseCatalogData();
+    const syncState = loadHongniuSyncState();
 
     res.json({
       authorized: true,
-      adminEmail,
-      rawMoviesUrl: runtime.rawMoviesUrl,
+      adminEmail: authCtx.adminEmail,
+      rawMoviesUrl: '',
+      legacyMovieJsonDisconnected: true,
       streamDomains: {
         ...(base.streamDomains || {}),
-        ...(remoteSyncCache.streamDomains || {}),
         ...(runtime.streamDomains || {}),
       },
       customMovies: runtime.customMovies,
-      lastRemoteSyncAt: remoteSyncCache.fetchedAt || null,
-      remoteMovieCount: remoteSyncCache.movies.length,
-      remoteSyncError: remoteSyncCache.error,
+      lastRemoteSyncAt: syncState.lastSyncedAt,
+      remoteMovieCount: syncState.importedCount,
+      remoteSyncError: syncState.lastError,
     });
+  });
+
+  // Comprehensive Admin Dashboard Diagnostics, Analytics, Catalogue Filter, Sync & Translation Controls
+  app.get('/api/admin/dashboard', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+
+    const allCatalog = loadCatalogData({ includeHidden: true });
+    const counts = computeCatalogCounts(allCatalog.media);
+    const syncState = loadHongniuSyncState();
+    const translationStats = getTranslationStatusSnapshot();
+    const telemetry = loadTelemetryStore();
+
+    // Duplicate & incomplete metadata detection
+    const seenTitleYear = new Map<string, string[]>();
+    const duplicateIds: string[] = [];
+    const incompleteIds: string[] = [];
+    for (const m of allCatalog.media) {
+      const key = `${m.title.trim().toLowerCase()}::${m.year}`;
+      const list = seenTitleYear.get(key) || [];
+      list.push(m.id);
+      seenTitleYear.set(key, list);
+      if (list.length > 1) duplicateIds.push(m.id);
+      if (!m.image || !m.synopsisEn || !m.streamUrl || containsChinese(m.title)) {
+        incompleteIds.push(m.id);
+      }
+    }
+
+    // Optional filtered slice for admin table
+    const page = Math.max(1, Number(req.query.page || 1) || 1);
+    const limit = Math.min(50, Math.max(10, Number(req.query.limit || 25) || 25));
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const filterType = String(req.query.contentType || 'all').trim().toLowerCase();
+    const filterSource = String(req.query.source || 'all').trim().toLowerCase();
+    const filterLang = String(req.query.lang || 'all').trim().toLowerCase();
+    const filterDiagnostic = String(req.query.diagnostic || 'all').trim().toLowerCase();
+
+    const dupSet = new Set(duplicateIds);
+    const incSet = new Set(incompleteIds);
+
+    const filtered = allCatalog.media.filter((m) => {
+      const cType = m.contentType || m.kind;
+      if (filterType !== 'all' && cType !== filterType) return false;
+      if (filterSource === 'swahili' && !m.swahiliNarrated) return false;
+      if (filterSource === 'hongniu' && m.sourceProvider !== 'hongniu') return false;
+      if (filterSource === 'custom' && m.sourceProvider === 'hongniu') return false;
+      if (filterLang === 'sw' && !m.swahiliNarrated) return false;
+      if (filterLang === 'zh_untranslated' && !containsChinese(m.title)) return false;
+      if (filterDiagnostic === 'duplicates' && !dupSet.has(m.id)) return false;
+      if (filterDiagnostic === 'incomplete' && !incSet.has(m.id)) return false;
+      if (filterDiagnostic === 'embedded_ad' && !m.adConfig?.hasEmbeddedAd) return false;
+      if (q) {
+        const hit =
+          m.title.toLowerCase().includes(q) ||
+          (m.originalTitle || '').toLowerCase().includes(q) ||
+          m.contentId.toLowerCase().includes(q) ||
+          m.watchId.toLowerCase().includes(q) ||
+          m.id.toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const start = (Math.min(page, totalPages) - 1) * limit;
+
+    res.json({
+      authorized: true,
+      adminEmail: authCtx.adminEmail,
+      legacyMovieJsonDisconnected: true,
+      tmdbConfigured: Boolean(getTmdbAuth()),
+      counts,
+      syncState,
+      translationStats,
+      telemetry,
+      diagnostics: {
+        duplicateCount: duplicateIds.length,
+        incompleteCount: incompleteIds.length,
+        embeddedAdCount: allCatalog.media.filter((m) => m.adConfig?.hasEmbeddedAd).length,
+      },
+      items: {
+        list: filtered.slice(start, start + limit),
+        page: Math.min(page, totalPages),
+        limit,
+        total,
+        totalPages,
+      },
+    });
+  });
+
+  app.post('/api/admin/hongniu/health-check', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const syncState: HongniuSyncState = await runDomainHealthChecks();
+    res.json({ ok: true, syncState });
+  });
+
+  app.post('/api/admin/hongniu/sync', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const body = req.body as {
+      mode?: 'bootstrap' | 'incremental' | 'full' | 'retry_failed' | 'manual_page';
+      startPage?: number;
+      maxPages?: number;
+      hours?: number;
+      scheduledSyncEnabled?: boolean;
+    };
+    if (typeof body.scheduledSyncEnabled === 'boolean') {
+      const current = loadHongniuSyncState();
+      current.scheduledSyncEnabled = body.scheduledSyncEnabled;
+      saveHongniuSyncState(current);
+      if (!body.mode) {
+        res.json({ ok: true, syncState: current });
+        return;
+      }
+    }
+    const mode = body.mode || 'incremental';
+    const syncState = await syncHongniuPages({
+      mode,
+      startPage: body.startPage,
+      maxPages: Math.min(50, Math.max(1, body.maxPages || 10)),
+      hours: body.hours || 24,
+      tmdbFetch: getTmdbAuth() ? tmdbFetch : null,
+    });
+    res.json({ ok: true, syncState });
+  });
+
+  app.post('/api/admin/translate/run', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const body = req.body as { limit?: number; retryFailed?: boolean };
+    const result = await runBackgroundTranslationPass({
+      limit: Math.min(100, Math.max(1, body.limit || 40)),
+      retryFailed: Boolean(body.retryFailed),
+      tmdbFetch: getTmdbAuth() ? tmdbFetch : null,
+    });
+    res.json({
+      ok: true,
+      result,
+      translationStats: getTranslationStatusSnapshot(),
+    });
+  });
+
+  app.post('/api/admin/item/override', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const body = req.body as {
+      id?: string;
+      title?: string;
+      synopsisEn?: string;
+      contentType?: ServerContentType;
+      genres?: string[];
+      tmdbId?: number | null;
+      visibility?: 'public' | 'hidden';
+      rightsVerified?: boolean;
+      rightsStatus?: 'verified' | 'provider_api' | 'restricted';
+      videoAspectRatio?: '16:9' | '9:16' | 'auto';
+      adConfig?: Partial<ServerAdConfig>;
+    };
+    const id = String(body.id || '').trim();
+    if (!id) {
+      res.status(400).json({ error: 'Item id is required' });
+      return;
+    }
+
+    const overrides = loadAdminOverrides();
+    const existing = overrides[id] || { updatedAt: Date.now() };
+    const nextOverride: AdminItemOverride = {
+      ...existing,
+      updatedAt: Date.now(),
+    };
+
+    if (typeof body.title === 'string' && body.title.trim()) {
+      nextOverride.title = body.title.trim().slice(0, 180);
+      const tCache = loadTranslationCache();
+      const hnStore = loadHongniuCatalogueStore();
+      const target = hnStore[id];
+      if (target) {
+        tCache[id] = {
+          sourceHash: computeTranslationSourceHash(target),
+          originalTitle: target.originalTitle || target.title,
+          translatedTitle: nextOverride.title,
+          originalSynopsis: target.originalSynopsis,
+          translatedSynopsis: body.synopsisEn?.trim() || target.synopsisEn,
+          provider: 'manual',
+          updatedAt: Date.now(),
+        };
+        saveTranslationCache(tCache);
+        target.title = nextOverride.title;
+        if (body.synopsisEn?.trim()) target.synopsisEn = body.synopsisEn.trim();
+        target.translationStatus = 'translated';
+        target.translationSource = 'manual';
+        saveHongniuCatalogueStore(hnStore);
+      }
+    }
+    if (typeof body.synopsisEn === 'string' && body.synopsisEn.trim()) {
+      nextOverride.synopsisEn = body.synopsisEn.trim().slice(0, 1200);
+    }
+    if (body.contentType) nextOverride.contentType = body.contentType;
+    if (Array.isArray(body.genres) && body.genres.length > 0) {
+      nextOverride.genres = body.genres.slice(0, 4);
+    }
+    if (typeof body.tmdbId === 'number' && body.tmdbId > 0) {
+      nextOverride.tmdbId = body.tmdbId;
+      nextOverride.tmdbStatus = 'manual';
+    }
+    if (body.visibility === 'public' || body.visibility === 'hidden') {
+      nextOverride.visibility = body.visibility;
+    }
+    if (typeof body.rightsVerified === 'boolean') {
+      nextOverride.rightsVerified = body.rightsVerified;
+      nextOverride.rightsStatus = body.rightsVerified ? 'verified' : 'restricted';
+    }
+    if (body.rightsStatus) nextOverride.rightsStatus = body.rightsStatus;
+    if (body.videoAspectRatio) nextOverride.videoAspectRatio = body.videoAspectRatio;
+    if (body.adConfig && typeof body.adConfig === 'object') {
+      const prevAd = existing.adConfig || {
+        hasEmbeddedAd: false,
+        adDurationSeconds: 330,
+        skipWindowSeconds: 60,
+        skipTargetSeconds: 330,
+      };
+      nextOverride.adConfig = {
+        hasEmbeddedAd: Boolean(body.adConfig.hasEmbeddedAd),
+        adDurationSeconds: Math.max(0, Number(body.adConfig.adDurationSeconds ?? prevAd.adDurationSeconds) || 0),
+        skipWindowSeconds: Math.max(5, Number(body.adConfig.skipWindowSeconds ?? prevAd.skipWindowSeconds) || 60),
+        skipTargetSeconds: Math.max(0, Number(body.adConfig.skipTargetSeconds ?? prevAd.skipTargetSeconds) || 0),
+      };
+    }
+
+    overrides[id] = nextOverride;
+    saveAdminOverrides(overrides);
+    res.json({ ok: true, id, override: nextOverride });
   });
 
   app.get('/api/tmdb/status', (_req, res) => {
     res.json({ configured: Boolean(getTmdbAuth()) });
   });
 
+  let tmdbDiscoverCache: {
+    expiresAt: number;
+    payload: {
+      configured: boolean;
+      items: ReturnType<typeof formatTmdbSummary>[];
+      latestTmdbIds: number[];
+      latestMovieTitles: string[];
+    };
+  } | null = null;
+
   app.get('/api/tmdb/discover', async (_req, res) => {
     if (!getTmdbAuth()) {
-      res.json({ configured: false, items: [] });
+      res.json({ configured: false, items: [], latestTmdbIds: [], latestMovieTitles: [] });
+      return;
+    }
+    if (tmdbDiscoverCache && Date.now() < tmdbDiscoverCache.expiresAt) {
+      res.json(tmdbDiscoverCache.payload);
       return;
     }
     try {
-      const [trendingData, moviesData, tvData] = await Promise.all([
-        tmdbFetch('/trending/all/week?language=en-US') as Promise<{ results?: TmdbRawItem[] }>,
-        tmdbFetch('/movie/popular?language=en-US&page=1') as Promise<{ results?: TmdbRawItem[] }>,
-        tmdbFetch('/tv/popular?language=en-US&page=1') as Promise<{ results?: TmdbRawItem[] }>,
-      ]);
+      const [nowPlayingData, trendingMoviesData, popularMoviesData, trendingAllData] =
+        await Promise.all([
+          tmdbFetch('/movie/now_playing?language=en-US&page=1') as Promise<{ results?: TmdbRawItem[] }>,
+          tmdbFetch('/trending/movie/day?language=en-US') as Promise<{ results?: TmdbRawItem[] }>,
+          tmdbFetch('/movie/popular?language=en-US&page=1') as Promise<{ results?: TmdbRawItem[] }>,
+          tmdbFetch('/trending/all/week?language=en-US') as Promise<{ results?: TmdbRawItem[] }>,
+        ]);
+
       const combined = new Map<string, ReturnType<typeof formatTmdbSummary>>();
-      (trendingData.results || [])
+      const latestTmdbIdSet = new Set<number>();
+      const latestTitleSet = new Set<string>();
+
+      const pushMovie = (raw: TmdbRawItem, isHeroPriority = false) => {
+        if (!raw || raw.adult) return;
+        const item = formatTmdbSummary(raw, 'movie');
+        latestTmdbIdSet.add(raw.id);
+        if (item.title) latestTitleSet.add(item.title);
+        if (!combined.has(item.id)) {
+          combined.set(item.id, { ...item, featured: isHeroPriority, isNew: true });
+        }
+      };
+
+      (nowPlayingData.results || []).slice(0, 14).forEach((raw, idx) => pushMovie(raw, idx < 6));
+      (trendingMoviesData.results || []).slice(0, 14).forEach((raw, idx) => pushMovie(raw, idx < 4));
+      (popularMoviesData.results || []).slice(0, 10).forEach((raw) => pushMovie(raw, false));
+      (trendingAllData.results || [])
         .filter((r) => r.media_type === 'movie' || r.media_type === 'tv')
         .slice(0, 8)
-        .forEach((raw, idx) => {
+        .forEach((raw) => {
           const item = formatTmdbSummary(raw);
-          combined.set(item.id, { ...item, featured: idx < 4 });
+          latestTmdbIdSet.add(raw.id);
+          if (item.title) latestTitleSet.add(item.title);
+          if (!combined.has(item.id)) combined.set(item.id, item);
         });
-      (moviesData.results || []).slice(0, 12).forEach((raw) => {
-        const item = formatTmdbSummary(raw, 'movie');
-        if (!combined.has(item.id)) combined.set(item.id, item);
+
+      const currentYear = new Date().getFullYear();
+      const sortedItems = Array.from(combined.values()).sort((a, b) => {
+        const aNew = a.year >= currentYear - 1 ? 1 : 0;
+        const bNew = b.year >= currentYear - 1 ? 1 : 0;
+        if (aNew !== bNew) return bNew - aNew;
+        if (b.year !== a.year) return b.year - a.year;
+        return b.rating - a.rating;
       });
-      (tvData.results || []).slice(0, 12).forEach((raw) => {
-        const item = formatTmdbSummary(raw, 'series');
-        if (!combined.has(item.id)) combined.set(item.id, item);
-      });
-      res.json({ configured: true, items: Array.from(combined.values()) });
+
+      const payload = {
+        configured: true,
+        items: sortedItems,
+        latestTmdbIds: Array.from(latestTmdbIdSet),
+        latestMovieTitles: Array.from(latestTitleSet),
+      };
+      tmdbDiscoverCache = {
+        expiresAt: Date.now() + 20 * 60 * 1000,
+        payload,
+      };
+      res.json(payload);
     } catch (error) {
       res.status(502).json({
         configured: true,
         error: error instanceof Error ? error.message : 'Failed to fetch TMDB catalog',
         items: [],
+        latestTmdbIds: [],
+        latestMovieTitles: [],
       });
     }
   });
@@ -1956,16 +2938,63 @@ ${liveUrls}
   });
 
   const isProd = process.env.NODE_ENV === 'production';
+  const httpServer = http.createServer(app);
 
   if (!isProd) {
+    // Clean up any previously installed Workbox dev-sw.js that cached raw index.html without Vite React preamble
+    app.get('/dev-sw.js', (_req, res) => {
+      res
+        .status(200)
+        .set({ 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' })
+        .send(
+          `self.addEventListener('install',()=>self.skipWaiting());` +
+            `self.addEventListener('activate',(e)=>{e.waitUntil((async()=>{` +
+            `const ks=await caches.keys();await Promise.all(ks.map((k)=>caches.delete(k)));` +
+            `await self.registration.unregister();` +
+            `const cs=await self.clients.matchAll({type:'window'});` +
+            `for(const c of cs){c.navigate(c.url);}` +
+            `})());});`
+        );
+    });
+
+    app.get('/manifest.webmanifest', (_req, res) => {
+      res.status(200).set({ 'Content-Type': 'application/manifest+json; charset=utf-8' }).json({
+        id: '/',
+        name: 'NeliPlay — Movies, Series & Live TV',
+        short_name: 'NeliPlay',
+        description:
+          'Watch global movies, Swahili narrated cinema, series, and Live TV channels in HD on NeliPlay.',
+        theme_color: '#0A0A0F',
+        background_color: '#0A0A0F',
+        display: 'standalone',
+        orientation: 'any',
+        start_url: '/',
+        scope: '/',
+        icons: [
+          { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/pwa-maskable-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      });
+    });
+
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: {
+        middlewareMode: true,
+        hmr: { server: httpServer },
+      },
       appType: 'spa',
     });
 
     app.get('*', async (req, res, next) => {
-      if (req.path.startsWith('/api/') || req.path.includes('.')) {
+      if (
+        req.path.startsWith('/api/') ||
+        req.path.startsWith('/@') ||
+        req.path.startsWith('/src/') ||
+        req.path.startsWith('/node_modules/') ||
+        req.path.includes('.')
+      ) {
         next();
         return;
       }
@@ -1983,7 +3012,7 @@ ${liveUrls}
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (req, res) => {
+    app.get('*', async (req, res) => {
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         const rawHtml = fs.readFileSync(indexFile, 'utf-8');
@@ -1994,8 +3023,9 @@ ${liveUrls}
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`NeliPlay server listening on http://0.0.0.0:${PORT}`);
+    initializeHongniuStartup(getTmdbAuth() ? tmdbFetch : null);
   });
 }
 

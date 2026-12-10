@@ -1,0 +1,1094 @@
+# NELIPLAY — COMPLETE WEBSITE MASTER PROMPT
+## Full Platform Upgrade, Catalogue Integration, Smart Players & Content Management
+
+You are working on the existing **NeliPlay Swahili website**:
+
+https://neliplay.ai.studio/
+
+Your task is to carefully inspect, upgrade, and complete the existing NeliPlay website into a modern, reliable, responsive streaming platform.
+
+This is an existing project, NOT a request to build a completely new website.
+
+The most important rule is:
+
+**PRESERVE THE EXISTING NELIPLAY WEBSITE, BRANDING, DESIGN, NAVIGATION, WORKING FEATURES, PLAYER, AND ALL EXISTING EMBEDDED MOVIES.**
+
+Do not replace the existing website with a generic streaming template.
+
+Do not redesign everything unnecessarily.
+
+Do not remove existing working features just because you are implementing new ones.
+
+Before writing or changing code, inspect the entire existing project, identify its architecture, data sources, components, player implementation, and current functionality.
+
+Then implement the requirements below in a structured and safe way.
+
+---
+
+# 1. EXISTING WEBSITE PRESERVATION
+
+The existing NeliPlay website already contains:
+
+- Homepage and navigation.
+- Movie details pages.
+- Movie cards and posters.
+- Movie categories.
+- Search and browsing.
+- Existing NeliPlay Cinema player.
+- Existing movie information and recommendations.
+- Existing movie IDs and watch URLs.
+- More than 70 Swahili Narrated movies embedded directly inside the website source code.
+
+All these existing features must be preserved.
+
+### Critical content preservation rules
+
+1. Existing Swahili Narrated movies must remain exactly as they are.
+2. Their existing streaming URLs must not be replaced.
+3. Their movie IDs must not be regenerated.
+4. Their existing metadata and tested playback functionality must be preserved.
+5. Do not delete or overwrite existing embedded movie objects.
+6. Do not migrate or duplicate these movies into a new catalogue unless explicitly required.
+7. Do not change their existing Swahili Narrated labels.
+8. Do not break existing watch links or sharing IDs.
+
+The existing hardcoded Swahili Narrated catalogue is a protected content source.
+
+The old raw `movie.json` must no longer be used as the active catalogue source for the new imported catalogue. Inspect all references to it and safely disconnect it from the active catalogue pipeline without deleting unrelated working data.
+
+The existing embedded Swahili Narrated movies must continue working independently.
+
+---
+
+# 2. EXISTING NELIPLAY BRAND IDENTITY AND UI
+
+Preserve the existing NeliPlay identity.
+
+Do not copy Netflix, Disney+, Amazon Prime Video, Showmax, or another platform's complete interface.
+
+Maintain the current NeliPlay:
+
+- Logo.
+- Brand identity.
+- Existing colour palette.
+- Dark cinematic appearance.
+- Navigation.
+- Typography where already established.
+- Movie cards.
+- Existing page structure.
+- Player branding.
+- Existing NeliPlay Cinema identity.
+
+Improve the design only where necessary to provide a more polished and consistent experience.
+
+The website must remain recognizably NeliPlay.
+
+---
+
+# 3. HOMEPAGE EXPERIENCE
+
+Improve the existing homepage without removing its current working sections.
+
+Include:
+
+- Hero movie slider.
+- Featured movies.
+- Trending movies.
+- Most watched.
+- Recently added.
+- Recommended movies.
+- Swahili Narrated movies.
+- Movies.
+- Series.
+- Anime.
+- Short Dramas.
+- Live TV, only when a working and authorized source is configured.
+- Dynamic categories.
+- Genre browsing.
+- Search.
+- Responsive content carousels.
+
+### Homepage behaviour
+
+- Load content efficiently.
+- Avoid loading the entire catalogue at once.
+- Use pagination or controlled infinite scrolling.
+- Lazy-load posters and backdrops.
+- Use skeleton loading states.
+- Prevent duplicate movie cards.
+- Display useful empty and error states.
+- Keep navigation smooth.
+- Make the homepage work on mobile, tablet, laptop, and desktop.
+
+Do not show fake statistics, fake availability, or invented content.
+
+---
+
+# 4. HONGNIU API CATALOGUE INTEGRATION
+
+Integrate the Hongniu catalogue API as a separate external content source.
+
+The existing Swahili Narrated catalogue must remain independent.
+
+The currently documented primary JSON endpoint is:
+
+`https://www.hongniuzy2.com/api.php/provide/vod/at/josn/`
+
+Previously documented backup JSON endpoint:
+
+`https://www.hongniuzy3.com/api.php/provide/vod/at/josn/`
+
+Other documented endpoints include:
+
+- `https://www.hongniuzy2.com/api.php/provide/vod/at/xml/`
+- `https://www.hongniuzy2.com/api.php/provide/vod/from/hnm3u8/at/josn/`
+- `https://www.hongniuzy2.com/api.php/provide/vod/from/hnm3u8/at/xml/`
+- `https://www.hongniuzy2.com/api.php/provide/vod/from/hnyun/at/xml/`
+
+These endpoints must be tested before use.
+
+Do not assume that every endpoint contains the same catalogue or supports the same response structure.
+
+### Important: Fix incomplete catalogue imports
+
+The current problem is:
+
+**The API returns many movies, but the website displays only a small number.**
+
+Investigate the complete data pipeline.
+
+Check:
+
+- API response count.
+- Total pages.
+- Current page.
+- Page count.
+- Page size.
+- Imported records.
+- Database records.
+- Records rejected by filters.
+- Records hidden by frontend logic.
+- TMDB matching failures.
+- Category restrictions.
+- Duplicate detection.
+- Any hardcoded catalogue limits.
+
+Implement complete pagination.
+
+If the API provides `pagecount`, use it to determine how many pages must be processed.
+
+Do not assume that page 1 represents the complete catalogue.
+
+Use the appropriate API action for complete records, such as `ac=videolist` when supported by the provider.
+
+Respect the provider's request interval. The provider recommends at least one second between requests.
+
+### Catalogue synchronization
+
+Implement:
+
+- Initial catalogue import.
+- Incremental synchronization.
+- Manual synchronization.
+- Scheduled synchronization if supported by the available backend.
+- Duplicate detection.
+- Update detection.
+- Failed-record retry.
+- Import logs.
+- Import summaries.
+- Pagination.
+- Safe error handling.
+
+Do not download the entire catalogue repeatedly when only new or updated records are needed.
+
+### Important rights requirement
+
+An API response does not automatically grant streaming or redistribution rights.
+
+Only activate content for public playback when the necessary distribution and streaming permissions have been verified.
+
+Do not bypass DRM, access restrictions, authentication, or other provider protections.
+
+---
+
+# 5. HONGNIU DOMAIN HEALTH CHECK AND FAILOVER
+
+Build a configurable domain-management system.
+
+The known domains supplied in the provider documentation include:
+
+- hongniuziyuan.net
+- hongniuzy.net
+- hongniuziyuan.com
+- hongniuzy.com
+- hongniuzy.tv
+
+The documented API hosts include:
+
+- hongniuzy2.com
+- hongniuzy3.com
+
+Do not assume every domain supports the same API path.
+
+Verify each candidate host and endpoint before adding it to the active configuration.
+
+### Failover behaviour
+
+1. Use the configured primary endpoint.
+2. Check connectivity.
+3. Validate the response.
+4. Confirm that the response contains usable catalogue data.
+5. Retry transient failures appropriately.
+6. Switch to a verified backup if the primary fails.
+7. Log the active endpoint and failure reason.
+8. Return to the primary only after a successful health check.
+
+Do not switch endpoints simply because one request is slow.
+
+Do not overwrite working streaming URLs during domain failover.
+
+Keep API configuration on the server/backend where possible, not hardcoded in public frontend code.
+
+---
+
+# 6. CONTENT CLASSIFICATION
+
+The platform must distinguish content types correctly.
+
+Support:
+
+- Movies.
+- Series.
+- Seasons.
+- Episodes.
+- Anime.
+- Short Dramas.
+- Swahili Narrated movies.
+- Live TV where an authorized source exists.
+
+Keep the existing `Swahili Narrated` label.
+
+Do not create a second competing label for the same existing content.
+
+Each content record should have an appropriate content type and source.
+
+Suggested classification fields:
+
+- Content ID.
+- Source ID.
+- Content type.
+- Category.
+- Genre.
+- Language.
+- Original title.
+- English title.
+- Description.
+- Poster.
+- Backdrop.
+- Release year.
+- Streaming source.
+- TMDB ID where matched.
+- Content status.
+- Orientation information where available.
+- Rights/authorization status.
+
+Preserve all existing NeliPlay IDs.
+
+Do not generate a new ID every time catalogue synchronization runs.
+
+---
+
+# 7. GEMINI AUTOMATIC TRANSLATION SYSTEM
+
+Build a dedicated Gemini-powered automatic translation system.
+
+Do not assume an existing translation implementation is sufficient.
+
+Inspect the project and implement a complete translation pipeline.
+
+The purpose is to make imported catalogue information understandable in English.
+
+### Translation requirements
+
+Automatically detect Chinese metadata.
+
+Translate:
+
+- Movie titles.
+- Movie descriptions.
+- Movie overviews.
+- Series titles.
+- Series descriptions.
+- Season names.
+- Episode titles.
+- Episode descriptions.
+- Anime information.
+- Relevant category and genre labels where needed.
+
+The user-facing catalogue should display English metadata.
+
+### TMDB enrichment
+
+Use the existing TMDB API integration to find reliable English metadata.
+
+When a confident TMDB match exists:
+
+- Use its English title.
+- Use its English overview.
+- Use its relevant movie or series metadata.
+- Preserve the original provider metadata.
+
+Do not assign metadata from an uncertain TMDB match.
+
+When TMDB cannot provide a reliable match, use Gemini to translate the provider metadata.
+
+### Translation architecture
+
+- Detect untranslated Chinese fields.
+- Send translation requests to Gemini.
+- Validate the translation response.
+- Save translated values in the database.
+- Preserve original source fields.
+- Cache translation results.
+- Avoid translating the same unchanged content repeatedly.
+- Retry failed translations.
+- Allow manual translation correction from the admin dashboard.
+- Keep untranslated records visible rather than deleting or hiding them.
+- Process translations in the background.
+- Do not block catalogue browsing while translations are running.
+
+Never expose Gemini API keys in frontend code.
+
+Use a secure backend/server-side implementation where available.
+
+If a backend is required but not configured, identify the missing infrastructure and propose the minimum compatible solution before pretending that the feature is operational.
+
+---
+
+# 8. TMDB METADATA INTEGRATION
+
+Use the existing TMDB API to enrich movie and series information.
+
+Support:
+
+- English titles.
+- Movie overviews.
+- Posters.
+- Backdrops.
+- Release dates.
+- Release years.
+- Genres.
+- Ratings.
+- Runtime.
+- Countries.
+- Cast.
+- Crew where available.
+- Series details.
+- Season details.
+- Episode details.
+
+### Matching rules
+
+- Match using title, year, content type, and other available identifying information.
+- Do not use title-only matching when it can produce incorrect results.
+- Store the matched TMDB ID.
+- Cache metadata.
+- Avoid repeated unnecessary requests.
+- Allow manual correction of incorrect matches.
+- Preserve provider metadata separately from TMDB metadata.
+
+TMDB is a metadata service. It does not provide streaming distribution rights.
+
+---
+
+# 9. SMART NELIPLAY VIDEO PLAYER
+
+Preserve the existing NeliPlay Cinema player and improve its functionality.
+
+Do not replace the player unnecessarily.
+
+Build a responsive player that can intelligently display different video orientations.
+
+Support:
+
+- 16:9 landscape.
+- 9:16 portrait.
+- Other aspect ratios where technically supported.
+
+### Automatic orientation detection
+
+Determine video dimensions using reliable video metadata when available.
+
+Calculate the actual aspect ratio.
+
+Do not rely only on the poster image or the page layout.
+
+Use provider metadata as a fallback when actual video dimensions cannot be determined.
+
+### Landscape video
+
+For 16:9 video:
+
+- Display it normally in the existing widescreen player.
+- Preserve the original aspect ratio.
+- Do not stretch or distort the image.
+
+### Portrait video
+
+For 9:16 video:
+
+**The player container on PC and desktop remains a full-page 16:9 cinematic layout, but the portrait video must play in the CENTER of the screen.**
+
+This should feel similar to watching YouTube Shorts on a television.
+
+Requirements:
+
+- Center the portrait video horizontally.
+- Preserve its original 9:16 ratio.
+- Do not stretch it to fill the widescreen container.
+- Do not crop important content.
+- Do not enlarge it beyond the available height.
+- Use the remaining side areas for a tasteful NeliPlay cinematic background and useful NeliPlay interface elements where appropriate.
+- The side areas may display relevant movie/series information, episode details, or recommendations without distracting from playback.
+- Keep the video as the visual focus.
+- Do not force landscape controls or layouts onto portrait video.
+
+### Responsive behaviour
+
+PC / Laptop:
+- Full-page 16:9 cinematic player.
+- 9:16 video centered.
+- Side areas used intelligently.
+- NeliPlay controls remain accessible.
+
+Tablet:
+- Adapt the player to available screen dimensions.
+- Preserve the video aspect ratio.
+- Prevent overflow and unwanted cropping.
+
+Mobile:
+- Optimize the portrait player for the available screen.
+- Use a mobile-friendly layout.
+- Support portrait and landscape device orientations.
+
+### Player controls
+
+Preserve and improve:
+
+- Play/Pause.
+- Timeline.
+- Seek forward and backward.
+- Volume.
+- Mute.
+- Fullscreen.
+- Playback speed where supported.
+- Quality selection where supported.
+- Subtitle controls.
+- Settings.
+- Episode navigation.
+- Keyboard shortcuts on desktop.
+
+Use real playback state.
+
+Do not display fake quality options, fake subtitles, or controls that do nothing.
+
+Handle unsupported formats and broken streaming URLs gracefully.
+
+---
+
+# 10. SHORT DRAMA SYSTEM
+
+Hongniu may return short dramas with 9:16 portrait video.
+
+The website must recognize them and present them correctly.
+
+### Short Drama classification
+
+- Identify short drama content type from reliable API metadata.
+- Use episode and series relationships where available.
+- Detect portrait video orientation.
+- Keep short dramas separate from normal landscape movies.
+- Do not classify every portrait video as a short drama automatically if the content type is uncertain.
+
+### Short Drama browsing
+
+Create a dedicated Short Dramas section.
+
+Include:
+
+- Short Drama cards.
+- Poster/cover.
+- English title.
+- Description.
+- Episode count where available.
+- Genre.
+- Search and filtering.
+- Series details.
+- Episode list.
+
+### Short Drama player
+
+Use the smart player described above.
+
+On desktop, the portrait video plays in the center of the full-page widescreen player.
+
+On mobile, optimize the vertical video experience.
+
+When a short drama has episodes:
+
+- Display episode information.
+- Allow users to select episodes.
+- Support next episode.
+- Support previous episode.
+- Support automatic next episode when enabled.
+- Keep the selected episode and playback state consistent.
+
+Do not invent missing episodes or episode counts.
+
+---
+
+# 11. SERIES, SEASONS AND EPISODES
+
+Build complete series support.
+
+Support:
+
+- Series details.
+- Seasons.
+- Episodes.
+- Episode numbering.
+- Episode descriptions.
+- Episode posters where available.
+- Episode streaming links.
+- Next episode.
+- Previous episode.
+- Continue Watching.
+- Resume playback.
+
+Keep the series structure accurate.
+
+Do not mix episodes belonging to different seasons or series.
+
+---
+
+# 12. DOWNLOAD ALL EPISODES
+
+Add a **Download All Episodes** feature to series and short drama pages.
+
+When the user taps it, open a selection popup.
+
+The user must be able to select individual episodes before downloading.
+
+### Required selection example
+
+The user selects:
+
+- Episode 1.
+- Episode 2.
+- Episode 3.
+- Episode 4.
+- Episode 5.
+
+Only these five episodes should be added to the download queue.
+
+### Popup requirements
+
+Include:
+
+- Episode checklist.
+- Select All.
+- Deselect All.
+- Individual selection.
+- Selected episode count.
+- Continue Download.
+- Cancel.
+
+The user must be allowed to select some episodes, not necessarily all episodes.
+
+### Download queue
+
+After confirmation:
+
+- Add selected episodes to a download queue.
+- Display individual download progress.
+- Display overall progress.
+- Support pause.
+- Support resume.
+- Support retry.
+- Support cancel.
+- Show successful and failed downloads.
+- Avoid duplicate downloads where possible.
+
+### Local download behaviour
+
+Downloads must be real local downloads stored on the user's device, not merely entries in a watchlist or account.
+
+Support direct downloadable formats where technically and legally permitted.
+
+For HLS/M3U8 streams, implement a technically correct download strategy only when the source permits it and the required browser/device capabilities exist.
+
+Respect:
+
+- Copyright and distribution rights.
+- DRM.
+- CORS.
+- Browser storage limitations.
+- Device storage availability.
+- Source access restrictions.
+
+Do not claim that a video has been downloaded if only a playlist URL or database record was saved.
+
+If a format cannot be downloaded, explain why and show a clear error.
+
+Do not automatically download every episode without user confirmation.
+
+---
+
+# 13. SWAHILI NARRATED MOVIES AND EMBEDDED DJ ADVERTISEMENTS
+
+The existing Swahili Narrated movies are already labeled.
+
+Keep the existing label and content.
+
+Some DJ movies have an embedded advertisement at the beginning lasting 5 minutes and 30 seconds.
+
+Implement configurable advertisement settings per movie.
+
+Suggested settings:
+
+- `hasEmbeddedAd`
+- `adDurationSeconds`
+- `skipWindowSeconds`
+- `skipTargetSeconds`
+
+For applicable movies, use:
+
+- Advertisement duration: 330 seconds.
+- Skip window: 60 seconds.
+- Skip target: 330 seconds.
+
+### Skip Ad behaviour
+
+When playback begins:
+
+1. Show a Skip Ad button for the first 60 seconds.
+2. If the user taps Skip Ad, seek to 05:30.
+3. Hide the Skip Ad button after the first 60 seconds.
+4. If the user does not tap it, allow the advertisement to continue.
+5. The user can still use the normal timeline or supported keyboard shortcut to seek forward.
+6. Do not permanently disable normal seeking when the Skip Ad button disappears.
+
+### Critical rule
+
+Do not apply the 05:30 advertisement assumption to every Swahili Narrated movie.
+
+Only enable the ad configuration for movies that actually contain that embedded advertisement.
+
+Keep advertisement settings configurable per movie.
+
+If the exact ad timing differs, allow an administrator to change it.
+
+---
+
+# 14. USER FEATURES
+
+Preserve existing user features and implement the following where compatible with the existing architecture:
+
+- Watchlist.
+- Favorites.
+- Watch History.
+- Continue Watching.
+- Recommendations.
+- Recently watched.
+- Search history where appropriate.
+- Local downloads.
+
+Do not require subscriptions or introduce subscription payments.
+
+NeliPlay is intended to be a free Swahili entertainment platform supported by advertising.
+
+Do not introduce paid subscription screens or payment requirements.
+
+---
+
+# 15. ADMIN DASHBOARD AND CONTENT MANAGEMENT
+
+Build or improve an administrative dashboard.
+
+The dashboard must allow the owner to monitor and manage the platform.
+
+### Catalogue management
+
+- View imported movies.
+- View series.
+- View seasons.
+- View episodes.
+- View anime.
+- View short dramas.
+- View existing Swahili Narrated content without damaging it.
+- Search catalogue.
+- Filter by content type.
+- Filter by source.
+- Filter by language.
+- View duplicate records.
+- View incomplete metadata.
+
+### API management
+
+- View primary endpoint.
+- View backup endpoint.
+- Check endpoint health.
+- Run manual synchronization.
+- View current active domain.
+- View API errors.
+- View import history.
+- View imported record counts.
+- View pagination status.
+- View failed records.
+- Retry failed imports.
+
+### Translation management
+
+- View translation status.
+- View translated records.
+- View untranslated records.
+- View translation errors.
+- Retry translation.
+- Correct English titles and descriptions manually.
+- View TMDB matching status.
+
+### Content management
+
+- Edit movie metadata.
+- Edit series metadata.
+- Manage episode relationships.
+- Manage categories.
+- Manage genres.
+- Manage source settings.
+- Manage ad-skip settings per movie.
+- Manage content visibility.
+- Manage verified distribution rights status.
+
+### Analytics
+
+Display genuine available statistics, including:
+
+- Total catalogue records.
+- Movies.
+- Series.
+- Episodes.
+- Short dramas.
+- Swahili Narrated movies.
+- Successful imports.
+- Failed imports.
+- Translation completion.
+- Playback errors.
+- Download errors where measurable.
+- Views and watch activity where actual tracking exists.
+
+Do not display fabricated statistics.
+
+---
+
+# 16. LIVE TV
+
+Preserve the existing Live TV navigation and working functionality.
+
+Only implement or expand Live TV using a real, authorized streaming source.
+
+Support appropriate formats and player behaviour where technically possible.
+
+Do not create fake channels or invented streaming URLs.
+
+If no valid source is configured, show a clear empty or unavailable state.
+
+---
+
+# 17. SHARED DATA ARCHITECTURE WITH NELIPLAY ANDROID APP
+
+The NeliPlay Android app already exists separately.
+
+Design the website's catalogue and data architecture so the Android app can consume the same data in the future.
+
+The shared data should include:
+
+- Content IDs.
+- Titles.
+- English metadata.
+- Posters.
+- Backdrops.
+- Content types.
+- Categories.
+- Genres.
+- TMDB IDs.
+- Streaming source references.
+- Series and episode relationships.
+- Content status.
+
+Do not create two independent catalogues that become inconsistent.
+
+If a backend is required, inspect the existing project and recommend the smallest reliable architecture compatible with the current deployment.
+
+Do not add expensive infrastructure unnecessarily.
+
+Do not introduce video storage as a requirement.
+
+NeliPlay should use authorized external streaming sources rather than storing all video files itself.
+
+### API security
+
+- Keep secret API keys on the backend.
+- Do not expose private credentials in frontend code.
+- Validate external API responses.
+- Apply rate limits where appropriate.
+- Protect administrative operations.
+- Do not trust user-supplied streaming URLs without validation.
+
+---
+
+# 18. PERFORMANCE AND RELIABILITY
+
+Optimize the entire website.
+
+Requirements:
+
+- Fast initial page loading.
+- Efficient catalogue pagination.
+- Lazy-loaded posters.
+- Cached metadata.
+- Cached translations.
+- Efficient API synchronization.
+- No unnecessary repeated API calls.
+- No duplicate records.
+- Responsive image sizing.
+- Smooth scrolling.
+- Skeleton loading.
+- Clear empty states.
+- Clear error states.
+- Retry mechanisms.
+- Stable player loading.
+- Memory-efficient playback.
+- Mobile performance optimization.
+
+Avoid loading thousands of catalogue items into the browser at once.
+
+Use backend pagination and caching where available.
+
+---
+
+# 19. SEO AND DISCOVERABILITY
+
+Implement appropriate SEO for public pages.
+
+Support:
+
+- Descriptive page titles.
+- Meta descriptions.
+- Canonical URLs.
+- Open Graph metadata.
+- Movie and series detail page metadata.
+- Structured data where appropriate.
+- Search-friendly English titles.
+- Proper indexing controls.
+
+Do not expose private admin pages or sensitive API information to search engines.
+
+---
+
+# 20. TESTING AND QUALITY ASSURANCE
+
+Before declaring the upgrade complete, test the existing website and every major new feature.
+
+### Existing website tests
+
+- Homepage loads.
+- Existing navigation works.
+- Existing movie cards work.
+- Existing movie detail pages work.
+- Existing watch URLs work.
+- Existing movie IDs remain unchanged.
+- Existing Swahili Narrated movies play.
+- Existing NeliPlay Cinema player works.
+- Existing recommendations work.
+- Existing Live TV is not broken.
+
+### Catalogue tests
+
+- API returns valid records.
+- Pagination retrieves all available pages.
+- Imported counts are correct.
+- Duplicate records are prevented.
+- Movies and series are classified correctly.
+- Short dramas are detected appropriately.
+- Catalogue is not accidentally restricted to one source or category.
+
+### Translation tests
+
+- Chinese metadata is detected.
+- English translation is generated.
+- TMDB matching is validated.
+- Original metadata is preserved.
+- Translation is cached.
+- Failed translation does not hide content.
+
+### Player tests
+
+- 16:9 video plays correctly.
+- 9:16 video plays centered on PC.
+- Portrait video is not stretched.
+- Tablet layout works.
+- Mobile layout works.
+- Player controls work.
+- Fullscreen works.
+- Seeking works.
+- Skip Ad works only for configured movies.
+- Advertisement timing is correct.
+
+### Series tests
+
+- Seasons are correctly connected.
+- Episodes are correctly ordered.
+- Episode selection works.
+- Download All popup works.
+- Selecting Episodes 1–5 queues only those five episodes.
+- Download progress and errors are accurate.
+
+### Performance tests
+
+- Homepage loads efficiently.
+- Catalogue pagination works.
+- Images load lazily.
+- No unnecessary repeated API calls.
+- No major console errors.
+- No broken navigation.
+- No broken existing content.
+
+---
+
+# 21. IMPLEMENTATION RULES — VERY IMPORTANT
+
+Work on the existing project, not a new replacement project.
+
+Follow this implementation sequence:
+
+**Phase 1 — Inspect and protect**
+- Inspect the full source code.
+- Identify existing data structures.
+- Identify all embedded movies.
+- Identify current player components.
+- Identify existing routes.
+- Identify API integrations.
+- Identify existing working features.
+- Create a safe backup or version-control checkpoint if available.
+
+**Phase 2 — Fix the catalogue**
+- Disconnect the old raw `movie.json` catalogue source.
+- Preserve embedded Swahili Narrated movies.
+- Diagnose incomplete API imports.
+- Implement complete pagination.
+- Implement safe synchronization.
+- Implement domain health checks.
+
+**Phase 3 — Metadata and translation**
+- Improve TMDB matching.
+- Build Gemini Auto Translation.
+- Add translation caching.
+- Connect translation to movies and series.
+
+**Phase 4 — Player**
+- Improve the existing NeliPlay Cinema player.
+- Add orientation detection.
+- Add centered 9:16 desktop playback.
+- Preserve normal 16:9 playback.
+- Implement configurable Skip Ad.
+
+**Phase 5 — Series and short dramas**
+- Improve series and episode structure.
+- Implement Short Drama classification.
+- Implement vertical player behaviour.
+- Implement Download All Episodes selection and queue.
+
+**Phase 6 — Admin and shared architecture**
+- Build catalogue management.
+- Add API diagnostics.
+- Add translation diagnostics.
+- Add content management.
+- Prepare shared data architecture for the Android app.
+
+**Phase 7 — Final quality assurance**
+- Test all existing features.
+- Test all new features.
+- Fix regressions.
+- Verify mobile, tablet, and desktop.
+- Provide an implementation report.
+
+### Do not:
+
+- Delete existing movies.
+- Replace existing movie IDs.
+- Break existing streaming links.
+- Remove the existing player.
+- Rebuild the entire UI without necessity.
+- Replace the NeliPlay brand.
+- Hardcode fake API results.
+- Invent streaming URLs.
+- Pretend downloads work when they do not.
+- Expose secret API keys.
+- Hide records simply because translation failed.
+- Apply the DJ advertisement rule to movies without embedded ads.
+- Assume every Hongniu domain is a working API endpoint.
+- Assume an API provides legal streaming rights.
+
+---
+
+# 22. FINAL DELIVERY REPORT
+
+After implementation, provide a clear report containing:
+
+1. What was already working.
+2. What was preserved.
+3. What was changed.
+4. What new features were implemented.
+5. Which API endpoints were successfully tested.
+6. Total records returned by the API.
+7. Total records imported.
+8. Total records displayed.
+9. Translation status.
+10. TMDB matching status.
+11. Player orientation detection results.
+12. Download functionality test results.
+13. Admin dashboard functionality.
+14. Remaining errors or blockers.
+15. Any backend or API credentials still required.
+16. Any features that could not be implemented and why.
+
+Clearly distinguish between:
+
+- Fully implemented.
+- Partially implemented.
+- Not implemented.
+- Requires external configuration.
+
+Do not claim a feature is complete unless it has actually been tested.
+
+## FINAL OBJECTIVE
+
+Turn the existing NeliPlay website into a polished, reliable, intelligent streaming platform while protecting all existing content and functionality.
+
+The final result must still look and feel like NeliPlay.
+
+The existing Swahili Narrated movies must continue working.
+
+The imported catalogue must be complete and properly classified.
+
+Chinese metadata must be translated into English.
+
+Short Dramas must receive the correct vertical video experience.
+
+On PC, 9:16 videos must play centered inside the full-page 16:9 cinematic player, with a polished NeliPlay TV-style interface around them.
+
+Series must support proper episode management and user-selected batch downloads.
+
+The existing NeliPlay Cinema player must remain the foundation of the experience.
+
+**Inspect first. Protect existing functionality. Implement carefully. Test everything.**

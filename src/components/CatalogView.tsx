@@ -1,24 +1,25 @@
-import React, { useMemo, useState } from 'react';
-import { Search, X } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Loader2, Search, X } from 'lucide-react';
 import {
   AudioFilterKey,
   CatalogFilterState,
+  ContentCategory,
   LanguageCode,
   MediaItem,
-  MediaKind,
 } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import {
-  COUNTRY_OPTIONS,
-  GENRE_OPTIONS,
-  YEAR_OPTIONS,
+  CAST_DIRECTORY,
+  STREAM_DOMAINS,
+  computeCatalogFilterOptions,
   countryToDemonym,
+  hydrateMediaList,
   resolveAudioOptionsForItem,
 } from '../data/catalog';
 import { MediaCard } from './MediaCard';
 
 interface CatalogViewProps {
-  kind: MediaKind;
+  contentType: Extract<ContentCategory, 'movie' | 'series' | 'anime' | 'short_drama'>;
   catalog: MediaItem[];
   language: LanguageCode;
   savedIds: string[];
@@ -29,8 +30,10 @@ interface CatalogViewProps {
   onToggleSave: (mediaId: string) => void;
 }
 
+const PAGE_SIZE = 24;
+
 export const CatalogView: React.FC<CatalogViewProps> = ({
-  kind,
+  contentType,
   catalog,
   language,
   savedIds,
@@ -42,11 +45,28 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 }) => {
   const t = UI_COPY[language].catalog;
   const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
 
-  const items = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
+  const [serverItems, setServerItems] = useState<MediaItem[] | null>(null);
+  const [serverTotal, setServerTotal] = useState<number>(0);
+  const [serverPage, setServerPage] = useState<number>(1);
+  const [hasMore, setHasMore] = useState<boolean>(false);
+  const [loadingInitial, setLoadingInitial] = useState<boolean>(false);
+  const [loadingMore, setLoadingMore] = useState<boolean>(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
+  const dynamicFilterOptions = useMemo(() => computeCatalogFilterOptions(catalog), [catalog]);
+
+  // Local optimistic/offline slice matching current category + filters
+  const localItems = useMemo(() => {
+    const normalizedQuery = debouncedQuery.toLowerCase();
     return catalog.filter((item) => {
-      if (item.kind !== kind) return false;
+      const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
+      if (cType !== contentType) return false;
       if (
         filters.country !== 'All' &&
         item.country.toLowerCase() !== filters.country.toLowerCase()
@@ -71,6 +91,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       if (!normalizedQuery) return true;
       return (
         item.title.toLowerCase().includes(normalizedQuery) ||
+        (item.originalTitle || '').toLowerCase().includes(normalizedQuery) ||
         item.country.toLowerCase().includes(normalizedQuery) ||
         String(item.year).includes(normalizedQuery) ||
         item.contentId.toLowerCase().includes(normalizedQuery) ||
@@ -80,25 +101,117 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         item.cast.some((c) => c.name.toLowerCase().includes(normalizedQuery))
       );
     });
-  }, [catalog, filters.audio, filters.country, filters.genre, filters.year, kind, query]);
+  }, [
+    catalog,
+    contentType,
+    debouncedQuery,
+    filters.audio,
+    filters.country,
+    filters.genre,
+    filters.year,
+  ]);
+
+  const fetchBrowsePage = useCallback(
+    async (pageNum: number, append: boolean, signal?: AbortSignal) => {
+      if (append) setLoadingMore(true);
+      else setLoadingInitial(true);
+
+      try {
+        const params = new URLSearchParams({
+          contentType,
+          page: String(pageNum),
+          limit: String(PAGE_SIZE),
+          country: filters.country,
+          genre: filters.genre,
+          year: filters.year,
+          audio: filters.audio,
+        });
+        if (debouncedQuery) params.set('q', debouncedQuery);
+
+        const res = await fetch(`/api/catalog/browse?${params.toString()}`, { signal });
+        if (!res.ok) throw new Error('Browse request failed');
+        const data = (await res.json()) as {
+          items?: unknown[];
+          page?: number;
+          total?: number;
+          hasMore?: boolean;
+        };
+        const hydrated = hydrateMediaList(
+          (data.items || []) as Parameters<typeof hydrateMediaList>[0],
+          CAST_DIRECTORY,
+          STREAM_DOMAINS
+        );
+
+        setServerTotal(Number(data.total || hydrated.length));
+        setServerPage(Number(data.page || pageNum));
+        setHasMore(Boolean(data.hasMore));
+
+        if (append) {
+          setServerItems((prev) => {
+            const base = prev || [];
+            const seen = new Set(base.map((m) => m.id));
+            return [...base, ...hydrated.filter((m) => !seen.has(m.id))];
+          });
+        } else {
+          setServerItems(hydrated);
+        }
+      } catch (err) {
+        if ((err as Error)?.name === 'AbortError') return;
+        if (!append) {
+          setServerItems(null);
+          setHasMore(false);
+        }
+      } finally {
+        setLoadingInitial(false);
+        setLoadingMore(false);
+      }
+    },
+    [contentType, debouncedQuery, filters.audio, filters.country, filters.genre, filters.year]
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchBrowsePage(1, false, controller.signal);
+    return () => controller.abort();
+  }, [fetchBrowsePage]);
+
+  const displayedItems = serverItems ?? localItems;
+  const totalCount = serverItems !== null ? serverTotal : localItems.length;
+
+  const baseTitle =
+    contentType === 'movie'
+      ? t.moviesTitle
+      : contentType === 'series'
+      ? t.seriesTitle
+      : contentType === 'anime'
+      ? t.animeTitle
+      : t.shortDramaTitle;
+
+  const searchPlaceholder =
+    contentType === 'movie'
+      ? t.searchMoviesPlaceholder
+      : contentType === 'series'
+      ? t.searchSeriesPlaceholder
+      : contentType === 'anime'
+      ? t.searchAnimePlaceholder
+      : t.searchShortDramaPlaceholder;
 
   const dynamicHeading = useMemo(() => {
-    const kindWord = kind === 'movie' ? t.moviesTitle : t.seriesTitle;
     if (filters.country !== 'All') {
       const demonym = countryToDemonym(filters.country);
-      return `Watch All ${demonym} ${kind === 'movie' ? 'Movies' : 'Series'} on NeliPlay`;
+      return `Watch All ${demonym} ${baseTitle} on NeliPlay`;
     }
     if (filters.genre !== 'All') {
-      return `${filters.genre} ${kindWord}`;
+      return `${filters.genre} ${baseTitle}`;
     }
     if (filters.year !== 'All') {
-      return `${filters.year} ${kindWord}`;
+      return `${filters.year} ${baseTitle}`;
     }
     if (filters.audio === 'swahili') {
-      return `${t.swahiliNarratedOnly} · ${kindWord}`;
+      return `${t.swahiliNarratedOnly} · ${baseTitle}`;
     }
-    return kindWord;
-  }, [filters, kind, t]);
+    return baseTitle;
+  }, [baseTitle, filters, t.swahiliNarratedOnly]);
 
   const hasActiveFilters =
     filters.country !== 'All' ||
@@ -108,7 +221,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     query.trim().length > 0;
 
   return (
-    <section className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 pt-20 md:pt-24 pb-12 space-y-6 select-none">
+    <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] md:pt-24 pb-12 space-y-6 select-none">
       {/* Header + Search Input */}
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
@@ -116,7 +229,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             {dynamicHeading}
           </h1>
           <p className="mt-1 text-sm text-zinc-400 font-mono-tabular">
-            {items.length} {t.titlesAvailable}
+            {totalCount.toLocaleString()} {t.titlesAvailable}
+            {displayedItems.length < totalCount ? ` · Showing ${displayedItems.length}` : ''}
           </p>
         </div>
 
@@ -126,7 +240,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={kind === 'movie' ? t.searchMoviesPlaceholder : t.searchSeriesPlaceholder}
+            placeholder={searchPlaceholder}
             className="w-full rounded-lg border border-white/10 bg-[#141418] py-2.5 pl-10 pr-9 text-sm text-white placeholder:text-zinc-500 focus:border-[#F41E83] focus:outline-none"
           />
           {query && (
@@ -143,7 +257,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       </div>
 
       {/* Interactive Country, Genre, Year & Audio Filter Controls */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-[#121218] border border-white/8 p-3.5">
+      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-[#121218] border border-white/8 p-3.5">
         <div>
           <label
             htmlFor="filter-country"
@@ -157,7 +271,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onChange={(e) => onChangeFilters({ ...filters, country: e.target.value })}
             className="w-full rounded-md border border-white/10 bg-[#191921] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
           >
-            {COUNTRY_OPTIONS.map((country) => (
+            {dynamicFilterOptions.countries.map((country) => (
               <option key={country} value={country}>
                 {country === 'All' ? t.allCountries : country}
               </option>
@@ -178,7 +292,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onChange={(e) => onChangeFilters({ ...filters, genre: e.target.value })}
             className="w-full rounded-md border border-white/10 bg-[#191921] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
           >
-            {GENRE_OPTIONS.map((genre) => (
+            {dynamicFilterOptions.genres.map((genre) => (
               <option key={genre} value={genre}>
                 {genre === 'All' ? t.allGenres : genre}
               </option>
@@ -199,7 +313,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             onChange={(e) => onChangeFilters({ ...filters, year: e.target.value })}
             className="w-full rounded-md border border-white/10 bg-[#191921] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
           >
-            {YEAR_OPTIONS.map((yr) => (
+            {dynamicFilterOptions.years.map((yr) => (
               <option key={yr} value={yr}>
                 {yr === 'All' ? t.allYears : yr}
               </option>
@@ -230,9 +344,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       </div>
 
-      {/* Quick Country Tabs for Instant Browsing */}
+      {/* Quick Country Tabs */}
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        {COUNTRY_OPTIONS.map((country) => {
+        {dynamicFilterOptions.countries.map((country) => {
           const active = filters.country === country;
           return (
             <button
@@ -264,21 +378,46 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         )}
       </div>
 
-      {items.length > 0 ? (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-8 gap-3 sm:gap-4">
-          {items.map((item) => (
-            <MediaCard
-              key={item.id}
-              item={item}
-              catalog={catalog}
-              language={language}
-              isSaved={savedIds.includes(item.id)}
-              onOpenDetails={onOpenDetails}
-              onPlay={onPlay}
-              onToggleSave={onToggleSave}
-            />
+      {loadingInitial && displayedItems.length === 0 ? (
+        <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4">
+          {Array.from({ length: 16 }).map((_, idx) => (
+            <div key={idx} className="space-y-2 animate-pulse">
+              <div className="aspect-[9/16] w-full rounded-lg bg-[#16161E]" />
+              <div className="h-3.5 w-4/5 rounded bg-[#16161E]" />
+            </div>
           ))}
         </div>
+      ) : displayedItems.length > 0 ? (
+        <>
+          <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4">
+            {displayedItems.map((item) => (
+              <MediaCard
+                key={item.id}
+                item={item}
+                catalog={catalog}
+                language={language}
+                isSaved={savedIds.includes(item.id)}
+                onOpenDetails={onOpenDetails}
+                onPlay={onPlay}
+                onToggleSave={onToggleSave}
+              />
+            ))}
+          </div>
+
+          {hasMore && (
+            <div className="flex justify-center pt-4">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => fetchBrowsePage(serverPage + 1, true)}
+                className="inline-flex items-center gap-2 rounded-lg bg-[#16161F] hover:bg-[#F41E83] border border-white/12 px-6 py-3 text-xs sm:text-sm font-bold text-white transition-colors min-h-[44px] disabled:opacity-60"
+              >
+                {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>{loadingMore ? t.loadingMore : t.loadMore}</span>
+              </button>
+            </div>
+          )}
+        </>
       ) : (
         <div className="rounded-xl bg-[#141418] py-16 px-6 text-center border border-white/8">
           <p className="font-display text-lg font-semibold text-white">{t.noMatches}</p>

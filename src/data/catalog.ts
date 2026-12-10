@@ -30,16 +30,37 @@ export function resolveDynamicStreamUrl(
   return item.streamUrl;
 }
 
+function isSportsChannel(ch: LiveChannel): boolean {
+  const tag = String(ch.streamTag || '').toLowerCase();
+  const catEn = String(ch.categoryEn || '').toLowerCase();
+  const catSw = String(ch.categorySw || '').toLowerCase();
+  const name = String(ch.name || '').toLowerCase();
+  return (
+    tag === 'sports' ||
+    /\bsports?\b/i.test(catEn) ||
+    /\bmichezo\b/i.test(catSw) ||
+    /\bsports?\b/i.test(name)
+  );
+}
+
+function isSportsMedia(item: MediaItem): boolean {
+  const cat = String(item.categoryLabel || '').toLowerCase();
+  const genres = (item.genres || []).map((g) => g.toLowerCase());
+  return /\bsports?\b/i.test(cat) || genres.some((g) => /\bsports?\b/i.test(g));
+}
+
 export function hydrateMediaList(
   rawList: RawMediaEntry[],
   castDir: Record<string, CastMember>,
   domains: Record<string, string> = STREAM_DOMAINS
 ): MediaItem[] {
-  return rawList.map(({ castIds = [], ...rest }) => ({
-    ...rest,
-    streamUrl: resolveDynamicStreamUrl(rest, domains),
-    cast: castIds.map((id) => castDir[id]).filter(Boolean),
-  }));
+  return rawList
+    .map(({ castIds = [], ...rest }) => ({
+      ...rest,
+      streamUrl: resolveDynamicStreamUrl(rest, domains),
+      cast: castIds.map((id) => castDir[id]).filter(Boolean),
+    }))
+    .filter((item) => !isSportsMedia(item));
 }
 
 export const CAST_DIRECTORY: Record<string, CastMember> =
@@ -51,7 +72,9 @@ export const MEDIA_CATALOG: MediaItem[] = hydrateMediaList(
   STREAM_DOMAINS
 );
 
-export const LIVE_CHANNELS: LiveChannel[] = rawCatalog.liveChannels as unknown as LiveChannel[];
+export const LIVE_CHANNELS: LiveChannel[] = (
+  rawCatalog.liveChannels as unknown as LiveChannel[]
+).filter((ch) => !isSportsChannel(ch));
 
 export function computeCatalogFilterOptions(catalog: MediaItem[]) {
   const countryCounts = catalog.reduce<Record<string, number>>((acc, item) => {

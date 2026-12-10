@@ -17,12 +17,15 @@
     background-color: #0A0A0F;
     color: #F4F4F5;
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
+    overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
   }
 
   input, textarea {
@@ -33,6 +36,14 @@
   img {
     -webkit-user-drag: none;
     user-drag: none;
+  }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .pt-safe {
+    padding-top: env(safe-area-inset-top, 0px);
   }
 
   h1, h2, h3, h4, .font-display {
@@ -98,6 +109,15 @@
 
 .animate-studio-marquee {
   animation: studio-marquee 32s linear infinite;
+}
+
+@keyframes neliSplashBar {
+  0% {
+    transform: scaleX(0.08);
+  }
+  100% {
+    transform: scaleX(1);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

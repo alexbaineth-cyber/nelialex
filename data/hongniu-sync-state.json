@@ -1,0 +1,139 @@
+{
+  "activeEndpoint": "https://www.hongniuzy2.com/api.php/provide/vod/from/hnm3u8/at/josn/",
+  "primaryHost": "www.hongniuzy2.com",
+  "backupHost": "www.hongniuzy3.com",
+  "failoverActive": false,
+  "failoverReason": null,
+  "lastFailoverAt": null,
+  "totalRemoteRecords": 119954,
+  "totalRemotePages": 5998,
+  "lastProcessedPage": 2,
+  "importedCount": 177,
+  "updatedCount": 0,
+  "skippedCount": 23,
+  "failedPages": [],
+  "isSyncing": false,
+  "activeSyncMode": null,
+  "scheduledSyncEnabled": true,
+  "lastSyncedAt": 1796891276743,
+  "lastHealthCheckAt": null,
+  "lastError": null,
+  "domains": [
+    {
+      "host": "www.hongniuzy2.com",
+      "label": "Primary JSON (hnm3u8)",
+      "apiPath": "/api.php/provide/vod/from/hnm3u8/at/josn/",
+      "format": "json",
+      "role": "primary",
+      "verified": true,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuzy3.com",
+      "label": "Backup JSON (hnm3u8)",
+      "apiPath": "/api.php/provide/vod/from/hnm3u8/at/josn/",
+      "format": "json",
+      "role": "backup",
+      "verified": true,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuzy2.com",
+      "label": "Primary Full JSON (all sources)",
+      "apiPath": "/api.php/provide/vod/at/josn/",
+      "format": "json",
+      "role": "backup",
+      "verified": true,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuzy2.com",
+      "label": "Primary XML Feed",
+      "apiPath": "/api.php/provide/vod/at/xml/",
+      "format": "xml",
+      "role": "candidate",
+      "verified": true,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuzy2.com",
+      "label": "Primary XML (hnyun)",
+      "apiPath": "/api.php/provide/vod/from/hnyun/at/xml/",
+      "format": "xml",
+      "role": "candidate",
+      "verified": true,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuziyuan.net",
+      "label": "Candidate Domain (hongniuziyuan.net)",
+      "apiPath": "/api.php/provide/vod/at/josn/",
+      "format": "json",
+      "role": "candidate",
+      "verified": false,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuzy.net",
+      "label": "Candidate Domain (hongniuzy.net)",
+      "apiPath": "/api.php/provide/vod/at/josn/",
+      "format": "json",
+      "role": "candidate",
+      "verified": false,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuziyuan.com",
+      "label": "Candidate Domain (hongniuziyuan.com)",
+      "apiPath": "/api.php/provide/vod/at/josn/",
+      "format": "json",
+      "role": "candidate",
+      "verified": false,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuzy.com",
+      "label": "Candidate Domain (hongniuzy.com)",
+      "apiPath": "/api.php/provide/vod/at/josn/",
+      "format": "json",
+      "role": "candidate",
+      "verified": false,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    },
+    {
+      "host": "www.hongniuzy.tv",
+      "label": "Candidate Domain (hongniuzy.tv)",
+      "apiPath": "/api.php/provide/vod/at/josn/",
+      "format": "json",
+      "role": "candidate",
+      "verified": false,
+      "lastCheckedAt": null,
+      "lastStatus": "untested"
+    }
+  ],
+  "logs": [
+    {
+      "id": "sync-1796891276743",
+      "timestamp": 1796891276743,
+      "mode": "bootstrap",
+      "endpoint": "https://www.hongniuzy2.com/api.php/provide/vod/from/hnm3u8/at/josn/",
+      "pagesProcessed": 10,
+      "totalPages": 10,
+      "imported": 177,
+      "updated": 0,
+      "skipped": 23,
+      "failed": 0,
+      "status": "completed",
+      "message": "Imported 177 new, updated 0, skipped 23 across 10 pages (store total: 177)"
+    }
+  ]
+}

@@ -30,16 +30,16 @@ export const AudioChoiceModal: React.FC<AudioChoiceModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-xl bg-[#13131A] border border-white/15 p-6 shadow-2xl space-y-5"
+        className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-[#13131A] border border-white/15 p-4 sm:p-6 shadow-2xl space-y-5"
       >
         <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#F41E83]/15 text-[#F41E83]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F41E83]/15 text-[#F41E83]">
               <Languages className="h-5 w-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="font-display text-lg font-bold text-white">{t.chooseAudioTitle}</h2>
-              <p className="text-xs text-zinc-400">{item.title}</p>
+              <p className="text-xs text-zinc-400 truncate">{item.title}</p>
             </div>
           </div>
 

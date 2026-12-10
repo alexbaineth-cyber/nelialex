@@ -24,16 +24,16 @@ export const RecommendationPopup: React.FC<RecommendationPopupProps> = ({
   return (
     <aside
       aria-label={language === 'sw' ? 'Pendekezo la Leo' : 'Recommended Pick'}
-      className="fixed bottom-20 md:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-40 sm:w-[380px] overflow-hidden rounded-xl bg-[#13131A]/95 backdrop-blur-xl border border-white/15 shadow-2xl select-none"
+      className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom,0px))] md:bottom-6 left-3 right-3 sm:left-auto sm:right-6 z-40 sm:w-[380px] overflow-hidden rounded-xl bg-[#13131A]/95 backdrop-blur-xl border border-white/15 shadow-2xl select-none"
     >
-      <div className="flex gap-3.5 p-3.5">
+      <div className="flex gap-3 sm:gap-3.5 p-3 sm:p-3.5">
         <button
           type="button"
           onClick={() => {
             onDismiss();
             onOpenDetails(item);
           }}
-          className="relative aspect-[9/16] w-20 shrink-0 overflow-hidden rounded-lg bg-[#191922] ring-1 ring-white/15"
+          className="relative aspect-[9/16] w-16 sm:w-20 shrink-0 overflow-hidden rounded-lg bg-[#191922] ring-1 ring-white/15"
         >
           <PosterVisual item={item} variant="poster" />
           <div className="pointer-events-none absolute bottom-1.5 left-1.5">
@@ -63,7 +63,7 @@ export const RecommendationPopup: React.FC<RecommendationPopupProps> = ({
                 onDismiss();
                 onOpenDetails(item);
               }}
-              className="mt-0.5 text-left font-display text-base font-bold text-white hover:text-[#F41E83] transition-colors truncate block w-full"
+              className="mt-0.5 text-left font-display text-sm sm:text-base font-bold text-white hover:text-[#F41E83] transition-colors truncate block w-full"
             >
               {item.title}
             </button>

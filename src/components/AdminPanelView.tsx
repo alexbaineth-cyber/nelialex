@@ -1,23 +1,34 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
+  Activity,
+  AlertTriangle,
   ArrowLeft,
   Check,
   Copy,
-  Download,
+  Database,
+  Edit3,
+  Eye,
+  EyeOff,
   Film,
   Globe,
-  Link2,
+  Languages,
   Lock,
   Plus,
   RefreshCw,
+  Search,
   ShieldCheck,
+  Smartphone,
+  Sparkles,
   Trash2,
+  X,
 } from 'lucide-react';
-import { LanguageCode, MediaItem } from '../types/media';
+import { AdSkipConfig, ContentCategory, LanguageCode, MediaItem } from '../types/media';
 
 interface CustomMovieDraft {
   id: string;
+  order?: number;
+  number?: number;
   title: string;
   streamUrl: string;
   streamDomainKey?: string;
@@ -29,6 +40,7 @@ interface CustomMovieDraft {
   genre: string;
   country: string;
   year: number;
+  lang?: string;
   language: string;
   swahiliNarrated: boolean;
   posterImage?: string;
@@ -38,12 +50,88 @@ interface CustomMovieDraft {
 interface AdminConfigPayload {
   authorized: boolean;
   adminEmail: string;
-  rawMoviesUrl: string;
+  legacyMovieJsonDisconnected?: boolean;
   streamDomains: Record<string, string>;
   customMovies: CustomMovieDraft[];
-  lastRemoteSyncAt: number | null;
-  remoteMovieCount: number;
-  remoteSyncError: string | null;
+}
+
+interface HongniuDomainRecord {
+  id: string;
+  label: string;
+  baseUrl: string;
+  apiEndpoint: string;
+  format: 'json' | 'xml';
+  status: 'healthy' | 'degraded' | 'unsupported' | 'failed';
+  lastCheckedAt: number | null;
+  lastLatencyMs: number | null;
+  lastError?: string | null;
+}
+
+interface HongniuSyncState {
+  activeDomainId: string;
+  activeEndpoint: string;
+  domains: HongniuDomainRecord[];
+  lastSyncedAt: number | null;
+  lastIncrementalAt: number | null;
+  lastProcessedPage: number;
+  totalRemotePages: number;
+  totalRemoteRecords: number;
+  importedCount: number;
+  failedPages: number[];
+  isRunning: boolean;
+  scheduledSyncEnabled: boolean;
+  lastError: string | null;
+  logs: {
+    timestamp: number;
+    mode: string;
+    message: string;
+    imported: number;
+    failed: number;
+  }[];
+}
+
+interface DashboardPayload {
+  authorized: boolean;
+  adminEmail: string;
+  legacyMovieJsonDisconnected: boolean;
+  tmdbConfigured: boolean;
+  counts: {
+    total: number;
+    movies: number;
+    series: number;
+    anime: number;
+    shortDramas: number;
+    swahiliNarrated: number;
+    totalEpisodes: number;
+  };
+  syncState: HongniuSyncState;
+  translationStats: {
+    totalHongniu: number;
+    translated: number;
+    pending: number;
+    failed: number;
+    notNeeded: number;
+    tmdbMatched: number;
+    running: boolean;
+    lastBatchAt: number | null;
+  };
+  telemetry: {
+    totalPlays: number;
+    playbackErrors: number;
+    downloadErrors: number;
+  };
+  diagnostics: {
+    duplicateCount: number;
+    incompleteCount: number;
+    embeddedAdCount: number;
+  };
+  items: {
+    list: MediaItem[];
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 interface AdminPanelViewProps {
@@ -54,6 +142,8 @@ interface AdminPanelViewProps {
   onBackHome: () => void;
   onCatalogUpdated: () => Promise<void> | void;
 }
+
+type AdminTab = 'overview' | 'catalogue' | 'hongniu' | 'translation' | 'publish' | 'android';
 
 const MAIN_GENRES = [
   'Action',
@@ -66,26 +156,63 @@ const MAIN_GENRES = [
   'Adventure',
   'Horror',
   'Drama',
+  'Romance',
+];
+
+const ADMIN_LANGUAGE_CODES = [
+  { code: 'sw', label: 'Swahili Narrated (sw)' },
+  { code: 'en', label: 'English (en)' },
+  { code: 'zh', label: 'Chinese (zh)' },
+  { code: 'ko', label: 'Korean (ko)' },
+  { code: 'hi', label: 'Hindi (hi)' },
+  { code: 'fr', label: 'French (fr)' },
+  { code: 'es', label: 'Spanish (es)' },
+  { code: 'pt', label: 'Portuguese (pt)' },
+  { code: 'ar', label: 'Arabic (ar)' },
+  { code: 'de', label: 'German (de)' },
 ];
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   user,
-  catalog,
   onSignIn,
   onBackHome,
   onCatalogUpdated,
 }) => {
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
   const [config, setConfig] = useState<AdminConfigPayload | null>(null);
+  const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
 
+  // Catalogue management filters
+  const [catPage, setCatPage] = useState(1);
+  const [catSearch, setCatSearch] = useState('');
+  const [catType, setCatType] = useState('all');
+  const [catSource, setCatSource] = useState('all');
+  const [catDiagnostic, setCatDiagnostic] = useState('all');
+
+  // Metadata / Skip-Ad Edit Drawer state
+  const [editingItem, setEditingItem] = useState<MediaItem | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editSynopsis, setEditSynopsis] = useState('');
+  const [editContentType, setEditContentType] = useState<ContentCategory>('movie');
+  const [editTmdbId, setEditTmdbId] = useState('');
+  const [editAspect, setEditAspect] = useState<'auto' | '16:9' | '9:16'>('auto');
+  const [editVisibility, setEditVisibility] = useState<'public' | 'hidden'>('public');
+  const [editRightsVerified, setEditRightsVerified] = useState(true);
+  const [editAdConfig, setEditAdConfig] = useState<AdSkipConfig>({
+    hasEmbeddedAd: false,
+    adDurationSeconds: 330,
+    skipWindowSeconds: 60,
+    skipTargetSeconds: 330,
+  });
+
+  // Stream domain & publish movie form state
   const [hongniuDomain, setHongniuDomain] = useState('https://hn.bfvvs.com');
-  const [rawMoviesUrl, setRawMoviesUrl] = useState('');
-  const [copiedJson, setCopiedJson] = useState(false);
-
-  // Quick Add Movie form state
+  const [movieNumber, setMovieNumber] = useState('1');
   const [title, setTitle] = useState('');
   const [streamUrl, setStreamUrl] = useState('');
   const [refUrl, setRefUrl] = useState('');
@@ -93,81 +220,137 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [country, setCountry] = useState('USA');
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [posterImage, setPosterImage] = useState('');
-  const [swahiliNarrated, setSwahiliNarrated] = useState(false);
+  const [langCode, setLangCode] = useState('en');
   const [useHongniuLock, setUseHongniuLock] = useState(true);
+  const [copiedEndpoint, setCopiedEndpoint] = useState(false);
 
-  const loadConfig = useCallback(async () => {
+  const loadAllAdminData = useCallback(async () => {
     if (!user) {
       setConfig(null);
+      setDashboard(null);
       return;
     }
     setLoading(true);
     setErrorMsg(null);
     try {
       const token = await user.getIdToken();
-      const res = await fetch('/api/admin/config', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+      const params = new URLSearchParams({
+        page: String(catPage),
+        limit: '25',
+        contentType: catType,
+        source: catSource,
+        diagnostic: catDiagnostic,
       });
-      const data = (await res.json()) as AdminConfigPayload & { error?: string };
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Admin access denied');
-        setConfig(null);
+      if (catSearch.trim()) params.set('q', catSearch.trim());
+
+      const [cfgRes, dashRes] = await Promise.all([
+        fetch('/api/admin/config', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`/api/admin/dashboard?${params.toString()}`, {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
+
+      const cfgData = (await cfgRes.json()) as AdminConfigPayload & { error?: string };
+      const dashData = (await dashRes.json()) as DashboardPayload & { error?: string };
+
+      if (!dashRes.ok) {
+        setErrorMsg(dashData.error || 'Admin access denied');
+        setDashboard(null);
       } else {
-        setConfig(data);
-        setHongniuDomain(data.streamDomains?.hongniu || 'https://hn.bfvvs.com');
-        setRawMoviesUrl(data.rawMoviesUrl || '');
+        setDashboard(dashData);
+      }
+
+      if (cfgRes.ok) {
+        setConfig(cfgData);
+        setHongniuDomain(cfgData.streamDomains?.hongniu || 'https://hn.bfvvs.com');
       }
     } catch {
-      setErrorMsg('Unable to reach admin endpoint');
+      setErrorMsg('Unable to reach admin endpoints');
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [catDiagnostic, catPage, catSearch, catSource, catType, user]);
 
   useEffect(() => {
-    loadConfig();
-  }, [loadConfig]);
+    loadAllAdminData();
+  }, [loadAllAdminData]);
 
-  const persistAdminUpdate = async (
-    patch: {
-      rawMoviesUrl?: string;
-      streamDomains?: Record<string, string>;
-      customMovies?: CustomMovieDraft[];
-      forceSync?: boolean;
-    },
-    successLabel: string
-  ) => {
-    if (!user) return;
-    setSaving(true);
+  const callAdminPost = async <T,>(
+    url: string,
+    body: Record<string, unknown>,
+    actionName: string,
+    successText: string
+  ): Promise<T | null> => {
+    if (!user) return null;
+    setBusyAction(actionName);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
       const token = await user.getIdToken();
-      const res = await fetch('/api/admin/config', {
+      const res = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(patch),
+        body: JSON.stringify(body),
       });
-      const data = (await res.json()) as AdminConfigPayload & { error?: string };
+      const data = (await res.json()) as T & { error?: string };
       if (!res.ok) {
-        setErrorMsg(data.error || 'Failed to save admin configuration');
-      } else {
-        setConfig(data);
-        setHongniuDomain(data.streamDomains?.hongniu || 'https://hn.bfvvs.com');
-        setRawMoviesUrl(data.rawMoviesUrl || '');
-        setStatusMsg(successLabel);
-        await onCatalogUpdated();
+        setErrorMsg(data.error || 'Admin request failed');
+        return null;
       }
+      setStatusMsg(successText);
+      await loadAllAdminData();
+      await onCatalogUpdated();
+      return data;
     } catch {
-      setErrorMsg('Network error saving configuration');
+      setErrorMsg('Network error running admin action');
+      return null;
     } finally {
-      setSaving(false);
+      setBusyAction(null);
     }
+  };
+
+  const openEditDrawer = (item: MediaItem) => {
+    setEditingItem(item);
+    setEditTitle(item.title);
+    setEditSynopsis(item.synopsisEn || '');
+    setEditContentType(item.contentType || (item.kind === 'series' ? 'series' : 'movie'));
+    setEditTmdbId(item.tmdbId ? String(item.tmdbId) : '');
+    setEditAspect(item.videoAspectRatio || 'auto');
+    setEditVisibility(item.visibility || 'public');
+    setEditRightsVerified(Boolean(item.rightsVerified));
+    setEditAdConfig(
+      item.adConfig || {
+        hasEmbeddedAd: false,
+        adDurationSeconds: 330,
+        skipWindowSeconds: 60,
+        skipTargetSeconds: 330,
+      }
+    );
+  };
+
+  const handleSaveItemOverride = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem) return;
+    const ok = await callAdminPost(
+      '/api/admin/item/override',
+      {
+        id: editingItem.id,
+        title: editTitle.trim(),
+        synopsisEn: editSynopsis.trim(),
+        contentType: editContentType,
+        tmdbId: editTmdbId.trim() ? Number(editTmdbId.trim()) : null,
+        videoAspectRatio: editAspect,
+        visibility: editVisibility,
+        rightsVerified: editRightsVerified,
+        adConfig: editAdConfig,
+      },
+      'override',
+      `Saved metadata & Skip-Ad rules for "${editTitle.trim() || editingItem.title}"`
+    );
+    if (ok) setEditingItem(null);
   };
 
   const handleUpdateDomain = async (e: React.FormEvent) => {
@@ -177,27 +360,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       setErrorMsg('Enter a valid URL starting with https://');
       return;
     }
-    await persistAdminUpdate(
+    await callAdminPost(
+      '/api/admin/config',
       {
         streamDomains: {
           ...(config?.streamDomains || {}),
           hongniu: clean,
         },
       },
-      `Updated Hongniu domain-lock base to ${clean} across all linked movies`
-    );
-  };
-
-  const handleSyncGithubRaw = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await persistAdminUpdate(
-      {
-        rawMoviesUrl: rawMoviesUrl.trim(),
-        forceSync: true,
-      },
-      rawMoviesUrl.trim()
-        ? 'Synced GitHub Raw movies.json into live NeliPlay catalog'
-        : 'Cleared remote movies.json URL'
+      'domain',
+      `Updated stream domain base to ${clean}`
     );
   };
 
@@ -216,15 +388,21 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         derivedDomainKey = 'hongniu';
         derivedStreamPath = `${parsed.pathname}${parsed.search}`;
       } catch {
-        // Keep direct URL if relative or non-standard
+        // Keep direct URL
       }
     }
 
     const tmdbMatch = refUrl.match(/themoviedb\.org\/(?:movie|tv)\/(\d+)/i);
     const imdbMatch = refUrl.match(/(tt\d{5,})/i);
+    const parsedNum = Number(movieNumber);
+    const orderNum = Number.isFinite(parsedNum) && parsedNum > 0 ? parsedNum : undefined;
+    const isSw = langCode === 'sw';
+    const langObj = ADMIN_LANGUAGE_CODES.find((l) => l.code === langCode);
 
     const newEntry: CustomMovieDraft = {
       id: `adm-${Date.now().toString(36)}`,
+      number: orderNum,
+      order: orderNum,
       title: title.trim(),
       streamUrl: streamUrl.trim(),
       streamDomainKey: derivedDomainKey,
@@ -236,75 +414,55 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       genre,
       country: country.trim() || 'USA',
       year: Number(year) || new Date().getFullYear(),
-      language: swahiliNarrated ? 'Swahili Narrated' : 'English',
-      swahiliNarrated,
+      lang: langCode,
+      language: langObj ? langObj.label.split(' (')[0] : 'English',
+      swahiliNarrated: isSw,
       posterImage: posterImage.trim() || undefined,
     };
 
     const nextList = [newEntry, ...(config?.customMovies || [])];
-    await persistAdminUpdate(
+    const ok = await callAdminPost(
+      '/api/admin/config',
       { customMovies: nextList },
-      `Added "${newEntry.title}" to NeliPlay catalog`
+      'publish',
+      `Published "${newEntry.title}" to NeliPlay catalog`
     );
-
-    setTitle('');
-    setStreamUrl('');
-    setRefUrl('');
-    setPosterImage('');
+    if (ok) {
+      if (orderNum) setMovieNumber(String(orderNum + 1));
+      setTitle('');
+      setStreamUrl('');
+      setRefUrl('');
+      setPosterImage('');
+    }
   };
 
   const handleDeleteCustomMovie = async (id: string) => {
     const nextList = (config?.customMovies || []).filter((m) => m.id !== id);
-    await persistAdminUpdate({ customMovies: nextList }, 'Removed movie from custom list');
+    await callAdminPost(
+      '/api/admin/config',
+      { customMovies: nextList },
+      'delete-custom',
+      'Removed custom title'
+    );
   };
 
-  const exportMoviesJsonText = JSON.stringify(
-    {
-      backupSource: 'https://cj.hongniuzy1.com',
-      streamDomains: config?.streamDomains || { hongniu: hongniuDomain },
-      movies: [
-        ...(config?.customMovies || []),
-        ...catalog
-          .filter((m) => m.streamDomainKey === 'hongniu')
-          .map((m) => ({
-            title: m.title,
-            streamDomainKey: m.streamDomainKey,
-            streamPath: m.streamPath,
-            tmdbUrl: m.tmdbId ? `https://www.themoviedb.org/movie/${m.tmdbId}` : undefined,
-            imdbUrl: m.imdbId ? `https://www.imdb.com/title/${m.imdbId}/` : undefined,
-            genre: m.genres[0] || 'Drama',
-            country: m.country,
-            year: m.year,
-            swahiliNarrated: Boolean(m.swahiliNarrated),
-          })),
-      ],
-    },
-    null,
-    2
-  );
+  const syncState = dashboard?.syncState;
+  const counts = dashboard?.counts;
+  const tStats = dashboard?.translationStats;
 
-  const handleCopyJson = async () => {
-    try {
-      await navigator.clipboard.writeText(exportMoviesJsonText);
-      setCopiedJson(true);
-      window.setTimeout(() => setCopiedJson(false), 1800);
-    } catch {
-      // Ignore clipboard failure
-    }
-  };
+  const tabs: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'overview', label: 'Overview & Analytics', icon: <Activity className="h-4 w-4" /> },
+    { id: 'catalogue', label: 'Catalogue & Skip-Ad', icon: <Film className="h-4 w-4" /> },
+    { id: 'hongniu', label: 'Hongniu API & Sync', icon: <Database className="h-4 w-4" /> },
+    { id: 'translation', label: 'Gemini & TMDB', icon: <Languages className="h-4 w-4" /> },
+    { id: 'publish', label: 'Publish & Domains', icon: <Plus className="h-4 w-4" /> },
+    { id: 'android', label: 'Android Schema', icon: <Smartphone className="h-4 w-4" /> },
+  ];
 
-  const handleDownloadJson = () => {
-    const blob = new Blob([exportMoviesJsonText], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'movies.json';
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  const androidEndpointUrl = `${window.location.origin}/api/v1/android/catalog`;
 
   return (
-    <section className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-10 pt-24 pb-16 space-y-6 select-text">
+    <section className="mx-auto max-w-6xl px-3 sm:px-6 lg:px-10 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] md:pt-24 pb-16 space-y-6 select-text">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div className="flex items-center gap-3">
           <button
@@ -320,15 +478,20 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               NeliPlay Admin Console
             </h1>
             <p className="text-xs text-zinc-400">
-              Domain-lock control, GitHub Raw movies.json sync &amp; direct catalog publishing
+              Hongniu API ingestion, Gemini translation, metadata &amp; per-movie Skip-Ad control
             </p>
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-md bg-[#16161C] border border-white/10 px-3 py-1.5 text-xs font-mono-tabular text-zinc-300">
-          <Film className="h-3.5 w-3.5 text-[#F41E83]" />
-          {catalog.length} titles live
-        </span>
+        <button
+          type="button"
+          onClick={loadAllAdminData}
+          disabled={loading}
+          className="inline-flex items-center gap-2 rounded-lg bg-[#16161C] hover:bg-[#1E1E28] border border-white/10 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition-colors"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
       </div>
 
       {!user ? (
@@ -338,8 +501,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           </div>
           <h2 className="font-display text-lg font-bold text-white">Admin Sign-In Required</h2>
           <p className="mx-auto max-w-md text-xs sm:text-sm text-zinc-400">
-            Sign in with the NeliPlay owner Google account to update stream domains, sync GitHub Raw{' '}
-            <code className="text-zinc-200">movies.json</code>, and add movies.
+            Sign in with the NeliPlay owner Google account to manage Hongniu API sync, Gemini
+            translations, catalog metadata, and Skip-Ad settings.
           </p>
           <button
             type="button"
@@ -349,15 +512,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             Sign in with Google
           </button>
         </div>
-      ) : loading ? (
+      ) : loading && !dashboard ? (
         <div className="rounded-xl border border-white/10 bg-[#121218] p-8 text-center text-sm text-zinc-400">
-          Verifying admin credentials...
+          Loading admin console...
         </div>
-      ) : errorMsg && !config ? (
+      ) : errorMsg && !dashboard ? (
         <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-6 space-y-2">
           <p className="font-display text-base font-bold text-rose-300">Access Restricted</p>
           <p className="text-xs sm:text-sm text-zinc-300">
-            Signed in as <span className="font-mono-tabular text-white">{user.email}</span>. {errorMsg}
+            Signed in as <span className="font-mono-tabular text-white">{user.email}</span>.{' '}
+            {errorMsg}
           </p>
         </div>
       ) : (
@@ -370,164 +534,737 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           )}
 
           {errorMsg && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs sm:text-sm font-medium text-rose-200">
-              {errorMsg}
+            <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-4 py-3 text-xs sm:text-sm font-medium text-rose-200 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+              <span>{errorMsg}</span>
             </div>
           )}
 
-          {/* 1. Domain-Lock Switcher */}
-          <form
-            onSubmit={handleUpdateDomain}
-            className="rounded-xl border border-white/10 bg-[#121218] p-5 sm:p-6 space-y-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                  <Globe className="h-4 w-4 text-[#FF7A1A]" />
-                  <span>Hongniu / RedBull Domain-Lock Switcher</span>
-                </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Movie play IDs (e.g. <code className="text-zinc-200">/play/aKrAgARe/index.m3u8</code>) stay intact. Swap only the CDN domain here if links lock. Backup source: <code className="text-zinc-300">https://cj.hongniuzy1.com</code>
-                </p>
-              </div>
-            </div>
+          {/* Multi-Tab Navigation */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 border-b border-white/10">
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`inline-flex items-center gap-2 rounded-t-lg px-4 py-2.5 text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                    active
+                      ? 'bg-[#F41E83] text-white'
+                      : 'bg-[#14141C] text-zinc-300 hover:bg-[#1C1C26] hover:text-white'
+                  }`}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                type="url"
-                value={hongniuDomain}
-                onChange={(e) => setHongniuDomain(e.target.value)}
-                placeholder="https://hn.bfvvs.com"
-                required
-                className="flex-1 rounded-lg border border-white/15 bg-[#0B0B10] px-3.5 py-2.5 text-sm font-mono-tabular text-white focus:border-[#F41E83] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF7A1A] hover:bg-[#e5680e] disabled:opacity-60 px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors"
-              >
-                <RefreshCw className={`h-4 w-4 ${saving ? 'animate-spin' : ''}`} />
-                <span>Update All Domain Links</span>
-              </button>
-            </div>
-          </form>
-
-          {/* 2. GitHub Raw movies.json Live Sync */}
-          <form
-            onSubmit={handleSyncGithubRaw}
-            className="rounded-xl border border-white/10 bg-[#121218] p-5 sm:p-6 space-y-4"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                  <Link2 className="h-4 w-4 text-[#F41E83]" />
-                  <span>GitHub Raw movies.json Sync</span>
-                </h2>
-                <p className="text-xs text-zinc-400 mt-0.5">
-                  Paste your GitHub Raw <code className="text-zinc-200">movies.json</code> URL. NeliPlay syncs updates automatically without redeploying.
-                </p>
-              </div>
-              {config?.lastRemoteSyncAt && (
-                <span className="text-[11px] font-mono-tabular text-zinc-400">
-                  Synced {config.remoteMovieCount} entries ·{' '}
-                  {new Date(config.lastRemoteSyncAt).toLocaleTimeString()}
+          {/* TAB 1: Overview & Genuine Analytics */}
+          {activeTab === 'overview' && dashboard && counts && syncState && tStats && (
+            <div className="space-y-6">
+              <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 px-4 py-3 text-xs text-amber-200 flex items-center justify-between gap-3">
+                <span>
+                  Legacy raw <code className="text-white">movie.json</code> is disconnected. All{' '}
+                  <strong>{counts.swahiliNarrated}</strong> embedded Swahili Narrated records
+                  remain intact and protected alongside Hongniu API records.
                 </span>
-              )}
+              </div>
+
+              {/* Catalog Counts */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+                {[
+                  { label: 'Total Titles', val: counts.total, tone: 'text-white' },
+                  { label: 'Movies', val: counts.movies, tone: 'text-sky-300' },
+                  { label: 'Series', val: counts.series, tone: 'text-purple-300' },
+                  { label: 'Short Dramas', val: counts.shortDramas, tone: 'text-[#FF7A1A]' },
+                  { label: 'Anime', val: counts.anime, tone: 'text-emerald-300' },
+                  { label: 'Swahili Narrated', val: counts.swahiliNarrated, tone: 'text-[#F41E83]' },
+                  { label: 'Total Episodes', val: counts.totalEpisodes, tone: 'text-zinc-200' },
+                ].map((c) => (
+                  <div
+                    key={c.label}
+                    className="rounded-xl border border-white/8 bg-[#12121A] p-4"
+                  >
+                    <p className="text-[11px] text-zinc-400">{c.label}</p>
+                    <p className={`mt-1 font-display text-2xl font-extrabold font-mono-tabular ${c.tone}`}>
+                      {c.val.toLocaleString()}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Genuine Telemetry & Diagnostics */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                    Measured Playback &amp; Download Telemetry
+                  </h2>
+                  <p className="text-xs text-zinc-400">
+                    Counts reflect genuine recorded events from active user sessions (no estimates).
+                  </p>
+                  <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Measured Plays</p>
+                      <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                        {dashboard.telemetry.totalPlays}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Playback Errors</p>
+                      <p className="mt-1 font-display text-xl font-bold text-rose-300 font-mono-tabular">
+                        {dashboard.telemetry.playbackErrors}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Download Errors</p>
+                      <p className="mt-1 font-display text-xl font-bold text-amber-300 font-mono-tabular">
+                        {dashboard.telemetry.downloadErrors}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                    Catalogue Quality Diagnostics
+                  </h2>
+                  <p className="text-xs text-zinc-400">
+                    Quick filters in Catalogue tab let you review duplicates, incomplete metadata, or Skip-Ad items.
+                  </p>
+                  <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCatDiagnostic('duplicates');
+                        setCatPage(1);
+                        setActiveTab('catalogue');
+                      }}
+                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors"
+                    >
+                      <p className="text-[11px] text-zinc-400">Duplicates</p>
+                      <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                        {dashboard.diagnostics.duplicateCount}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCatDiagnostic('incomplete');
+                        setCatPage(1);
+                        setActiveTab('catalogue');
+                      }}
+                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors"
+                    >
+                      <p className="text-[11px] text-zinc-400">Needs Metadata</p>
+                      <p className="mt-1 font-display text-xl font-bold text-amber-300 font-mono-tabular">
+                        {dashboard.diagnostics.incompleteCount}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCatDiagnostic('embedded_ad');
+                        setCatPage(1);
+                        setActiveTab('catalogue');
+                      }}
+                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors"
+                    >
+                      <p className="text-[11px] text-zinc-400">Skip-Ad Active</p>
+                      <p className="mt-1 font-display text-xl font-bold text-[#F41E83] font-mono-tabular">
+                        {dashboard.diagnostics.embeddedAdCount}
+                      </p>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
+          )}
 
-            {config?.remoteSyncError && (
-              <p className="text-xs text-rose-300">Last sync notice: {config.remoteSyncError}</p>
-            )}
+          {/* TAB 2: Catalogue, Metadata & Skip-Ad Manager */}
+          {activeTab === 'catalogue' && dashboard && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 rounded-xl border border-white/10 bg-[#12121A] p-4">
+                <div className="relative lg:col-span-2">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input
+                    type="search"
+                    value={catSearch}
+                    onChange={(e) => {
+                      setCatSearch(e.target.value);
+                      setCatPage(1);
+                    }}
+                    placeholder="Search English/Chinese title, ID, Watch ID..."
+                    className="w-full rounded-lg border border-white/12 bg-[#0B0B10] py-2 pl-9 pr-3 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                  />
+                </div>
 
-            <div className="flex flex-col sm:flex-row gap-3">
-              <input
-                type="url"
-                value={rawMoviesUrl}
-                onChange={(e) => setRawMoviesUrl(e.target.value)}
-                placeholder="https://raw.githubusercontent.com/<user>/<repo>/main/movies.json"
-                className="flex-1 rounded-lg border border-white/15 bg-[#0B0B10] px-3.5 py-2.5 text-sm font-mono-tabular text-white focus:border-[#F41E83] focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#dc1775] disabled:opacity-60 px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors"
-              >
-                <RefreshCw className={`h-4 w-4 ${saving ? 'animate-spin' : ''}`} />
-                <span>Save &amp; Sync JSON</span>
-              </button>
+                <select
+                  value={catType}
+                  onChange={(e) => {
+                    setCatType(e.target.value);
+                    setCatPage(1);
+                  }}
+                  className="rounded-lg border border-white/12 bg-[#0B0B10] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                >
+                  <option value="all">All Types</option>
+                  <option value="movie">Movies</option>
+                  <option value="series">Series</option>
+                  <option value="short_drama">Short Dramas</option>
+                  <option value="anime">Anime</option>
+                </select>
+
+                <select
+                  value={catSource}
+                  onChange={(e) => {
+                    setCatSource(e.target.value);
+                    setCatPage(1);
+                  }}
+                  className="rounded-lg border border-white/12 bg-[#0B0B10] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                >
+                  <option value="all">All Sources</option>
+                  <option value="swahili">Swahili Narrated</option>
+                  <option value="hongniu">Hongniu API</option>
+                  <option value="custom">Custom / Core</option>
+                </select>
+
+                <select
+                  value={catDiagnostic}
+                  onChange={(e) => {
+                    setCatDiagnostic(e.target.value);
+                    setCatPage(1);
+                  }}
+                  className="rounded-lg border border-white/12 bg-[#0B0B10] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                >
+                  <option value="all">All Records</option>
+                  <option value="incomplete">Incomplete / Untranslated</option>
+                  <option value="duplicates">Potential Duplicates</option>
+                  <option value="embedded_ad">Skip-Ad Enabled</option>
+                </select>
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-[#12121A] overflow-hidden">
+                <div className="flex items-center justify-between px-4 py-3 border-b border-white/8 text-xs text-zinc-400">
+                  <span>
+                    Showing page {dashboard.items.page} of {dashboard.items.totalPages} (
+                    {dashboard.items.total.toLocaleString()} matches)
+                  </span>
+                </div>
+
+                <div className="divide-y divide-white/6">
+                  {dashboard.items.list.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 hover:bg-white/[0.02]"
+                    >
+                      <div className="flex items-start gap-3 min-w-0">
+                        {item.image ? (
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            referrerPolicy="no-referrer"
+                            className="h-16 w-11 rounded object-cover bg-[#181822] shrink-0"
+                          />
+                        ) : (
+                          <div className="h-16 w-11 rounded bg-[#181822] shrink-0" />
+                        )}
+                        <div className="min-w-0 space-y-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-display text-sm font-bold text-white truncate">
+                              {item.title}
+                            </span>
+                            <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-zinc-200">
+                              {item.contentType || item.kind}
+                            </span>
+                            {item.swahiliNarrated && (
+                              <span className="rounded bg-[#F41E83]/20 border border-[#F41E83]/40 px-1.5 py-0.5 text-[10px] font-bold text-[#F41E83]">
+                                Swahili Narrated
+                              </span>
+                            )}
+                            {item.adConfig?.hasEmbeddedAd && (
+                              <span className="rounded bg-amber-500/20 border border-amber-400/40 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                                Skip Ad → {Math.round((item.adConfig.skipTargetSeconds || 330) / 60)}:
+                                {String((item.adConfig.skipTargetSeconds || 330) % 60).padStart(2, '0')}
+                              </span>
+                            )}
+                            {item.visibility === 'hidden' && (
+                              <span className="rounded bg-rose-500/20 px-1.5 py-0.5 text-[10px] font-bold text-rose-300">
+                                Hidden
+                              </span>
+                            )}
+                          </div>
+                          {item.originalTitle && item.originalTitle !== item.title && (
+                            <p className="text-[11px] text-zinc-400 truncate">
+                              Original: {item.originalTitle}
+                            </p>
+                          )}
+                          <p className="text-[11px] font-mono-tabular text-zinc-500">
+                            {item.contentId} · {item.year} · {item.country} ·{' '}
+                            {item.episodes?.length ? `${item.episodes.length} Ep` : 'Single Video'} ·{' '}
+                            Aspect: {item.videoAspectRatio || 'auto'}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => openEditDrawer(item)}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D1D28] hover:bg-[#F41E83] border border-white/10 px-3 py-2 text-xs font-semibold text-white transition-colors"
+                        >
+                          <Edit3 className="h-3.5 w-3.5" />
+                          <span>Edit / Skip-Ad</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {dashboard.items.totalPages > 1 && (
+                  <div className="flex items-center justify-between border-t border-white/8 px-4 py-3">
+                    <button
+                      type="button"
+                      disabled={catPage <= 1}
+                      onClick={() => setCatPage((p) => Math.max(1, p - 1))}
+                      className="rounded-md bg-white/10 hover:bg-white/15 disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      Previous
+                    </button>
+                    <span className="text-xs font-mono-tabular text-zinc-400">
+                      Page {catPage} / {dashboard.items.totalPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={catPage >= dashboard.items.totalPages}
+                      onClick={() => setCatPage((p) => p + 1)}
+                      className="rounded-md bg-white/10 hover:bg-white/15 disabled:opacity-40 px-3 py-1.5 text-xs font-semibold text-white"
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-          </form>
+          )}
 
-          {/* 3. Quick Add Movie / Animation */}
-          <form
-            onSubmit={handleAddMovie}
-            className="rounded-xl border border-white/10 bg-[#121218] p-5 sm:p-6 space-y-4"
-          >
-            <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <Plus className="h-4 w-4 text-emerald-400" />
-              <span>Add New Movie or Animation</span>
-            </h2>
+          {/* TAB 3: Hongniu API Health, Failover & Pagination Sync */}
+          {activeTab === 'hongniu' && syncState && (
+            <div className="space-y-6">
+              <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-base sm:text-lg font-bold text-white">
+                      Hongniu API Endpoint &amp; Sync Controls
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Active Endpoint:{' '}
+                      <code className="text-emerald-300">{syncState.activeEndpoint}</code>
+                    </p>
+                  </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">Movie Title *</label>
-                <input
-                  type="text"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Wilderness Jungle"
-                  required
-                  className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
-                />
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className="inline-flex items-center gap-2 rounded-lg bg-[#1A1A24] border border-white/10 px-3 py-2 text-xs text-zinc-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={syncState.scheduledSyncEnabled}
+                        onChange={(e) =>
+                          callAdminPost(
+                            '/api/admin/hongniu/sync',
+                            { scheduledSyncEnabled: e.target.checked },
+                            'schedule',
+                            `6-hour scheduled Hongniu sync ${
+                              e.target.checked ? 'enabled' : 'paused'
+                            }`
+                          )
+                        }
+                        className="accent-[#F41E83]"
+                      />
+                      <span>6h Scheduled Sync</span>
+                    </label>
+
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() =>
+                        callAdminPost(
+                          '/api/admin/hongniu/health-check',
+                          {},
+                          'health',
+                          'Completed live Hongniu domain health check'
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-bold text-white"
+                    >
+                      <RefreshCw
+                        className={`h-3.5 w-3.5 ${busyAction === 'health' ? 'animate-spin' : ''}`}
+                      />
+                      <span>Run Health Check</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Progress stats */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-lg bg-[#181822] p-3">
+                    <p className="text-[11px] text-zinc-400">Remote Catalogue Size</p>
+                    <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                      {syncState.totalRemoteRecords.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[#181822] p-3">
+                    <p className="text-[11px] text-zinc-400">Page Progress</p>
+                    <p className="mt-1 font-display text-xl font-bold text-sky-300 font-mono-tabular">
+                      {syncState.lastProcessedPage} / {syncState.totalRemotePages}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[#181822] p-3">
+                    <p className="text-[11px] text-zinc-400">Local Imported Count</p>
+                    <p className="mt-1 font-display text-xl font-bold text-emerald-300 font-mono-tabular">
+                      {syncState.importedCount.toLocaleString()}
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-[#181822] p-3">
+                    <p className="text-[11px] text-zinc-400">Failed Pages</p>
+                    <p className="mt-1 font-display text-xl font-bold text-amber-300 font-mono-tabular">
+                      {syncState.failedPages.length}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap gap-2.5">
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() =>
+                      callAdminPost(
+                        '/api/admin/hongniu/sync',
+                        { mode: 'bootstrap', maxPages: 6 },
+                        'sync-bootstrap',
+                        'Bootstrapped latest Hongniu pages into catalog'
+                      )
+                    }
+                    className="rounded-lg bg-[#F41E83] hover:bg-[#dc1775] disabled:opacity-50 px-4 py-2 text-xs font-bold text-white"
+                  >
+                    Sync Latest (6 Pages)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() =>
+                      callAdminPost(
+                        '/api/admin/hongniu/sync',
+                        { mode: 'incremental', maxPages: 12, hours: 24 },
+                        'sync-inc',
+                        'Completed 24h incremental Hongniu sync'
+                      )
+                    }
+                    className="rounded-lg bg-white/10 hover:bg-white/15 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white"
+                  >
+                    Incremental Sync (24h)
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() =>
+                      callAdminPost(
+                        '/api/admin/hongniu/sync',
+                        { mode: 'full', maxPages: 15 },
+                        'sync-full',
+                        'Imported next 15 paginated Hongniu pages'
+                      )
+                    }
+                    className="rounded-lg bg-[#FF7A1A] hover:bg-[#e5680e] disabled:opacity-50 px-4 py-2 text-xs font-bold text-white"
+                  >
+                    Sync Next 15 Pages (Full Index)
+                  </button>
+                  {syncState.failedPages.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={busyAction !== null}
+                      onClick={() =>
+                        callAdminPost(
+                          '/api/admin/hongniu/sync',
+                          { mode: 'retry_failed', maxPages: 15 },
+                          'sync-retry',
+                          'Retried failed Hongniu pages'
+                        )
+                      }
+                      className="rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 px-4 py-2 text-xs font-bold text-amber-200"
+                    >
+                      Retry Failed Pages ({syncState.failedPages.length})
+                    </button>
+                  )}
+                </div>
+
+                {/* Candidate Domain Table */}
+                <div className="space-y-2 pt-2">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                    Hongniu Source Domain Health Matrix
+                  </h3>
+                  <div className="divide-y divide-white/6 rounded-lg border border-white/8 bg-[#0E0E14]">
+                    {syncState.domains.map((dom) => (
+                      <div
+                        key={dom.id}
+                        className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs"
+                      >
+                        <div>
+                          <p className="font-semibold text-white">
+                            {dom.label}{' '}
+                            {dom.id === syncState.activeDomainId && (
+                              <span className="ml-1 rounded bg-emerald-500/20 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300">
+                                ACTIVE
+                              </span>
+                            )}
+                          </p>
+                          <p className="font-mono-tabular text-[11px] text-zinc-400 break-all">
+                            {dom.apiEndpoint}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {dom.lastLatencyMs !== null && (
+                            <span className="font-mono-tabular text-zinc-400">
+                              {dom.lastLatencyMs}ms
+                            </span>
+                          )}
+                          <span
+                            className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                              dom.status === 'healthy'
+                                ? 'bg-emerald-500/20 text-emerald-300'
+                                : dom.status === 'unsupported'
+                                ? 'bg-zinc-500/20 text-zinc-400'
+                                : 'bg-rose-500/20 text-rose-300'
+                            }`}
+                          >
+                            {dom.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Sync Logs */}
+                {syncState.logs.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-400">
+                      Recent Sync Logs
+                    </h3>
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-white/8 bg-[#0B0B10] divide-y divide-white/5 text-xs">
+                      {syncState.logs.map((log, i) => (
+                        <div key={i} className="flex items-center justify-between gap-2 px-3 py-2">
+                          <span className="text-zinc-300">{log.message}</span>
+                          <span className="font-mono-tabular text-[11px] text-zinc-500 shrink-0">
+                            {new Date(log.timestamp).toLocaleTimeString()}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
+            </div>
+          )}
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  Streaming URL (.m3u8, .mp4, embed) *
-                </label>
-                <input
-                  type="url"
-                  value={streamUrl}
-                  onChange={(e) => setStreamUrl(e.target.value)}
-                  placeholder="https://hn.bfvvs.com/play/.../index.m3u8"
-                  required
-                  className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm font-mono-tabular text-white focus:border-[#F41E83] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  TMDB or IMDb Link
-                </label>
-                <input
-                  type="url"
-                  value={refUrl}
-                  onChange={(e) => setRefUrl(e.target.value)}
-                  placeholder="https://www.themoviedb.org/movie/791523 or https://www.imdb.com/title/tt..."
-                  className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-medium text-zinc-300 mb-1">
-                  Poster Image URL (optional)
-                </label>
-                <input
-                  type="url"
-                  value={posterImage}
-                  onChange={(e) => setPosterImage(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-3 gap-2.5 sm:col-span-2">
+          {/* TAB 4: Gemini Auto-Translation & Validated TMDB */}
+          {activeTab === 'translation' && dashboard && tStats && (
+            <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Main Genre</label>
+                  <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-[#F41E83]" />
+                    <span>Gemini 4 Hydrogen Translation &amp; TMDB Pipeline</span>
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Server-side translation caches English titles permanently and keeps original
+                    Chinese titles stored safely. TMDB key configured:{' '}
+                    <strong className={dashboard.tmdbConfigured ? 'text-emerald-300' : 'text-amber-300'}>
+                      {dashboard.tmdbConfigured ? 'Yes' : 'Not set (TMDB_API_KEY missing)'}
+                    </strong>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() =>
+                      callAdminPost(
+                        '/api/admin/translate/run',
+                        { limit: 35, retryFailed: false },
+                        'translate',
+                        'Executed Gemini English translation batch & updated cache'
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#F41E83] hover:bg-[#dc1775] disabled:opacity-50 px-4 py-2 text-xs font-bold text-white"
+                  >
+                    <Languages className="h-3.5 w-3.5" />
+                    <span>Translate Next 35 Items</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() =>
+                      callAdminPost(
+                        '/api/admin/translate/run',
+                        { limit: 35, retryFailed: true },
+                        'translate-retry',
+                        'Retried failed translations with Gemini'
+                      )
+                    }
+                    className="rounded-lg bg-white/10 hover:bg-white/15 disabled:opacity-50 px-4 py-2 text-xs font-bold text-white"
+                  >
+                    Retry Failed ({tStats.failed})
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                <div className="rounded-lg bg-[#181822] p-3">
+                  <p className="text-[11px] text-zinc-400">Hongniu Records</p>
+                  <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                    {tStats.totalHongniu}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-[#181822] p-3">
+                  <p className="text-[11px] text-zinc-400">Translated (EN)</p>
+                  <p className="mt-1 font-display text-xl font-bold text-emerald-300 font-mono-tabular">
+                    {tStats.translated}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-[#181822] p-3">
+                  <p className="text-[11px] text-zinc-400">Pending Queue</p>
+                  <p className="mt-1 font-display text-xl font-bold text-amber-300 font-mono-tabular">
+                    {tStats.pending}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-[#181822] p-3">
+                  <p className="text-[11px] text-zinc-400">Failed</p>
+                  <p className="mt-1 font-display text-xl font-bold text-rose-300 font-mono-tabular">
+                    {tStats.failed}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-[#181822] p-3">
+                  <p className="text-[11px] text-zinc-400">TMDB Matched</p>
+                  <p className="mt-1 font-display text-xl font-bold text-sky-300 font-mono-tabular">
+                    {tStats.tmdbMatched}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 5: Stream Domains & Custom Movie Publishing */}
+          {activeTab === 'publish' && (
+            <div className="space-y-6">
+              <form
+                onSubmit={handleUpdateDomain}
+                className="rounded-xl border border-white/10 bg-[#121218] p-5 sm:p-6 space-y-4"
+              >
+                <div>
+                  <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-[#FF7A1A]" />
+                    <span>CDN Stream Domain-Lock Switcher</span>
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Swaps only the CDN base domain for domain-locked titles without altering their
+                    play paths or IDs.
+                  </p>
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <input
+                    type="url"
+                    value={hongniuDomain}
+                    onChange={(e) => setHongniuDomain(e.target.value)}
+                    placeholder="https://hn.bfvvs.com"
+                    required
+                    className="flex-1 rounded-lg border border-white/15 bg-[#0B0B10] px-3.5 py-2.5 text-sm font-mono-tabular text-white focus:border-[#F41E83] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={busyAction !== null}
+                    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF7A1A] hover:bg-[#e5680e] disabled:opacity-60 px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    <span>Update CDN Domain</span>
+                  </button>
+                </div>
+              </form>
+
+              <form
+                onSubmit={handleAddMovie}
+                className="rounded-xl border border-white/10 bg-[#121218] p-5 sm:p-6 space-y-4"
+              >
+                <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <Plus className="h-4 w-4 text-emerald-400" />
+                  <span>Publish Custom Title</span>
+                </h2>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                      Title *
+                    </label>
+                    <input
+                      type="text"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      required
+                      className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                      Streaming URL (.m3u8 / .mp4) *
+                    </label>
+                    <input
+                      type="url"
+                      value={streamUrl}
+                      onChange={(e) => setStreamUrl(e.target.value)}
+                      required
+                      className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm font-mono-tabular text-white focus:border-[#F41E83] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                      TMDB / IMDb Link
+                    </label>
+                    <input
+                      type="url"
+                      value={refUrl}
+                      onChange={(e) => setRefUrl(e.target.value)}
+                      className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-300 mb-1">
+                      Poster URL
+                    </label>
+                    <input
+                      type="url"
+                      value={posterImage}
+                      onChange={(e) => setPosterImage(e.target.value)}
+                      className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  <input
+                    type="number"
+                    min={1}
+                    value={movieNumber}
+                    onChange={(e) => setMovieNumber(e.target.value)}
+                    aria-label="Order"
+                    className="rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm font-mono-tabular text-white"
+                  />
                   <select
                     value={genre}
                     onChange={(e) => setGenre(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-2.5 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                    aria-label="Genre"
+                    className="rounded-lg border border-white/15 bg-[#0B0B10] px-2.5 py-2 text-sm text-white"
                   >
                     {MAIN_GENRES.map((g) => (
                       <option key={g} value={g}>
@@ -535,140 +1272,357 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       </option>
                     ))}
                   </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Country</label>
                   <input
                     type="text"
                     value={country}
                     onChange={(e) => setCountry(e.target.value)}
-                    placeholder="USA"
-                    className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                    aria-label="Country"
+                    className="rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm text-white"
                   />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-zinc-300 mb-1">Year</label>
                   <input
                     type="number"
-                    min={1950}
-                    max={2035}
                     value={year}
                     onChange={(e) => setYear(e.target.value)}
-                    className="w-full rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm font-mono-tabular text-white focus:border-[#F41E83] focus:outline-none"
+                    aria-label="Year"
+                    className="rounded-lg border border-white/15 bg-[#0B0B10] px-3 py-2 text-sm font-mono-tabular text-white"
                   />
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
-              <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-300">
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={useHongniuLock}
-                    onChange={(e) => setUseHongniuLock(e.target.checked)}
-                    className="accent-[#FF7A1A]"
-                  />
-                  <span>Domain-lock via Hongniu key</span>
-                </label>
-
-                <label className="inline-flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={swahiliNarrated}
-                    onChange={(e) => setSwahiliNarrated(e.target.checked)}
-                    className="accent-[#F41E83]"
-                  />
-                  <span>Swahili Narrated</span>
-                </label>
-              </div>
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex items-center gap-2 rounded-lg bg-white hover:bg-zinc-200 text-[#0A0A0F] font-bold px-5 py-2.5 text-xs sm:text-sm transition-colors"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Publish Movie</span>
-              </button>
-            </div>
-          </form>
-
-          {/* Custom Movies Added in Admin */}
-          {config && config.customMovies.length > 0 && (
-            <div className="rounded-xl border border-white/10 bg-[#121218] p-5 sm:p-6 space-y-3">
-              <h3 className="font-display text-sm sm:text-base font-bold text-white">
-                Custom Added Movies ({config.customMovies.length})
-              </h3>
-              <div className="space-y-2">
-                {config.customMovies.map((cm) => (
-                  <div
-                    key={cm.id}
-                    className="flex items-center justify-between gap-3 rounded-lg bg-[#0B0B10] border border-white/8 px-3.5 py-2.5"
+                  <select
+                    value={langCode}
+                    onChange={(e) => setLangCode(e.target.value)}
+                    aria-label="Language"
+                    className="rounded-lg border border-white/15 bg-[#0B0B10] px-2.5 py-2 text-sm text-white"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">
-                        {cm.title}{' '}
-                        <span className="text-xs font-normal text-zinc-400">
-                          ({cm.year} · {cm.genre} · {cm.country})
-                        </span>
-                      </p>
-                      <p className="text-[11px] font-mono-tabular text-zinc-500 truncate">
-                        {cm.streamDomainKey && cm.streamPath
-                          ? `[${cm.streamDomainKey}] ${cm.streamPath}`
-                          : cm.streamUrl}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCustomMovie(cm.id)}
-                      aria-label={`Remove ${cm.title}`}
-                      className="rounded-md p-2 text-zinc-400 hover:text-rose-400 hover:bg-white/5 transition-colors"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    {ADMIN_LANGUAGE_CODES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={useHongniuLock}
+                      onChange={(e) => setUseHongniuLock(e.target.checked)}
+                      className="accent-[#FF7A1A]"
+                    />
+                    <span>Domain-lock via Hongniu key</span>
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={busyAction !== null}
+                    className="inline-flex items-center gap-2 rounded-lg bg-white hover:bg-zinc-200 text-[#0A0A0F] font-bold px-5 py-2.5 text-xs sm:text-sm"
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Publish Title</span>
+                  </button>
+                </div>
+              </form>
+
+              {config && config.customMovies.length > 0 && (
+                <div className="rounded-xl border border-white/10 bg-[#121218] p-5 space-y-3">
+                  <h3 className="font-display text-sm sm:text-base font-bold text-white">
+                    Custom Published Titles ({config.customMovies.length})
+                  </h3>
+                  <div className="space-y-2">
+                    {config.customMovies.map((cm) => (
+                      <div
+                        key={cm.id}
+                        className="flex items-center justify-between gap-3 rounded-lg bg-[#0B0B10] border border-white/8 px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-white truncate">
+                            {cm.title} ({cm.year} · {cm.genre} · {cm.country})
+                          </p>
+                          <p className="text-[11px] font-mono-tabular text-zinc-500 truncate">
+                            {cm.streamUrl}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteCustomMovie(cm.id)}
+                          aria-label={`Remove ${cm.title}`}
+                          className="rounded-md p-2 text-zinc-400 hover:text-rose-400"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                </div>
+              )}
             </div>
           )}
 
-          {/* Export Ready movies.json for GitHub */}
-          <div className="rounded-xl border border-white/10 bg-[#121218] p-5 sm:p-6 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="font-display text-sm sm:text-base font-bold text-white">
-                  Export <code className="text-[#FF7A1A]">movies.json</code> for GitHub
-                </h3>
-                <p className="text-xs text-zinc-400">
-                  Copy or download this formatted JSON directly into your GitHub repository.
+          {/* TAB 6: Shared Android Compatible Schema */}
+          {activeTab === 'android' && (
+            <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 sm:p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                    <Smartphone className="h-4 w-4 text-[#F41E83]" />
+                    <span>Unified Web &amp; Android Catalog Endpoint</span>
+                  </h2>
+                  <p className="text-xs text-zinc-400 mt-0.5">
+                    Identical content types, orientation metadata, per-movie Skip-Ad configuration,
+                    and translated fields shared between web and Android.
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(androidEndpointUrl);
+                    setCopiedEndpoint(true);
+                    window.setTimeout(() => setCopiedEndpoint(false), 1800);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-semibold text-white"
+                >
+                  {copiedEndpoint ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedEndpoint ? 'Copied' : 'Copy Endpoint URL'}</span>
+                </button>
+              </div>
+
+              <div className="rounded-lg border border-white/8 bg-[#09090E] p-3.5 font-mono-tabular text-xs text-emerald-300 overflow-x-auto">
+                GET {androidEndpointUrl}?page=1&amp;limit=40&amp;contentType=all
+              </div>
+
+              <pre className="rounded-lg border border-white/8 bg-[#09090E] p-4 text-[11px] font-mono-tabular text-zinc-300 overflow-x-auto">
+{`{
+  "schemaVersion": "1.0",
+  "platform": "neliplay-shared",
+  "counts": { "total": ..., "movies": ..., "series": ..., "anime": ..., "shortDramas": ..., "swahiliNarrated": ... },
+  "items": [
+    {
+      "id": "...",
+      "contentType": "movie | series | anime | short_drama",
+      "title": "English Title",
+      "originalTitle": "Chinese Title (optional)",
+      "videoAspectRatio": "16:9 | 9:16 | auto",
+      "adConfig": { "hasEmbeddedAd": false, "adDurationSeconds": 330, "skipWindowSeconds": 60, "skipTargetSeconds": 330 },
+      "swahiliNarrated": true,
+      "streamUrl": "https://...",
+      "episodes": [...]
+    }
+  ]
+}`}
+              </pre>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Per-Item Metadata & Skip-Ad Edit Modal */}
+      {editingItem && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        >
+          <form
+            onSubmit={handleSaveItemOverride}
+            className="w-full max-w-xl rounded-2xl border border-white/15 bg-[#12121A] p-5 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 pb-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#F41E83]">
+                  Edit Metadata &amp; Skip-Ad
+                </p>
+                <h2 className="font-display text-lg font-extrabold text-white truncate">
+                  {editingItem.title}
+                </h2>
+                <p className="text-[11px] font-mono-tabular text-zinc-400">
+                  {editingItem.id} · {editingItem.contentId}
                 </p>
               </div>
-              <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="rounded-lg bg-white/10 p-2 text-zinc-300 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  Display Title (English)
+                </label>
+                <input
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full rounded-lg border border-white/15 bg-[#0A0A0F] px-3 py-2 text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-zinc-300 mb-1">
+                  Synopsis (English)
+                </label>
+                <textarea
+                  rows={3}
+                  value={editSynopsis}
+                  onChange={(e) => setEditSynopsis(e.target.value)}
+                  className="w-full rounded-lg border border-white/15 bg-[#0A0A0F] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">Category</label>
+                  <select
+                    value={editContentType}
+                    onChange={(e) => setEditContentType(e.target.value as ContentCategory)}
+                    className="w-full rounded-lg border border-white/15 bg-[#0A0A0F] px-2.5 py-2 text-xs sm:text-sm text-white"
+                  >
+                    <option value="movie">Movie</option>
+                    <option value="series">Series</option>
+                    <option value="short_drama">Short Drama</option>
+                    <option value="anime">Anime</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">Aspect Ratio</label>
+                  <select
+                    value={editAspect}
+                    onChange={(e) => setEditAspect(e.target.value as 'auto' | '16:9' | '9:16')}
+                    className="w-full rounded-lg border border-white/15 bg-[#0A0A0F] px-2.5 py-2 text-xs sm:text-sm text-white"
+                  >
+                    <option value="auto">Auto Detect</option>
+                    <option value="16:9">16:9 Widescreen</option>
+                    <option value="9:16">9:16 Vertical</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-zinc-300 mb-1">TMDB ID</label>
+                  <input
+                    type="number"
+                    value={editTmdbId}
+                    onChange={(e) => setEditTmdbId(e.target.value)}
+                    placeholder="Optional"
+                    className="w-full rounded-lg border border-white/15 bg-[#0A0A0F] px-3 py-2 text-sm font-mono-tabular text-white"
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-1">
                 <button
                   type="button"
-                  onClick={handleCopyJson}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3 py-2 text-xs font-semibold text-white transition-colors"
+                  onClick={() =>
+                    setEditVisibility((v) => (v === 'public' ? 'hidden' : 'public'))
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold border ${
+                    editVisibility === 'public'
+                      ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                      : 'bg-rose-500/15 border-rose-400/35 text-rose-300'
+                  }`}
                 >
-                  {copiedJson ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copiedJson ? 'Copied' : 'Copy JSON'}</span>
+                  {editVisibility === 'public' ? (
+                    <Eye className="h-3.5 w-3.5" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5" />
+                  )}
+                  <span>Visibility: {editVisibility}</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={handleDownloadJson}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3 py-2 text-xs font-semibold text-white transition-colors"
-                >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>Download movies.json</span>
-                </button>
+
+                <label className="inline-flex items-center gap-2 text-xs text-zinc-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={editRightsVerified}
+                    onChange={(e) => setEditRightsVerified(e.target.checked)}
+                    className="accent-[#F41E83]"
+                  />
+                  <span>Rights Verified</span>
+                </label>
+              </div>
+
+              {/* Per-Movie Embedded Ad Skip Configuration */}
+              <div className="rounded-xl border border-white/10 bg-[#181822] p-4 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-white">Per-Title Embedded Intro Ad Skip</p>
+                    <p className="text-[11px] text-zinc-400">
+                      Only enable if THIS specific stream actually contains an embedded intro ad.
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={editAdConfig.hasEmbeddedAd}
+                    onChange={(e) =>
+                      setEditAdConfig((prev) => ({ ...prev, hasEmbeddedAd: e.target.checked }))
+                    }
+                    className="h-4.5 w-4.5 accent-[#F41E83] cursor-pointer"
+                  />
+                </div>
+
+                {editAdConfig.hasEmbeddedAd && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                    <div>
+                      <label className="block text-[11px] text-zinc-300 mb-1">
+                        Skip Window (sec, default 60)
+                      </label>
+                      <input
+                        type="number"
+                        min={5}
+                        max={600}
+                        value={editAdConfig.skipWindowSeconds}
+                        onChange={(e) =>
+                          setEditAdConfig((prev) => ({
+                            ...prev,
+                            skipWindowSeconds: Number(e.target.value) || 60,
+                          }))
+                        }
+                        className="w-full rounded-lg border border-white/15 bg-[#0A0A0F] px-3 py-1.5 text-xs font-mono-tabular text-white"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] text-zinc-300 mb-1">
+                        Skip Target (sec, e.g. 330 = 05:30)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={3600}
+                        value={editAdConfig.skipTargetSeconds}
+                        onChange={(e) => {
+                          const target = Number(e.target.value) || 330;
+                          setEditAdConfig((prev) => ({
+                            ...prev,
+                            skipTargetSeconds: target,
+                            adDurationSeconds: target,
+                          }));
+                        }}
+                        className="w-full rounded-lg border border-white/15 bg-[#0A0A0F] px-3 py-1.5 text-xs font-mono-tabular text-white"
+                      />
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-            <pre className="max-h-56 overflow-auto rounded-lg bg-[#09090D] p-3.5 text-[11px] font-mono-tabular text-zinc-300 border border-white/8">
-              {exportMoviesJsonText}
-            </pre>
-          </div>
+
+            <div className="flex items-center justify-end gap-3 border-t border-white/10 pt-4">
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="rounded-lg bg-white/10 hover:bg-white/15 px-4 py-2 text-xs font-semibold text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busyAction === 'override'}
+                className="rounded-lg bg-[#F41E83] hover:bg-[#dc1775] disabled:opacity-50 px-5 py-2 text-xs font-bold text-white"
+              >
+                Save Changes
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>

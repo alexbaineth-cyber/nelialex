@@ -1,0 +1,284 @@
+import fs from 'fs';
+import path from 'path';
+import type {
+  AdminItemOverride,
+  HongniuDomainConfig,
+  HongniuSyncState,
+  MeasuredTelemetryStore,
+  ServerMediaRecord,
+  TranslationCacheEntry,
+} from './shared-types.ts';
+
+export const DATA_DIR = path.resolve(process.cwd(), 'data');
+
+function ensureDataDir(): void {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+}
+
+function safeDataPath(filename: string): string {
+  ensureDataDir();
+  const target = path.resolve(DATA_DIR, filename);
+  if (!target.startsWith(DATA_DIR + path.sep)) {
+    throw new Error(`Unsafe data path: ${filename}`);
+  }
+  return target;
+}
+
+function readJsonSafe<T>(filename: string, fallback: T): T {
+  try {
+    const file = safeDataPath(filename);
+    if (!fs.existsSync(file)) return fallback;
+    const raw = fs.readFileSync(file, 'utf-8');
+    if (!raw.trim()) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJsonSafe<T>(filename: string, value: T): void {
+  const file = safeDataPath(filename);
+  const tmpFile = `${file}.tmp`;
+  fs.writeFileSync(tmpFile, JSON.stringify(value, null, 2), 'utf-8');
+  fs.renameSync(tmpFile, file);
+}
+
+export const DEFAULT_HONGNIU_DOMAINS: HongniuDomainConfig[] = [
+  {
+    host: 'www.hongniuzy2.com',
+    label: 'Primary JSON (hnm3u8)',
+    apiPath: '/api.php/provide/vod/from/hnm3u8/at/josn/',
+    format: 'json',
+    role: 'primary',
+    verified: true,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuzy3.com',
+    label: 'Backup JSON (hnm3u8)',
+    apiPath: '/api.php/provide/vod/from/hnm3u8/at/josn/',
+    format: 'json',
+    role: 'backup',
+    verified: true,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuzy2.com',
+    label: 'Primary Full JSON (all sources)',
+    apiPath: '/api.php/provide/vod/at/josn/',
+    format: 'json',
+    role: 'backup',
+    verified: true,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuzy2.com',
+    label: 'Primary XML Feed',
+    apiPath: '/api.php/provide/vod/at/xml/',
+    format: 'xml',
+    role: 'candidate',
+    verified: true,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuzy2.com',
+    label: 'Primary XML (hnyun)',
+    apiPath: '/api.php/provide/vod/from/hnyun/at/xml/',
+    format: 'xml',
+    role: 'candidate',
+    verified: true,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuziyuan.net',
+    label: 'Candidate Domain (hongniuziyuan.net)',
+    apiPath: '/api.php/provide/vod/at/josn/',
+    format: 'json',
+    role: 'candidate',
+    verified: false,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuzy.net',
+    label: 'Candidate Domain (hongniuzy.net)',
+    apiPath: '/api.php/provide/vod/at/josn/',
+    format: 'json',
+    role: 'candidate',
+    verified: false,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuziyuan.com',
+    label: 'Candidate Domain (hongniuziyuan.com)',
+    apiPath: '/api.php/provide/vod/at/josn/',
+    format: 'json',
+    role: 'candidate',
+    verified: false,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuzy.com',
+    label: 'Candidate Domain (hongniuzy.com)',
+    apiPath: '/api.php/provide/vod/at/josn/',
+    format: 'json',
+    role: 'candidate',
+    verified: false,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+  {
+    host: 'www.hongniuzy.tv',
+    label: 'Candidate Domain (hongniuzy.tv)',
+    apiPath: '/api.php/provide/vod/at/josn/',
+    format: 'json',
+    role: 'candidate',
+    verified: false,
+    lastCheckedAt: null,
+    lastStatus: 'untested',
+  },
+];
+
+export function createDefaultSyncState(): HongniuSyncState {
+  return {
+    activeEndpoint: 'https://www.hongniuzy2.com/api.php/provide/vod/from/hnm3u8/at/josn/',
+    primaryHost: 'www.hongniuzy2.com',
+    backupHost: 'www.hongniuzy3.com',
+    failoverActive: false,
+    failoverReason: null,
+    lastFailoverAt: null,
+    totalRemoteRecords: 0,
+    totalRemotePages: 0,
+    lastProcessedPage: 0,
+    importedCount: 0,
+    updatedCount: 0,
+    skippedCount: 0,
+    failedPages: [],
+    isSyncing: false,
+    activeSyncMode: null,
+    scheduledSyncEnabled: true,
+    lastSyncedAt: null,
+    lastHealthCheckAt: null,
+    lastError: null,
+    domains: DEFAULT_HONGNIU_DOMAINS,
+    logs: [],
+  };
+}
+
+export function loadHongniuCatalogueStore(): Record<string, ServerMediaRecord> {
+  const raw = readJsonSafe<Record<string, ServerMediaRecord> | ServerMediaRecord[]>(
+    'hongniu-catalogue.json',
+    {}
+  );
+  if (Array.isArray(raw)) {
+    const map: Record<string, ServerMediaRecord> = {};
+    for (const item of raw) {
+      if (item && item.id) map[item.id] = item;
+    }
+    return map;
+  }
+  return raw && typeof raw === 'object' ? raw : {};
+}
+
+export function saveHongniuCatalogueStore(map: Record<string, ServerMediaRecord>): void {
+  writeJsonSafe('hongniu-catalogue.json', map);
+}
+
+export function loadHongniuSyncState(): HongniuSyncState {
+  const saved = readJsonSafe<Partial<HongniuSyncState>>('hongniu-sync-state.json', {});
+  const defaults = createDefaultSyncState();
+  return {
+    ...defaults,
+    ...saved,
+    isSyncing: false, // Always clear stale running lock on startup
+    domains: Array.isArray(saved.domains) && saved.domains.length > 0 ? saved.domains : defaults.domains,
+    logs: Array.isArray(saved.logs) ? saved.logs.slice(0, 60) : [],
+    failedPages: Array.isArray(saved.failedPages) ? saved.failedPages : [],
+  };
+}
+
+export function saveHongniuSyncState(state: HongniuSyncState): void {
+  writeJsonSafe('hongniu-sync-state.json', {
+    ...state,
+    logs: (state.logs || []).slice(0, 60),
+  });
+}
+
+export function loadTranslationCache(): Record<string, TranslationCacheEntry> {
+  return readJsonSafe<Record<string, TranslationCacheEntry>>('translation-cache.json', {});
+}
+
+export function saveTranslationCache(cache: Record<string, TranslationCacheEntry>): void {
+  writeJsonSafe('translation-cache.json', cache);
+}
+
+export interface TmdbCacheRecord {
+  tmdbId: number | null;
+  mediaType?: 'movie' | 'tv';
+  title?: string;
+  overview?: string;
+  poster?: string;
+  backdrop?: string;
+  rating?: number;
+  votes?: string;
+  genres?: string[];
+  runtime?: number;
+  country?: string;
+  year?: number;
+  castIds?: string[];
+  matchedAt: number;
+  status: 'matched' | 'unmatched';
+}
+
+export function loadTmdbCache(): Record<string, TmdbCacheRecord> {
+  return readJsonSafe<Record<string, TmdbCacheRecord>>('tmdb-cache.json', {});
+}
+
+export function saveTmdbCache(cache: Record<string, TmdbCacheRecord>): void {
+  writeJsonSafe('tmdb-cache.json', cache);
+}
+
+export function loadAdminOverrides(): Record<string, AdminItemOverride> {
+  return readJsonSafe<Record<string, AdminItemOverride>>('admin-overrides.json', {});
+}
+
+export function saveAdminOverrides(overrides: Record<string, AdminItemOverride>): void {
+  writeJsonSafe('admin-overrides.json', overrides);
+}
+
+export function loadTelemetryStore(): MeasuredTelemetryStore {
+  const defaults: MeasuredTelemetryStore = {
+    playbackErrors: 0,
+    downloadErrors: 0,
+    totalPlays: 0,
+    viewCountsById: {},
+    recentEvents: [],
+  };
+  const saved = readJsonSafe<Partial<MeasuredTelemetryStore>>('telemetry.json', defaults);
+  return {
+    playbackErrors: Number(saved.playbackErrors || 0),
+    downloadErrors: Number(saved.downloadErrors || 0),
+    totalPlays: Number(saved.totalPlays || 0),
+    viewCountsById:
+      saved.viewCountsById && typeof saved.viewCountsById === 'object'
+        ? saved.viewCountsById
+        : {},
+    recentEvents: Array.isArray(saved.recentEvents) ? saved.recentEvents.slice(0, 100) : [],
+  };
+}
+
+export function saveTelemetryStore(store: MeasuredTelemetryStore): void {
+  writeJsonSafe('telemetry.json', {
+    ...store,
+    recentEvents: store.recentEvents.slice(0, 100),
+  });
+}

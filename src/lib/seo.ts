@@ -131,10 +131,10 @@ export function updateDocumentSeo(options: {
   }
 
   // 3. Country / Genre / Year / Swahili Narrated Filtered SEO
-  if ((activePage === 'movies' || activePage === 'series') && filters) {
+  if ((activePage === 'movies' || activePage === 'series' || activePage === 'anime' || activePage === 'short_drama') && filters) {
     if (filters.country && filters.country !== 'All') {
       const demonym = countryToDemonym(filters.country);
-      const kindWord = activePage === 'series' ? 'Series' : 'Movies';
+      const kindWord = activePage === 'series' ? 'Series' : activePage === 'anime' ? 'Anime' : activePage === 'short_drama' ? 'Short Dramas' : 'Movies';
       const title = `Watch All ${demonym} ${kindWord} on NeliPlay`;
       const desc = `Watch all ${demonym} ${kindWord.toLowerCase()} in HD and Swahili narrated on NeliPlay. Stream ${filters.country} cinema online now.`;
       const canonicalUrl = `${origin}/country/${slugifyCategory(filters.country)}`;
@@ -151,7 +151,7 @@ export function updateDocumentSeo(options: {
     }
 
     if (filters.genre && filters.genre !== 'All') {
-      const kindWord = activePage === 'series' ? 'Series' : 'Movies';
+      const kindWord = activePage === 'series' ? 'Series' : activePage === 'anime' ? 'Anime' : activePage === 'short_drama' ? 'Short Dramas' : 'Movies';
       const title = `Watch All ${filters.genre} ${kindWord} on NeliPlay`;
       const desc = `Stream top ${filters.genre} ${kindWord.toLowerCase()} in HD and Swahili narrated on NeliPlay.`;
       const canonicalUrl = `${origin}/genre/${slugifyCategory(filters.genre)}`;
@@ -186,8 +186,8 @@ export function updateDocumentSeo(options: {
 
   const pageLabels: Record<PageView, { title: string; desc: string; path: string }> = {
     home: {
-      title: 'NeliPlay — Watch Movies, Series, Swahili Narrated & Live TV Online',
-      desc: 'Stream international movies, Chinese & Korean dramas, Swahili narrated films, and Live TV channels in HD on NeliPlay.',
+      title: 'NeliPlay — Watch Movies, Series, Short Dramas, Anime & Live TV',
+      desc: 'Stream international movies, Chinese & Korean dramas, vertical Short Dramas, Anime, Swahili narrated films, and Live TV channels in HD on NeliPlay.',
       path: '/',
     },
     movies: {
@@ -200,24 +200,34 @@ export function updateDocumentSeo(options: {
       desc: 'Stream top international and Swahili TV series with full seasons and subtitles on NeliPlay.',
       path: '/series',
     },
+    anime: {
+      title: 'Watch Anime & Donghua Series Online | NeliPlay',
+      desc: 'Stream Chinese donghua, Japanese anime series, and animated films in HD on NeliPlay.',
+      path: '/anime',
+    },
+    short_drama: {
+      title: 'Watch Short Dramas Online | NeliPlay',
+      desc: 'Watch vertical 9:16 short dramas, serialized mini-episodes, and trending reels on NeliPlay.',
+      path: '/short-dramas',
+    },
     live: {
-      title: 'Live TV Channels — Sports, News, Movies & Kids | NeliPlay',
-      desc: 'Watch 41 live sports, news, kids, and movie TV channels online in HD on NeliPlay.',
+      title: 'Live TV Channels — News, Movies & Kids | NeliPlay',
+      desc: 'Watch live news, kids, lifestyle, and movie TV channels online in HD on NeliPlay.',
       path: '/live',
     },
     search: {
-      title: 'Search Movies, Countries, Genres & Content IDs | NeliPlay',
-      desc: 'Search movies by country, genre, year, Content ID, Watch ID, or Live TV channel on NeliPlay.',
+      title: 'Search Movies, Short Dramas, Anime & Content IDs | NeliPlay',
+      desc: 'Search movies, short dramas, anime, countries, genres, Content ID, Watch ID, or Live TV channels on NeliPlay.',
       path: '/search',
     },
     saved: {
-      title: 'My Account, Watchlist & Language Settings | NeliPlay',
-      desc: 'Manage your NeliPlay watchlist, history, and 10 international language settings.',
+      title: 'My Account, Watchlist & Downloads | NeliPlay',
+      desc: 'Manage your NeliPlay watchlist, history, offline downloads, and 10 international language settings.',
       path: '/',
     },
     admin: {
       title: 'NeliPlay Admin Console',
-      desc: 'Manage NeliPlay catalog domains and GitHub Raw movie sync.',
+      desc: 'Manage NeliPlay catalog, Hongniu API sync, Gemini translation, and Skip-Ad controls.',
       path: '/admin',
     },
   };
@@ -227,6 +237,7 @@ export function updateDocumentSeo(options: {
   const canonicalUrl = `${origin}${info.path}`;
 
   document.title = info.title;
+  setMetaTag('meta[name="robots"]', 'name', 'robots', activePage === 'admin' ? 'noindex, nofollow' : 'index, follow');
   setMetaTag('meta[name="description"]', 'name', 'description', info.desc);
   setMetaTag('meta[property="og:title"]', 'property', 'og:title', info.title);
   setMetaTag('meta[property="og:description"]', 'property', 'og:description', info.desc);
