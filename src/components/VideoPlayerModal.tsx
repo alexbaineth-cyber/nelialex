@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import {
   Airplay,
@@ -10,8 +10,10 @@ import {
   Languages,
   ListVideo,
   Maximize,
+  Maximize2,
   Minimize,
   Pause,
+  PictureInPicture2,
   Play,
   RotateCcw,
   RotateCw,
@@ -20,7 +22,9 @@ import {
   Tv,
   Volume2,
   VolumeX,
+  WifiOff,
   X,
+  Zap,
 } from 'lucide-react';
 import {
   AudioTrackOption,
@@ -30,7 +34,14 @@ import {
   VideoQualityPref,
 } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
-import { getAdaptiveHlsConfig } from '../lib/network';
+import {
+  getAdaptiveHlsConfig,
+  getNavigatorConnection,
+  getNetworkQualitySnapshot,
+  measureNetworkProbe,
+  NetworkQualitySnapshot,
+  prefetchStreamBoostChunk,
+} from '../lib/network';
 import { getOfflinePlayableBlobUrl } from '../lib/offlineDownloads';
 import {
   ensureGoogleCastInitialized,
@@ -54,6 +65,8 @@ interface VideoPlayerModalProps {
   defaultQuality?: VideoQualityPref;
   defaultSubtitle?: SubtitlePref;
   autoplayNext?: boolean;
+  isMinimized?: boolean;
+  onToggleMinimize?: () => void;
   onSaveProgress: (
     mediaId: string,
     currentTimeSec: number,
@@ -185,17 +198,20 @@ function resolveStreamSource(
     }
 
     // Only proxy insecure HTTP streams (mixed-content restriction) or archive.org raw file URLs.
-    // Bunny CDN (.b-cdn.net) supports native HTTP 206 Range + CORS directly at edge speeds.
+    // Bunny CDN (.b-cdn.net) MP4s support direct CORS + no-referrer playback, while .b-cdn.net HLS uses XHR and prefers proxy.
+    const isBunnyCdn = host.endsWith('.b-cdn.net');
     const needsProxyForHotlinkOrHttp =
       parsed.protocol === 'http:' || host.endsWith('.archive.org');
+    const isHlsManifest = pathLower.includes('.m3u8') || parsed.searchParams.get('format') === 'm3u8';
 
-    // Direct-first for HTTPS HLS manifests (fast startup across WiFi & mobile data), bidirectional fallback on error
-    if (pathLower.includes('.m3u8') || parsed.searchParams.get('format') === 'm3u8') {
+    // Direct-first for HTTPS HLS manifests (proxy-first for Bunny CDN HLS since XHR sends document Referer -> 403)
+    if (isHlsManifest) {
+      const preferHlsProxy = needsProxyForHotlinkOrHttp || isBunnyCdn;
       return {
         kind: 'hls',
-        url: needsProxyForHotlinkOrHttp ? toProxiedStreamUrl(cleanUrl) : cleanUrl,
+        url: preferHlsProxy ? toProxiedStreamUrl(cleanUrl) : cleanUrl,
         rawUrl: cleanUrl,
-        preferProxy: needsProxyForHotlinkOrHttp,
+        preferProxy: preferHlsProxy,
       };
     }
 
@@ -221,6 +237,8 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   defaultQuality = 'Auto',
   defaultSubtitle: _defaultSubtitle,
   autoplayNext = true,
+  isMinimized = false,
+  onToggleMinimize,
   onSaveProgress,
   onClose,
 }) => {
@@ -325,11 +343,31 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const [retryNonce, setRetryNonce] = useState(0);
   const [isBuffering, setIsBuffering] = useState(true);
   const [bufferPercent, setBufferPercent] = useState(1);
+  const [bufferBoostEnabled, setBufferBoostEnabled] = useState(true);
+  const [measuredMbps, setMeasuredMbps] = useState<number | null>(null);
+  const [measuredRttMs, setMeasuredRttMs] = useState<number | null>(null);
+  const [bufferedAheadSec, setBufferedAheadSec] = useState<number>(0);
+  const [isBoostPrefetching, setIsBoostPrefetching] = useState(false);
+  const [isNativePip, setIsNativePip] = useState(false);
+  const [netStatusTick, setNetStatusTick] = useState(0);
   const idleTimerRef = useRef<number | null>(null);
   const feedbackTimerRef = useRef<number | null>(null);
   const hlsRecoverAttemptsRef = useRef(0);
   const pendingSeekSecRef = useRef<number | null>(null);
   const playReportedRef = useRef<string | null>(null);
+  const bufferBoostRef = useRef(bufferBoostEnabled);
+  bufferBoostRef.current = bufferBoostEnabled;
+  const prefetchedRangesRef = useRef<Set<string>>(new Set());
+  const disabledPrefetchUrlsRef = useRef<Set<string>>(new Set());
+
+  const pipSupported =
+    typeof document !== 'undefined' &&
+    Boolean((document as Document & { pictureInPictureEnabled?: boolean }).pictureInPictureEnabled);
+
+  const networkQuality: NetworkQualitySnapshot = useMemo(() => {
+    void netStatusTick;
+    return getNetworkQualitySnapshot(measuredMbps, measuredRttMs);
+  }, [measuredMbps, measuredRttMs, netStatusTick]);
 
   // Google Cast & Apple AirPlay TV casting state
   const [castReady, setCastReady] = useState(false);
@@ -487,14 +525,19 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const updateBufferFromVideo = (v: HTMLVideoElement) => {
     if (v.buffered && v.buffered.length > 0) {
       const now = v.currentTime || 0;
+      let maxAhead = 0;
       for (let i = 0; i < v.buffered.length; i += 1) {
         if (v.buffered.end(i) >= now) {
           const ahead = v.buffered.end(i) - now;
+          if (ahead > maxAhead) maxAhead = ahead;
           const pct = Math.min(99, Math.max(12, Math.round((ahead / 4) * 100)));
           setBufferPercent((prev) => Math.max(prev, pct));
           break;
         }
       }
+      setBufferedAheadSec(Math.max(0, Math.round(maxAhead)));
+    } else {
+      setBufferedAheadSec(0);
     }
   };
 
@@ -534,7 +577,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     setBufferPercent((p) => Math.max(p, 8));
 
     if (Hls.isSupported()) {
-      const hls = new Hls(getAdaptiveHlsConfig(false));
+      const hls = new Hls(getAdaptiveHlsConfig(false, bufferBoostRef.current));
       hlsRef.current = hls;
       hls.loadSource(effectiveMediaUrl);
       hls.attachMedia(video);
@@ -577,9 +620,22 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         setBufferPercent((p) => Math.max(p, 60));
       });
 
-      hls.on(Hls.Events.FRAG_LOADED, () => {
+      hls.on(Hls.Events.FRAG_LOADED, (_evt, data) => {
         hlsRecoverAttemptsRef.current = 0;
         setBufferPercent((p) => Math.max(p, 88));
+        const stats = data?.frag?.stats;
+        const loaded = stats?.loaded || 0;
+        const loadingStart = stats?.loading?.start || 0;
+        const loadingEnd = stats?.loading?.end || 0;
+        const elapsedMs = loadingEnd > loadingStart ? loadingEnd - loadingStart : 0;
+        if (loaded > 16 * 1024 && elapsedMs >= 8) {
+          const fragMbps = (loaded * 8) / (elapsedMs * 1000);
+          if (Number.isFinite(fragMbps) && fragMbps > 0.05) {
+            setMeasuredMbps((prev) =>
+              prev !== null ? Number((prev * 0.55 + fragMbps * 0.45).toFixed(1)) : Number(fragMbps.toFixed(1))
+            );
+          }
+        }
         if (video.videoWidth > 0 && video.videoHeight > 0) {
           setDetectedDimensions({ w: video.videoWidth, h: video.videoHeight });
         }
@@ -587,6 +643,19 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
       hls.on(Hls.Events.ERROR, (_evt, data) => {
         if (data.fatal) {
+          const httpStatus = data.response?.code;
+          if (httpStatus === 401 || httpStatus === 403) {
+            if (!fallbackAttempted && resolvedStream?.rawUrl) {
+              hls.destroy();
+              hlsRef.current = null;
+              hlsRecoverAttemptsRef.current = 0;
+              setBufferPercent(20);
+              setFallbackAttempted(true);
+              setUseProxyFallback(true);
+              setIsPlaying(true);
+              return;
+            }
+          }
           if (hlsRecoverAttemptsRef.current < 2) {
             hlsRecoverAttemptsRef.current += 1;
             if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
@@ -607,6 +676,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             setBufferPercent(20);
             setFallbackAttempted(true);
             setUseProxyFallback((prev) => !prev);
+            setIsPlaying(true);
             return;
           }
           setIsBuffering(false);
@@ -631,6 +701,238 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     }
     return undefined;
   }, [effectiveMediaUrl, effectiveStreamKind, fallbackAttempted, initialTimeSec, resolvedStream, retryNonce]);
+
+  const runNetworkProbe = useCallback(async () => {
+    const sample = await measureNetworkProbe();
+    if (sample) {
+      setMeasuredMbps((prev) =>
+        prev !== null ? Number((prev * 0.5 + sample.mbps * 0.5).toFixed(1)) : sample.mbps
+      );
+      setMeasuredRttMs(sample.rttMs);
+    }
+    setNetStatusTick((t) => t + 1);
+  }, []);
+
+  // Real-time Network Quality monitoring via browser NetworkInformation + live probe
+  useEffect(() => {
+    runNetworkProbe();
+    const interval = window.setInterval(() => {
+      if (navigator.onLine) runNetworkProbe();
+    }, 25000);
+
+    const onNetChange = () => {
+      setNetStatusTick((t) => t + 1);
+      if (navigator.onLine) runNetworkProbe();
+    };
+
+    window.addEventListener('online', onNetChange);
+    window.addEventListener('offline', onNetChange);
+    const conn = getNavigatorConnection();
+    conn?.addEventListener?.('change', onNetChange);
+
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener('online', onNetChange);
+      window.removeEventListener('offline', onNetChange);
+      conn?.removeEventListener?.('change', onNetChange);
+    };
+  }, [runNetworkProbe]);
+
+  // Apply Buffer Speed Booster dynamically to active HLS.js instance
+  useEffect(() => {
+    const hls = hlsRef.current;
+    if (!hls) return;
+    const cfg = getAdaptiveHlsConfig(false, bufferBoostEnabled);
+    Object.assign(hls.config, cfg);
+    if (bufferBoostEnabled) {
+      try {
+        hls.startLoad();
+      } catch {
+        // Ignore if not attached
+      }
+    }
+  }, [bufferBoostEnabled]);
+
+  // Reset MP4 boost prefetch tracking on source switch
+  useEffect(() => {
+    prefetchedRangesRef.current.clear();
+    setBufferedAheadSec(0);
+  }, [effectiveMediaUrl]);
+
+  // MP4 Range Pre-warming Buffer Booster (downloads upcoming 1.25 MB chunks ahead of playhead)
+  useEffect(() => {
+    if (
+      !bufferBoostEnabled ||
+      effectiveStreamKind !== 'video' ||
+      !effectiveMediaUrl ||
+      Boolean(offlineBlobUrl) ||
+      videoError ||
+      isCastingRemote
+    ) {
+      setIsBoostPrefetching(false);
+      return undefined;
+    }
+
+    if (disabledPrefetchUrlsRef.current.has(effectiveMediaUrl)) {
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    const tickPrefetch = async () => {
+      const video = videoRef.current;
+      if (!active || !video || video.readyState < 1 || !Number.isFinite(video.duration) || video.duration <= 5) {
+        return;
+      }
+      if (disabledPrefetchUrlsRef.current.has(effectiveMediaUrl)) return;
+
+      const now = video.currentTime || 0;
+      let bufEnd = now;
+      for (let i = 0; i < video.buffered.length; i += 1) {
+        if (video.buffered.start(i) <= now + 1 && video.buffered.end(i) > bufEnd) {
+          bufEnd = video.buffered.end(i);
+        }
+      }
+      const ahead = bufEnd - now;
+      if (ahead >= 24) {
+        if (active) setIsBoostPrefetching(false);
+        return;
+      }
+
+      const estimatedBitrateBps =
+        measuredMbps && measuredMbps > 0.5
+          ? Math.min(3_200_000, Math.max(450_000, measuredMbps * 200_000))
+          : 900_000;
+      const bytesPerSec = estimatedBitrateBps / 8;
+      const chunkSize = 1024 * 1024;
+      const approxStartByte = Math.floor((bufEnd * bytesPerSec) / chunkSize) * chunkSize;
+      const rangeKey = `${effectiveMediaUrl}:${approxStartByte}`;
+      if (prefetchedRangesRef.current.has(rangeKey) || prefetchedRangesRef.current.size > 24) {
+        return;
+      }
+      prefetchedRangesRef.current.add(rangeKey);
+      if (active) setIsBoostPrefetching(true);
+      const result = await prefetchStreamBoostChunk(
+        effectiveMediaUrl,
+        approxStartByte,
+        chunkSize,
+        controller.signal
+      );
+      if (!active) return;
+      setIsBoostPrefetching(false);
+      if (result.ok && typeof result.mbps === 'number') {
+        setMeasuredMbps((prev) =>
+          prev !== null ? Number((prev * 0.55 + result.mbps! * 0.45).toFixed(1)) : result.mbps!
+        );
+      } else if (!result.ok) {
+        disabledPrefetchUrlsRef.current.add(effectiveMediaUrl);
+      }
+    };
+
+    const timer = window.setInterval(tickPrefetch, 3500);
+    const warmupTimer = window.setTimeout(tickPrefetch, 900);
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(timer);
+      window.clearTimeout(warmupTimer);
+      setIsBoostPrefetching(false);
+    };
+  }, [
+    bufferBoostEnabled,
+    effectiveMediaUrl,
+    effectiveStreamKind,
+    isCastingRemote,
+    measuredMbps,
+    offlineBlobUrl,
+    videoError,
+  ]);
+
+  // Monitor native browser Picture-in-Picture events
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return undefined;
+    const onEnterPip = () => setIsNativePip(true);
+    const onLeavePip = () => setIsNativePip(false);
+    video.addEventListener('enterpictureinpicture', onEnterPip);
+    video.addEventListener('leavepictureinpicture', onLeavePip);
+    return () => {
+      video.removeEventListener('enterpictureinpicture', onEnterPip);
+      video.removeEventListener('leavepictureinpicture', onLeavePip);
+    };
+  }, [effectiveMediaUrl, effectiveStreamKind, retryNonce]);
+
+  const handleToggleBufferBoost = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setBufferBoostEnabled((prev) => {
+      const next = !prev;
+      showShortcutBadge(
+        next
+          ? language === 'sw'
+            ? 'Kasi ya Buffer: IMEWASHWA (60s)'
+            : 'Buffer Boost ON · 60s Prefetch'
+          : language === 'sw'
+          ? 'Kasi ya Buffer: Kawaida'
+          : 'Standard Buffering'
+      );
+      return next;
+    });
+  };
+
+  const handleTogglePiP = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setOpenMenu('none');
+
+    if (isMinimized) {
+      if (document.pictureInPictureElement) {
+        try {
+          await document.exitPictureInPicture();
+        } catch {
+          // Ignore
+        }
+      }
+      onToggleMinimize?.();
+      return;
+    }
+
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // Ignore
+      }
+    }
+
+    onToggleMinimize?.();
+
+    const video = videoRef.current;
+    if (pipSupported && video && video.readyState >= 1 && resolvedStream?.kind !== 'iframe') {
+      try {
+        await video.requestPictureInPicture();
+      } catch {
+        // Floating in-app PiP mini-player stays active for browsing the catalog
+      }
+    }
+  };
+
+  const handleTriggerNativePipOnly = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const video = videoRef.current;
+    if (!pipSupported || !video) return;
+    try {
+      if (document.pictureInPictureElement === video) {
+        await document.exitPictureInPicture();
+      } else if (video.readyState >= 1) {
+        await video.requestPictureInPicture();
+      }
+    } catch {
+      showShortcutBadge(
+        language === 'sw' ? 'PiP ya dirisha haikubaliwi hapa' : 'Browser PiP blocked — using mini-player'
+      );
+    }
+  };
 
   const revealHud = () => {
     setHudVisible(true);
@@ -955,13 +1257,16 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       return;
     }
     if (isPlaying) {
-      video.play().catch(() => {
-        setIsPlaying(false);
+      video.play().catch((err: unknown) => {
+        const errName = err instanceof DOMException ? err.name : '';
+        if (errName === 'NotAllowedError') {
+          setIsPlaying(false);
+        }
       });
     } else {
       video.pause();
     }
-  }, [isPlaying, isHtmlVideo, isCastingRemote]);
+  }, [isPlaying, isHtmlVideo, isCastingRemote, effectiveMediaUrl, retryNonce]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -1039,8 +1344,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     }
   };
 
-  // All Standard YouTube Keyboard Shortcuts
+  // All Standard YouTube Keyboard Shortcuts (disabled while minimized so search/catalog typing works)
   useEffect(() => {
+    if (isMinimized) return undefined;
+
     const isInput = (target: EventTarget | null) => {
       if (!(target instanceof HTMLElement)) return false;
       const tag = target.tagName;
@@ -1059,6 +1366,12 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         } else {
           onClose();
         }
+        return;
+      }
+
+      if (lower === 'i' || lower === 'p') {
+        e.preventDefault();
+        handleTogglePiP();
         return;
       }
 
@@ -1193,7 +1506,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentTime, language, onClose, openMenu, playbackSpeed, totalDurationSec]);
+  }, [currentTime, isMinimized, language, onClose, openMenu, playbackSpeed, totalDurationSec]);
 
   const activeSubtitle = useMemo(() => {
     if (subtitleLang === 'off') return null;
@@ -1223,19 +1536,27 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     <div
       ref={containerRef}
       role="dialog"
-      aria-modal="true"
+      aria-modal={!isMinimized}
       aria-label={`Playing ${item.title}`}
-      onMouseMove={revealHud}
-      className="fixed inset-0 h-[100dvh] z-50 flex flex-col bg-black text-white select-none overflow-hidden"
+      onMouseMove={!isMinimized ? revealHud : undefined}
+      className={
+        isMinimized
+          ? 'fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 right-3 sm:right-5 z-40 w-[268px] sm:w-[340px] md:w-[384px] aspect-video rounded-xl border border-white/20 bg-black text-white shadow-[0_24px_60px_rgba(0,0,0,0.92)] flex flex-col select-none overflow-hidden transition-all duration-200'
+          : 'fixed inset-0 h-[100dvh] z-50 flex flex-col bg-black text-white select-none overflow-hidden'
+      }
     >
       {/* Main Media Stage — Adaptive 16:9 Full Widescreen vs Centered 9:16 Portrait Cinematic Stage on Desktop */}
       <div
         className={`relative flex-1 overflow-hidden bg-black ${
-          isPortraitVideo
+          isPortraitVideo && !isMinimized
             ? 'flex items-center justify-center lg:px-6 xl:px-10'
             : ''
         }`}
         onClick={() => {
+          if (isMinimized) {
+            if (resolvedStream?.kind !== 'iframe') togglePlayPause();
+            return;
+          }
           if (resolvedStream?.kind === 'iframe') return;
           revealHud();
           if (openMenu !== 'none') {
@@ -1245,13 +1566,24 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           }
         }}
         onDoubleClick={() => {
+          if (isMinimized) {
+            handleTogglePiP();
+            return;
+          }
           if (resolvedStream?.kind !== 'iframe') toggleFullscreen();
         }}
       >
         {/* Centered 9:16 Desktop Side Panels (Left Info Panel + Right Episode Panel) */}
         {isPortraitVideo && (
-          <div className="relative z-10 flex h-full w-full items-center justify-center gap-6 xl:gap-10 max-w-[1440px] mx-auto">
+          <div
+            className={
+              isMinimized
+                ? 'relative z-10 flex h-full w-full items-center justify-center'
+                : 'relative z-10 flex h-full w-full items-center justify-center gap-6 xl:gap-10 max-w-[1440px] mx-auto'
+            }
+          >
             {/* Desktop Left Context Panel (non-distracting NeliPlay TV-style stage framing) */}
+            {!isMinimized && (
             <aside
               onClick={(e) => e.stopPropagation()}
               className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col justify-between rounded-2xl border border-white/10 bg-[#111118]/85 p-5 backdrop-blur-md space-y-4 max-h-[80vh]"
@@ -1307,9 +1639,16 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 </div>
               )}
             </aside>
+            )}
 
             {/* Strictly Centered 9:16 Portrait Video Frame */}
-            <div className="relative h-full w-full sm:w-auto sm:aspect-[9/16] sm:max-h-[calc(100dvh-148px)] lg:max-h-[calc(100dvh-132px)] shrink-0 overflow-hidden sm:rounded-2xl bg-black sm:ring-1 sm:ring-white/15 shadow-[0_20px_60px_rgba(0,0,0,0.85)]">
+            <div
+              className={
+                isMinimized
+                  ? 'relative h-full w-full overflow-hidden bg-black'
+                  : 'relative h-full w-full sm:w-auto sm:aspect-[9/16] sm:max-h-[calc(100dvh-148px)] lg:max-h-[calc(100dvh-132px)] shrink-0 overflow-hidden sm:rounded-2xl bg-black sm:ring-1 sm:ring-white/15 shadow-[0_20px_60px_rgba(0,0,0,0.85)]'
+              }
+            >
               {resolvedStream?.kind === 'iframe' ? (
                 <iframe
                   src={effectiveMediaUrl}
@@ -1323,6 +1662,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   key={`${effectiveMediaUrl || 'none'}-${retryNonce}`}
                   ref={videoRef}
                   src={effectiveStreamKind === 'video' ? effectiveMediaUrl : undefined}
+                  {...({ referrerPolicy: 'no-referrer' } as Record<string, string>)}
                   autoPlay
                   playsInline
                   preload="auto"
@@ -1371,6 +1711,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   }}
                   onTimeUpdate={(e) => {
                     setCurrentTime(e.currentTarget.currentTime);
+                    updateBufferFromVideo(e.currentTarget);
                     if (e.currentTarget.readyState >= 3 && isBuffering) {
                       setBufferPercent(100);
                       setIsBuffering(false);
@@ -1384,19 +1725,30 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                     }
                   }}
                   onError={() => {
+                    if (!useHlsSiblingFallback && bunnySiblingM3u8 && !useProxyFallback) {
+                      setIsBuffering(true);
+                      setBufferPercent(24);
+                      setUseHlsSiblingFallback(true);
+                      setUseProxyFallback(true);
+                      setFallbackAttempted(false);
+                      setIsPlaying(true);
+                      return;
+                    }
                     if (!fallbackAttempted && resolvedStream?.rawUrl) {
                       setIsBuffering(true);
                       setBufferPercent(22);
                       setFallbackAttempted(true);
                       setUseProxyFallback((prev) => !prev);
+                      setIsPlaying(true);
                       return;
                     }
                     if (!useHlsSiblingFallback && bunnySiblingM3u8) {
                       setIsBuffering(true);
                       setBufferPercent(28);
                       setUseHlsSiblingFallback(true);
-                      setUseProxyFallback(false);
+                      setUseProxyFallback(true);
                       setFallbackAttempted(false);
+                      setIsPlaying(true);
                       return;
                     }
                     setIsBuffering(false);
@@ -1413,6 +1765,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             </div>
 
             {/* Desktop Right Episodes / Quick Next Panel */}
+            {!isMinimized && (
             <aside
               onClick={(e) => e.stopPropagation()}
               className="hidden lg:flex w-72 xl:w-80 shrink-0 flex-col rounded-2xl border border-white/10 bg-[#111118]/85 p-4 backdrop-blur-md space-y-3 max-h-[80vh]"
@@ -1473,6 +1826,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 </p>
               )}
             </aside>
+            )}
           </div>
         )}
 
@@ -1491,6 +1845,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             key={`${effectiveMediaUrl || 'none'}-${retryNonce}`}
             ref={videoRef}
             src={effectiveStreamKind === 'video' ? effectiveMediaUrl : undefined}
+            {...({ referrerPolicy: 'no-referrer' } as Record<string, string>)}
             autoPlay
             playsInline
             preload="auto"
@@ -1545,6 +1900,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             }}
             onTimeUpdate={(e) => {
               setCurrentTime(e.currentTarget.currentTime);
+              updateBufferFromVideo(e.currentTarget);
               if (e.currentTarget.readyState >= 3 && isBuffering) {
                 setBufferPercent(100);
                 setIsBuffering(false);
@@ -1558,19 +1914,30 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               }
             }}
             onError={() => {
+              if (!useHlsSiblingFallback && bunnySiblingM3u8 && !useProxyFallback) {
+                setIsBuffering(true);
+                setBufferPercent(24);
+                setUseHlsSiblingFallback(true);
+                setUseProxyFallback(true);
+                setFallbackAttempted(false);
+                setIsPlaying(true);
+                return;
+              }
               if (!fallbackAttempted && resolvedStream?.rawUrl) {
                 setIsBuffering(true);
                 setBufferPercent(22);
                 setFallbackAttempted(true);
                 setUseProxyFallback((prev) => !prev);
+                setIsPlaying(true);
                 return;
               }
               if (!useHlsSiblingFallback && bunnySiblingM3u8) {
                 setIsBuffering(true);
                 setBufferPercent(28);
                 setUseHlsSiblingFallback(true);
-                setUseProxyFallback(false);
+                setUseProxyFallback(true);
                 setFallbackAttempted(false);
+                setIsPlaying(true);
                 return;
               }
               setIsBuffering(false);
@@ -1589,8 +1956,134 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         )
         )}
 
+        {/* Compact Floating PiP Mini-Player HUD (Allows browsing catalog while watching) */}
+        {isMinimized && (
+          <>
+            {isBuffering && resolvedStream?.kind !== 'iframe' && !videoError && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center bg-black/35">
+                <div className="flex items-center gap-1.5 rounded-full bg-black/80 px-2.5 py-1 text-[11px] font-bold text-white border border-white/15">
+                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#F41E83] border-t-transparent" />
+                  <span className="font-mono-tabular">{clampedBufferPct}%</span>
+                </div>
+              </div>
+            )}
+
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-1.5 px-2.5 py-1.5 bg-gradient-to-b from-black/90 via-black/60 to-transparent"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span
+                  className={`h-2 w-2 rounded-full shrink-0 ${
+                    !networkQuality.isOnline
+                      ? 'bg-rose-500'
+                      : networkQuality.bars >= 3
+                      ? 'bg-emerald-400'
+                      : networkQuality.bars === 2
+                      ? 'bg-amber-400'
+                      : 'bg-rose-400'
+                  }`}
+                />
+                <p className="text-[11px] font-semibold text-white truncate">{item.title}</p>
+              </div>
+              <div className="flex items-center gap-1 shrink-0">
+                {pipSupported && isHtmlVideo && resolvedStream?.kind !== 'iframe' && !videoError && (
+                  <button
+                    type="button"
+                    onClick={handleTriggerNativePipOnly}
+                    aria-label="Pop out browser Picture-in-Picture"
+                    title="Pop-out window"
+                    className={`flex h-6 w-6 items-center justify-center rounded bg-black/65 hover:bg-white/20 transition-colors ${
+                      isNativePip ? 'text-[#F41E83]' : 'text-zinc-200'
+                    }`}
+                  >
+                    <PictureInPicture2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleTogglePiP}
+                  aria-label="Expand player"
+                  title="Expand"
+                  className="flex h-6 w-6 items-center justify-center rounded bg-black/65 hover:bg-white/20 text-white transition-colors"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onClose();
+                  }}
+                  aria-label={t.close}
+                  title={t.close}
+                  className="flex h-6 w-6 items-center justify-center rounded bg-black/65 hover:bg-rose-600 text-white transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {resolvedStream?.kind !== 'iframe' && (
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2.5 pt-4 pb-1.5 space-y-1"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={togglePlayPause}
+                      aria-label={isPlaying ? 'Pause' : 'Play'}
+                      className="flex h-7 w-7 items-center justify-center rounded text-white hover:bg-white/20 transition-colors"
+                    >
+                      {isPlaying ? (
+                        <Pause className="h-3.5 w-3.5 fill-white" />
+                      ) : (
+                        <Play className="h-3.5 w-3.5 fill-white" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsMuted((m) => !m)}
+                      aria-label={isMuted ? 'Unmute' : 'Mute'}
+                      className="flex h-7 w-7 items-center justify-center rounded text-white hover:bg-white/20 transition-colors"
+                    >
+                      {isMuted || volume === 0 ? (
+                        <VolumeX className="h-3.5 w-3.5" />
+                      ) : (
+                        <Volume2 className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <span className="text-[10px] font-mono-tabular text-zinc-300">
+                      {formatTimecode(currentTime)} / {formatTimecode(totalDurationSec)}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleToggleBufferBoost}
+                    aria-label="Toggle buffer boost"
+                    title="Buffer Speed Booster"
+                    className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                      bufferBoostEnabled
+                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                        : 'bg-white/10 text-zinc-300'
+                    }`}
+                  >
+                    <Zap className="h-2.5 w-2.5" />
+                    <span>{bufferBoostEnabled ? 'Boost' : 'Std'}</span>
+                  </button>
+                </div>
+                <div className="h-1 w-full rounded-full bg-white/25 overflow-hidden">
+                  <div className="h-full bg-[#F41E83]" style={{ width: `${progressPercent}%` }} />
+                </div>
+              </div>
+            )}
+          </>
+        )}
+
         {/* Stream Error Retry Overlay (both landscape and portrait) */}
-        {videoError && (
+        {videoError && !isMinimized && (
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-4 sm:p-6 text-center bg-black/55">
                 <div className="max-w-sm max-h-[90dvh] overflow-y-auto rounded-2xl border border-white/15 bg-black/85 p-5 sm:p-6 backdrop-blur-md space-y-3 shadow-2xl">
                   <p className="font-display text-base font-bold text-white">
@@ -1610,6 +2103,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                       setUseHlsSiblingFallback(false);
                       setUseProxyFallback(Boolean(resolvedStream?.preferProxy));
                       hlsRecoverAttemptsRef.current = 0;
+                      setIsPlaying(true);
                       setIsBuffering(true);
                       setBufferPercent(8);
                       setRetryNonce((n) => n + 1);
@@ -1624,14 +2118,14 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             )}
 
         {/* YouTube Shortcut Feedback Badge */}
-        {shortcutFeedback && (
+        {shortcutFeedback && !isMinimized && (
           <div className="pointer-events-none absolute top-20 left-1/2 -translate-x-1/2 z-30 rounded-lg bg-black/80 px-4 py-2 text-sm font-bold text-white backdrop-blur-md border border-white/15 shadow-xl">
             {shortcutFeedback}
           </div>
         )}
 
         {/* Active TV Casting Stage Card (Google Cast or AirPlay) */}
-        {(isCastingRemote || isAirPlayActive) && resolvedStream?.kind !== 'iframe' && (
+        {(isCastingRemote || isAirPlayActive) && !isMinimized && resolvedStream?.kind !== 'iframe' && (
           <div className="absolute inset-0 z-15 flex flex-col items-center justify-center bg-black/75 backdrop-blur-sm p-4 sm:p-6 text-center pointer-events-none">
             <div className="pointer-events-auto max-w-sm max-h-[90dvh] overflow-y-auto w-full rounded-2xl border border-[#F41E83]/45 bg-[#12121A]/95 p-5 sm:p-6 shadow-2xl space-y-4">
               <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F41E83]/20 border border-[#F41E83]/40 text-[#F41E83]">
@@ -1672,7 +2166,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         )}
 
         {/* Dead-Center NeliPlay Logo Medallion & 1%–100% Buffering Progress Ring */}
-        {resolvedStream?.kind !== 'iframe' && !isCastingRemote && !isAirPlayActive && (
+        {!isMinimized && resolvedStream?.kind !== 'iframe' && !isCastingRemote && !isAirPlayActive && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
             {isBuffering && !videoError ? (
               <div className="scale-75 sm:scale-100 flex flex-col items-center gap-3 rounded-2xl bg-black/75 px-6 py-5 backdrop-blur-md border border-white/15 shadow-2xl">
@@ -1733,7 +2227,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         )}
 
         {/* Configurable Per-Movie Embedded Ad Skip Button (Visible ONLY during first skipWindowSeconds) */}
-        {showSkipAd && (
+        {showSkipAd && !isMinimized && (
           <div className="absolute bottom-[max(5.75rem,calc(5rem+env(safe-area-inset-bottom)))] sm:bottom-28 right-[max(1rem,env(safe-area-inset-right))] sm:right-8 z-30">
             <button
               type="button"
@@ -1760,7 +2254,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         )}
 
         {/* Captions Overlay (10 Languages) */}
-        {resolvedStream?.kind !== 'iframe' && activeSubtitle && (
+        {!isMinimized && resolvedStream?.kind !== 'iframe' && activeSubtitle && (
           <div
             className={`pointer-events-none absolute inset-x-4 z-10 flex justify-center transition-all duration-200 ${
               showControls ? 'bottom-24 sm:bottom-28' : 'bottom-8 sm:bottom-10'
@@ -1774,6 +2268,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       </div>
 
       {/* Top Bar */}
+      {!isMinimized && (
       <div
         className={`absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-2 sm:gap-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 sm:py-4 bg-gradient-to-b from-black/85 to-transparent transition-opacity duration-300 ${
           showControls || resolvedStream?.kind === 'iframe'
@@ -1805,18 +2300,138 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t.close}
-          className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 transition-colors shrink-0"
-        >
-          <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
-        </button>
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Live Network Quality Indicator */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              runNetworkProbe();
+              showShortcutBadge(
+                networkQuality.downlinkMbps !== null
+                  ? `${networkQuality.label} · ${networkQuality.downlinkMbps} Mbps`
+                  : networkQuality.label
+              );
+            }}
+            title={
+              networkQuality.rttMs !== null
+                ? `${networkQuality.label} (${networkQuality.rttMs}ms)`
+                : networkQuality.label
+            }
+            aria-label={`Network quality ${networkQuality.label}`}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 hover:bg-black/85 px-2.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md transition-colors"
+          >
+            {!networkQuality.isOnline ? (
+              <WifiOff className="h-3.5 w-3.5 text-rose-400 shrink-0" />
+            ) : (
+              <span className="inline-flex items-end gap-[2px] h-3.5" aria-hidden="true">
+                {[1, 2, 3, 4].map((bar) => {
+                  const active = networkQuality.bars >= bar;
+                  const barColor =
+                    networkQuality.bars >= 3
+                      ? 'bg-emerald-400'
+                      : networkQuality.bars === 2
+                      ? 'bg-amber-400'
+                      : 'bg-rose-400';
+                  return (
+                    <span
+                      key={bar}
+                      className={`w-[3px] rounded-xs transition-colors ${
+                        active ? barColor : 'bg-white/25'
+                      }`}
+                      style={{ height: `${bar * 25}%` }}
+                    />
+                  );
+                })}
+              </span>
+            )}
+            <span className="hidden xs:inline sm:inline">
+              {language === 'sw'
+                ? networkQuality.tier === 'excellent'
+                  ? 'Kasi Kubwa'
+                  : networkQuality.tier === 'good'
+                  ? 'Nzuri'
+                  : networkQuality.tier === 'fair'
+                  ? 'Wastani'
+                  : networkQuality.tier === 'poor'
+                  ? 'Polepole'
+                  : 'Hakuna Mtandao'
+                : networkQuality.label}
+            </span>
+            {networkQuality.downlinkMbps !== null && networkQuality.isOnline && (
+              <span className="hidden md:inline font-mono-tabular text-zinc-300">
+                · {networkQuality.downlinkMbps} Mbps
+              </span>
+            )}
+          </button>
+
+          {/* Interactive Video Buffer Speed Booster */}
+          {resolvedStream?.kind !== 'iframe' && (
+            <button
+              type="button"
+              onClick={handleToggleBufferBoost}
+              aria-label="Toggle Video Buffer Speed Booster"
+              title={
+                bufferBoostEnabled
+                  ? language === 'sw'
+                    ? 'Kasi ya Buffer Imewashwa (60s)'
+                    : 'Buffer Speed Booster ON (60s ahead prefetch)'
+                  : language === 'sw'
+                  ? 'Washa Kasi ya Buffer'
+                  : 'Enable Buffer Speed Booster'
+              }
+              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[11px] font-bold backdrop-blur-md transition-colors ${
+                bufferBoostEnabled
+                  ? 'border-emerald-400/45 bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/30'
+                  : 'border-white/15 bg-black/65 text-zinc-300 hover:bg-black/85'
+              }`}
+            >
+              <Zap
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  isBoostPrefetching ? 'animate-pulse text-amber-300' : ''
+                }`}
+              />
+              <span className="hidden sm:inline">
+                {bufferBoostEnabled
+                  ? bufferedAheadSec > 0
+                    ? `Boost +${bufferedAheadSec}s`
+                    : 'Boost ON'
+                  : 'Boost OFF'}
+              </span>
+            </button>
+          )}
+
+          {/* Picture-in-Picture (Browse catalog while watching) */}
+          {onToggleMinimize && (
+            <button
+              type="button"
+              onClick={handleTogglePiP}
+              aria-label="Picture-in-Picture mode"
+              title={
+                language === 'sw'
+                  ? 'Picha Ndogo (Endelea kuvinjari filamu)'
+                  : 'Picture-in-Picture (Browse while watching)'
+              }
+              className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 text-zinc-100 transition-colors shrink-0"
+            >
+              <PictureInPicture2 className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t.close}
+            className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 transition-colors shrink-0"
+          >
+            <X className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+          </button>
+        </div>
       </div>
+      )}
 
       {/* Popover Panels */}
-      {openMenu !== 'none' && (
+      {openMenu !== 'none' && !isMinimized && (
         <div
           className="absolute bottom-[max(5.5rem,calc(4.75rem+env(safe-area-inset-bottom)))] sm:bottom-24 left-3 right-3 sm:left-auto sm:right-8 z-30 sm:w-80 max-h-[calc(100dvh-9.5rem)] overflow-y-auto rounded-xl border border-white/12 bg-[#141418]/95 p-4 shadow-2xl backdrop-blur-xl"
           onClick={(e) => e.stopPropagation()}
@@ -1888,52 +2503,87 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           )}
 
           {openMenu === 'settings' && (
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <p className="font-display text-xs font-bold text-zinc-400">{t.quality}</p>
-                <div className="space-y-1">
-                  {(hlsLevels.length > 0
-                    ? hlsLevels
-                    : QUALITIES.map((q) => ({ label: q, index: -1 }))
-                  ).map((opt) => (
-                    <button
-                      key={opt.label}
-                      type="button"
-                      onClick={() => {
-                        setQuality(opt.label);
-                        if (hlsRef.current && opt.index >= -1) {
-                          hlsRef.current.currentLevel = opt.index;
-                        }
-                      }}
-                      className={`block w-full rounded px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
-                        quality === opt.label
-                          ? 'bg-[#F41E83] text-white font-semibold'
-                          : 'text-zinc-300 hover:bg-white/10'
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <p className="font-display text-xs font-bold text-zinc-400">{t.quality}</p>
+                  <div className="space-y-1">
+                    {(hlsLevels.length > 0
+                      ? hlsLevels
+                      : QUALITIES.map((q) => ({ label: q, index: -1 }))
+                    ).map((opt) => (
+                      <button
+                        key={opt.label}
+                        type="button"
+                        onClick={() => {
+                          setQuality(opt.label);
+                          if (hlsRef.current && opt.index >= -1) {
+                            hlsRef.current.currentLevel = opt.index;
+                          }
+                        }}
+                        className={`block w-full rounded px-2.5 py-1.5 text-left text-xs font-medium transition-colors ${
+                          quality === opt.label
+                            ? 'bg-[#F41E83] text-white font-semibold'
+                            : 'text-zinc-300 hover:bg-white/10'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="font-display text-xs font-bold text-zinc-400">{t.speed}</p>
+                  <div className="space-y-1">
+                    {SPEEDS.map((spd) => (
+                      <button
+                        key={spd}
+                        type="button"
+                        onClick={() => setPlaybackSpeed(spd)}
+                        className={`block w-full rounded px-2.5 py-1.5 text-left text-xs font-medium font-mono-tabular transition-colors ${
+                          playbackSpeed === spd
+                            ? 'bg-[#F41E83] text-white font-semibold'
+                            : 'text-zinc-300 hover:bg-white/10'
+                        }`}
+                      >
+                        {spd}x
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div className="space-y-2">
-                <p className="font-display text-xs font-bold text-zinc-400">{t.speed}</p>
-                <div className="space-y-1">
-                  {SPEEDS.map((spd) => (
-                    <button
-                      key={spd}
-                      type="button"
-                      onClick={() => setPlaybackSpeed(spd)}
-                      className={`block w-full rounded px-2.5 py-1.5 text-left text-xs font-medium font-mono-tabular transition-colors ${
-                        playbackSpeed === spd
-                          ? 'bg-[#F41E83] text-white font-semibold'
-                          : 'text-zinc-300 hover:bg-white/10'
-                      }`}
-                    >
-                      {spd}x
-                    </button>
-                  ))}
+
+              <div className="border-t border-white/10 pt-3 space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-zinc-400 font-semibold">
+                    {language === 'sw' ? 'Kasi ya Mtandao' : 'Network Quality'}
+                  </span>
+                  <span className="font-mono-tabular text-zinc-200">
+                    {networkQuality.label}
+                    {networkQuality.downlinkMbps !== null ? ` · ${networkQuality.downlinkMbps} Mbps` : ''}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleToggleBufferBoost}
+                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${
+                    bufferBoostEnabled
+                      ? 'bg-emerald-500/20 border border-emerald-400/40 text-emerald-300'
+                      : 'bg-white/5 border border-white/10 text-zinc-300 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Zap className="h-3.5 w-3.5" />
+                    <span>{language === 'sw' ? 'Kuza Kasi ya Buffer' : 'Buffer Speed Booster'}</span>
+                  </span>
+                  <span className="font-mono-tabular">
+                    {bufferBoostEnabled
+                      ? bufferedAheadSec > 0
+                        ? `ON (+${bufferedAheadSec}s)`
+                        : 'ON'
+                      : 'OFF'}
+                  </span>
+                </button>
               </div>
             </div>
           )}
@@ -1972,7 +2622,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       )}
 
       {/* Bottom Controls */}
-      {resolvedStream?.kind !== 'iframe' && (
+      {!isMinimized && resolvedStream?.kind !== 'iframe' && (
         <div
           className={`absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/75 to-transparent pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:pb-4 pt-6 sm:pt-8 space-y-2 sm:space-y-3 transition-opacity duration-300 ${
             showControls ? 'opacity-100' : 'opacity-0 pointer-events-none'
@@ -2204,6 +2854,18 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               >
                 <Settings className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
               </button>
+
+              {onToggleMinimize && (
+                <button
+                  type="button"
+                  onClick={handleTogglePiP}
+                  aria-label="Picture-in-Picture"
+                  title="Picture-in-Picture (i)"
+                  className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-md text-zinc-200 hover:bg-white/15 transition-colors"
+                >
+                  <PictureInPicture2 className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+                </button>
+              )}
 
               <button
                 type="button"

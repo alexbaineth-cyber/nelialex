@@ -5,6 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Film,
   Globe2,
   Info,
   Layers,
@@ -31,7 +32,8 @@ import {
   getRecommendedMovies,
 } from '../lib/recommendations';
 import { MediaCard, getVideoAudioBadge } from './MediaCard';
-import { NELIPLAY_LOGO_WORD, NeliLogoMark, PosterVisual } from './BrandMark';
+import { NeliBrandWordmark, NeliLogoMark, PosterVisual } from './BrandMark';
+import { TrailerModal } from './TrailerModal';
 
 interface HomeViewProps {
   catalog: MediaItem[];
@@ -75,136 +77,75 @@ const StudioLogoRenderer: React.FC<{ id: string }> = ({ id }) => {
   switch (id) {
     case 'netflix':
       return (
-        <div className="flex items-center gap-2">
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
-            <path fill="#B1060F" d="M4 2h4.2l7.6 20H11.6L4 2z" />
-            <path fill="#E50914" d="M4 2h4.2v20H4V2zm11.8 0H20v20h-4.2V2z" />
-          </svg>
-          <span className="font-display text-xs font-extrabold tracking-wider text-[#E50914]">
-            NETFLIX
-          </span>
-        </div>
+        <span className="font-display text-[13px] font-black tracking-[0.18em] text-[#E50914] uppercase">
+          NETFLIX
+        </span>
       );
     case 'disney':
       return (
-        <div className="flex items-center gap-1.5">
-          <svg viewBox="0 0 36 22" className="h-5 w-7 shrink-0" aria-hidden="true">
-            <path
-              d="M3 16 C12 2, 26 2, 33 13"
-              fill="none"
-              stroke="#38BDF8"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <circle cx="29" cy="6" r="1.5" fill="#7DD3FC" />
-          </svg>
-          <span className="font-display text-xs font-extrabold tracking-tight text-white">
-            Disney<span className="text-[#38BDF8]">+</span>
-          </span>
-        </div>
+        <span className="font-display text-sm font-extrabold tracking-tight text-white">
+          Disney<span className="text-[#38BDF8] font-black ml-0.5">+</span>
+        </span>
       );
     case 'prime':
       return (
-        <div className="flex flex-col items-center justify-center leading-none">
-          <span className="font-display text-[11px] font-bold tracking-tight text-white">
-            prime <span className="text-[#00A8E1]">video</span>
-          </span>
-          <svg viewBox="0 0 48 10" className="h-2.5 w-12 -mt-0.5" aria-hidden="true">
-            <path
-              d="M6 2 Q24 9 41 2"
-              fill="none"
-              stroke="#00A8E1"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-            <path d="M38 1 L43 2 L40 6" fill="none" stroke="#00A8E1" strokeWidth="1.8" />
-          </svg>
-        </div>
+        <span className="font-display text-[13px] font-bold tracking-tight text-white">
+          prime <span className="text-[#00A8E1] font-extrabold">video</span>
+        </span>
       );
     case 'hulu':
       return (
-        <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#1CE783]" />
-          <span className="font-display text-sm font-black tracking-tight text-[#1CE783]">
-            hulu
-          </span>
-        </div>
+        <span className="font-display text-sm font-black tracking-tight text-[#1CE783]">
+          hulu
+        </span>
       );
     case 'apple':
       return (
-        <div className="flex items-center gap-1.5 text-white">
-          <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current shrink-0" aria-hidden="true">
-            <path d="M16.4 12.7c0-2.1 1.7-3.1 1.8-3.2-1-1.4-2.5-1.6-3-1.6-1.3-.1-2.5.8-3.1.8-.6 0-1.6-.8-2.7-.7-1.4 0-2.6.8-3.3 2-.1.1-1.6 3.5.3 6.5.7 1.1 1.6 2.3 2.7 2.2 1.1 0 1.5-.7 2.8-.7 1.3 0 1.7.7 2.8.7 1.2 0 1.9-1.1 2.6-2.2.8-1.2 1.1-2.4 1.2-2.4-.1 0-2.1-.8-2.1-3.4zM14.3 6.5c.6-.7 1-1.7.9-2.7-.9 0-1.9.6-2.5 1.3-.5.6-1 1.6-.9 2.6 1 .1 2-.5 2.5-1.2z" />
-          </svg>
-          <span className="font-display text-xs font-bold tracking-tight">tv+</span>
-        </div>
+        <span className="font-display text-[13px] font-semibold tracking-tight text-zinc-100">
+          Apple <span className="font-black text-white">TV+</span>
+        </span>
       );
     case 'hbo':
       return (
-        <div className="flex items-center gap-1.5">
+        <span className="inline-flex items-baseline gap-1">
           <span className="font-display text-sm font-black tracking-tighter text-white">HBO</span>
-          <span className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-zinc-200">
+          <span className="font-display text-[10px] font-extrabold tracking-[0.14em] text-zinc-300 uppercase">
             MAX
           </span>
-        </div>
+        </span>
       );
     case 'warner':
       return (
-        <div className="flex items-center gap-2">
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
-            <path
-              d="M4 4h16v8c0 5-3.4 8.7-8 10-4.6-1.3-8-5-8-10V4z"
-              fill="#1D4ED8"
-              stroke="#FACC15"
-              strokeWidth="1.5"
-            />
-            <text
-              x="12"
-              y="15"
-              textAnchor="middle"
-              fontSize="7.5"
-              fontWeight="bold"
-              fill="#FACC15"
-            >
-              WB
-            </text>
-          </svg>
-          <span className="font-display text-xs font-bold text-zinc-100">Warner Bros</span>
-        </div>
+        <span className="font-display text-[11px] font-extrabold tracking-[0.14em] text-amber-300 uppercase">
+          WARNER BROS.
+        </span>
       );
     case 'sony':
       return (
-        <div className="flex items-center gap-2">
-          <span className="h-4 w-4 rounded-sm bg-gradient-to-br from-sky-400 to-indigo-600 inline-block shrink-0" />
-          <span className="font-display text-xs font-extrabold tracking-widest text-white">
+        <span className="inline-flex items-baseline gap-1.5">
+          <span className="font-display text-xs font-black tracking-[0.22em] text-white uppercase">
             SONY
           </span>
-        </div>
+          <span className="font-display text-[9px] font-bold tracking-[0.14em] text-sky-400 uppercase">
+            PICTURES
+          </span>
+        </span>
       );
     case 'paramount':
       return (
-        <div className="flex items-center gap-1.5">
-          <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden="true">
-            <path d="M12 4L3 20h18L12 4z" fill="#2563EB" />
-            <circle cx="12" cy="8" r="1.2" fill="#FFFFFF" />
-          </svg>
-          <span className="font-display text-xs font-bold text-zinc-100">Paramount+</span>
-        </div>
+        <span className="font-display text-[13px] font-extrabold italic tracking-tight text-white">
+          Paramount<span className="not-italic font-black text-[#3B82F6] ml-0.5">+</span>
+        </span>
       );
     case 'neliplay':
     default:
       return (
-        <div className="flex items-center gap-2">
-          <span className="inline-flex h-7 w-20 shrink-0 items-center justify-center overflow-hidden rounded bg-white px-1.5">
-            <img
-              src={NELIPLAY_LOGO_WORD}
-              alt="NeliPlay"
-              draggable={false}
-              className="h-14 w-auto max-w-none object-contain"
-            />
+        <span className="inline-flex items-baseline gap-1.5">
+          <NeliBrandWordmark className="text-sm font-black" />
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#F41E83]">
+            Swahili
           </span>
-          <span className="text-[11px] font-semibold text-[#F41E83]">Swahili</span>
-        </div>
+        </span>
       );
   }
 };
@@ -313,18 +254,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
   );
 
   const [heroIndex, setHeroIndex] = useState(0);
+  const [trailerItem, setTrailerItem] = useState<MediaItem | null>(null);
 
   useEffect(() => {
     setHeroIndex((prev) => (prev >= featuredItems.length ? 0 : prev));
   }, [featuredItems.length]);
 
   useEffect(() => {
-    if (featuredItems.length <= 1) return;
+    if (featuredItems.length <= 1 || trailerItem) return;
     const timer = window.setInterval(() => {
       setHeroIndex((prev) => (prev + 1) % featuredItems.length);
     }, 8500);
     return () => window.clearInterval(timer);
-  }, [featuredItems.length]);
+  }, [featuredItems.length, trailerItem]);
 
   const activeHero = featuredItems[heroIndex] || catalog[0];
   const isHeroSaved = savedIds.includes(activeHero.id);
@@ -504,6 +446,15 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   >
                     <Play className="h-4 w-4 fill-white" />
                     <span>{t.hero.watchNow}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTrailerItem(activeHero)}
+                    className="inline-flex items-center gap-2 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <Film className="h-4 w-4 text-[#FF7A1A]" />
+                    <span>{language === 'sw' ? 'Tazama Trailer' : 'Play Trailer'}</span>
                   </button>
 
                   <button
@@ -974,6 +925,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
           ))}
         </HorizontalRail>
       </div>
+
+      {trailerItem && (
+        <TrailerModal
+          item={trailerItem}
+          language={language}
+          onPlayMovie={(movie) => onPlay(movie)}
+          onOpenDetails={onOpenDetails}
+          onClose={() => setTrailerItem(null)}
+        />
+      )}
     </div>
   );
 };

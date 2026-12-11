@@ -59,7 +59,29 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const dynamicFilterOptions = useMemo(() => computeCatalogFilterOptions(catalog), [catalog]);
+  const [serverFacets, setServerFacets] = useState<{
+    countries: string[];
+    genres: string[];
+    years: string[];
+  } | null>(null);
+
+  const localFilterOptions = useMemo(() => {
+    const scoped = catalog.filter(
+      (item) => (item.contentType || (item.kind === 'series' ? 'series' : 'movie')) === contentType
+    );
+    return computeCatalogFilterOptions(scoped.length > 0 ? scoped : catalog);
+  }, [catalog, contentType]);
+
+  const dynamicFilterOptions = useMemo(() => {
+    const base = serverFacets || localFilterOptions;
+    const ensureSelected = (list: string[], val: string) =>
+      val && val !== 'All' && !list.includes(val) ? [list[0], val, ...list.slice(1)] : list;
+    return {
+      countries: ensureSelected(base.countries, filters.country),
+      genres: ensureSelected(base.genres, filters.genre),
+      years: ensureSelected(base.years, filters.year),
+    };
+  }, [filters.country, filters.genre, filters.year, localFilterOptions, serverFacets]);
 
   // Local optimistic/offline slice matching current category + filters
   const localItems = useMemo(() => {
@@ -135,12 +157,26 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           page?: number;
           total?: number;
           hasMore?: boolean;
+          facets?: { countries?: string[]; genres?: string[]; years?: string[] };
         };
         const hydrated = hydrateMediaList(
           (data.items || []) as Parameters<typeof hydrateMediaList>[0],
           CAST_DIRECTORY,
           STREAM_DOMAINS
         );
+
+        if (
+          data.facets &&
+          Array.isArray(data.facets.genres) &&
+          Array.isArray(data.facets.years) &&
+          Array.isArray(data.facets.countries)
+        ) {
+          setServerFacets({
+            countries: data.facets.countries,
+            genres: data.facets.genres,
+            years: data.facets.years,
+          });
+        }
 
         setServerTotal(Number(data.total || hydrated.length));
         setServerPage(Number(data.page || pageNum));
@@ -344,38 +380,110 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       </div>
 
-      {/* Quick Country Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-        {dynamicFilterOptions.countries.map((country) => {
-          const active = filters.country === country;
-          return (
-            <button
-              key={country}
-              type="button"
-              onClick={() => onChangeFilters({ ...filters, country })}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[36px] transition-colors ${
-                active
-                  ? 'bg-[#F41E83] text-white font-semibold'
-                  : 'bg-[#16161B] text-zinc-300 hover:text-white hover:bg-[#1E1E24]'
-              }`}
-            >
-              {country === 'All' ? t.allCountries : country}
-            </button>
-          );
-        })}
+      {/* Quick Pill Filters: Genres, Release Years & Countries */}
+      <div className="space-y-2.5">
+        {/* Quick Genre Pill Filters */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 pr-1">
+            {t.genreLabel}
+          </span>
+          {dynamicFilterOptions.genres.map((genre) => {
+            const active = filters.genre === genre;
+            return (
+              <button
+                key={genre}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onChangeFilters({
+                    ...filters,
+                    genre: active && genre !== 'All' ? 'All' : genre,
+                  })
+                }
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[36px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                  active
+                    ? 'bg-[#F41E83] text-white font-semibold shadow-sm'
+                    : 'bg-[#16161B] text-zinc-300 border border-white/8 hover:text-white hover:bg-[#1E1E26]'
+                }`}
+              >
+                {genre === 'All' ? t.allGenres : genre}
+              </button>
+            );
+          })}
+        </div>
 
-        {hasActiveFilters && (
-          <button
-            type="button"
-            onClick={() => {
-              setQuery('');
-              onChangeFilters({ country: 'All', genre: 'All', year: 'All', audio: 'all' });
-            }}
-            className="ml-auto rounded-md border border-white/15 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 min-h-[36px]"
-          >
-            {t.clearFilters}
-          </button>
-        )}
+        {/* Quick Release Year Pill Filters */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 pr-1">
+            {t.yearLabel}
+          </span>
+          {dynamicFilterOptions.years.slice(0, 16).map((yr) => {
+            const active = filters.year === yr;
+            return (
+              <button
+                key={yr}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onChangeFilters({
+                    ...filters,
+                    year: active && yr !== 'All' ? 'All' : yr,
+                  })
+                }
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium font-mono-tabular whitespace-nowrap shrink-0 min-h-[36px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                  active
+                    ? 'bg-[#F41E83] text-white font-semibold shadow-sm'
+                    : 'bg-[#16161B] text-zinc-300 border border-white/8 hover:text-white hover:bg-[#1E1E26]'
+                }`}
+              >
+                {yr === 'All' ? t.allYears : yr}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Quick Country Filter Pills + Reset Action */}
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 pr-1">
+            {t.countryLabel}
+          </span>
+          {dynamicFilterOptions.countries.map((country) => {
+            const active = filters.country === country;
+            return (
+              <button
+                key={country}
+                type="button"
+                aria-pressed={active}
+                onClick={() =>
+                  onChangeFilters({
+                    ...filters,
+                    country: active && country !== 'All' ? 'All' : country,
+                  })
+                }
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[36px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                  active
+                    ? 'bg-white text-[#0A0A0F] font-semibold'
+                    : 'bg-[#16161B] text-zinc-300 border border-white/8 hover:text-white hover:bg-[#1E1E26]'
+                }`}
+              >
+                {country === 'All' ? t.allCountries : country}
+              </button>
+            );
+          })}
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={() => {
+                setQuery('');
+                onChangeFilters({ country: 'All', genre: 'All', year: 'All', audio: 'all' });
+              }}
+              className="ml-auto rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:border-white/30 whitespace-nowrap shrink-0 min-h-[36px] transition-colors"
+            >
+              {t.clearFilters}
+            </button>
+          )}
+        </div>
       </div>
 
       {loadingInitial && displayedItems.length === 0 ? (

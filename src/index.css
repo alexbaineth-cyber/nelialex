@@ -113,10 +113,77 @@
 
 @keyframes neliSplashBar {
   0% {
-    transform: scaleX(0.08);
+    transform: scaleX(0.06);
   }
   100% {
     transform: scaleX(1);
+  }
+}
+
+@keyframes neliLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+    filter: brightness(1.35);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(1.08);
+    filter: brightness(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes neliRingPulse {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.1);
+  }
+}
+
+@keyframes neliSheenSweep {
+  0% {
+    transform: translateX(-160%) skewX(-22deg);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.75;
+  }
+  80% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(220%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes neliWordReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(-14px, 0, 0) scale(0.84);
+    filter: blur(8px);
+    letter-spacing: 0.14em;
+  }
+  65% {
+    opacity: 1;
+    transform: translate3d(2px, 0, 0) scale(1.03);
+    filter: blur(0px);
+    letter-spacing: -0.02em;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+    letter-spacing: -0.025em;
   }
 }
 

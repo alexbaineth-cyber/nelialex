@@ -79,6 +79,9 @@ const VideoPlayerModal = lazy(() =>
 const AdminPanelView = lazy(() =>
   import('./components/AdminPanelView').then((m) => ({ default: m.AdminPanelView }))
 );
+const AppDownloadModal = lazy(() =>
+  import('./components/AppDownloadModal').then((m) => ({ default: m.AppDownloadModal }))
+);
 
 const STORAGE_KEYS = {
   saved: 'neliplay_saved_ids_v2',
@@ -233,26 +236,133 @@ function readJson<T>(key: string, fallback: T): T {
 
 function matchMediaByToken(catalog: MediaItem[], token: string): MediaItem | undefined {
   if (!token) return undefined;
+  const clean = token.trim().toLowerCase();
   return catalog.find(
     (m) =>
-      m.id.toLowerCase() === token ||
-      m.contentId.toLowerCase() === token ||
-      m.watchId.toLowerCase() === token ||
-      m.shareId.toLowerCase() === token ||
-      (m.tmdbId ? `tmdb-${m.tmdbId}` === token || String(m.tmdbId) === token : false) ||
-      slugifyCategory(m.title) === token
+      m.id.toLowerCase() === clean ||
+      m.contentId.toLowerCase() === clean ||
+      m.watchId.toLowerCase() === clean ||
+      m.shareId.toLowerCase() === clean ||
+      (m.sourceId
+        ? m.sourceId.toLowerCase() === clean || `hn-${m.sourceId.toLowerCase()}` === clean
+        : false) ||
+      (m.imdbId ? m.imdbId.toLowerCase() === clean : false) ||
+      (m.tmdbId
+        ? `tmdb-${m.tmdbId}` === clean ||
+          `tmdb-${m.kind}-${m.tmdbId}` === clean ||
+          String(m.tmdbId) === clean
+        : false) ||
+      slugifyCategory(m.title) === clean
   );
 }
 
 function matchChannelByToken(liveChannels: LiveChannel[], token: string): LiveChannel | undefined {
   if (!token) return undefined;
+  const clean = token.trim().toLowerCase();
   return liveChannels.find(
     (ch) =>
-      ch.id.toLowerCase() === token ||
-      ch.contentId.toLowerCase() === token ||
-      ch.watchId.toLowerCase() === token ||
-      ch.shareId.toLowerCase() === token
+      ch.id.toLowerCase() === clean ||
+      ch.contentId.toLowerCase() === clean ||
+      ch.watchId.toLowerCase() === clean ||
+      ch.shareId.toLowerCase() === clean
   );
+}
+
+function extractDeepLinkTokens(pathname: string, search: string, hash: string): string[] {
+  let decodedPath = pathname;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    // Keep raw pathname
+  }
+
+  const segments = decodedPath.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  const firstSeg = (segments[0] || '').toLowerCase();
+  const pathTokens: string[] = [];
+
+  if (
+    segments.length >= 2 &&
+    [
+      'watch',
+      'movie',
+      'movies',
+      'series',
+      'anime',
+      'short-drama',
+      'short-dramas',
+      'title',
+      'play',
+      'v',
+      'detail',
+      'details',
+      'share',
+    ].includes(firstSeg)
+  ) {
+    if (segments.length >= 3) {
+      pathTokens.push(segments[segments.length - 1]);
+    }
+    pathTokens.push(segments[1]);
+  }
+
+  const params = new URLSearchParams(search);
+  const queryKeys = [
+    'watch',
+    'id',
+    's',
+    'v',
+    'movie',
+    'series',
+    'anime',
+    'contentId',
+    'content_id',
+    'sourceId',
+    'source_id',
+    'watchId',
+    'watch_id',
+    'shareId',
+    'share_id',
+    'tmdbId',
+    'tmdb',
+    'title',
+  ];
+  const queryTokens = queryKeys.map((key) => params.get(key) || '');
+
+  const cleanHash = hash.replace(/^#/, '').trim();
+  const hashTokens: string[] = [];
+  if (cleanHash) {
+    if (cleanHash.startsWith('/')) {
+      const hashParts = cleanHash.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+      if (hashParts.length >= 2) {
+        hashTokens.push(hashParts[hashParts.length - 1], hashParts[1]);
+      } else if (hashParts[0]) {
+        hashTokens.push(hashParts[0]);
+      }
+    } else if (cleanHash.includes('=')) {
+      const hashParams = new URLSearchParams(cleanHash);
+      for (const key of ['watch', 'id', 's', 'v', 'movie']) {
+        const val = hashParams.get(key);
+        if (val) hashTokens.push(val);
+      }
+    } else {
+      hashTokens.push(cleanHash);
+    }
+  }
+
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of [...pathTokens, ...queryTokens, ...hashTokens]) {
+    let val = raw.trim();
+    try {
+      val = decodeURIComponent(val).trim();
+    } catch {
+      // Keep trimmed value
+    }
+    const lower = val.toLowerCase();
+    if (!lower || seen.has(lower)) continue;
+    seen.add(lower);
+    out.push(lower);
+  }
+  return out;
 }
 
 function resolveInitialRoute(
@@ -264,6 +374,7 @@ function resolveInitialRoute(
   liveChannel: LiveChannel | null;
   filters: CatalogFilterState;
   hasWatchToken: boolean;
+  candidateTokens: string[];
 } {
   let decodedPath = window.location.pathname;
   try {
@@ -272,8 +383,6 @@ function resolveInitialRoute(
     // Keep raw pathname
   }
   const path = decodedPath.replace(/\/+$/, '').toLowerCase() || '/';
-  const params = new URLSearchParams(window.location.search);
-  const hashToken = window.location.hash.replace(/^#/, '').trim().toLowerCase();
 
   // 1. Live TV Watch Page (/live/:watchId or /live/:contentId)
   if (path.startsWith('/live/')) {
@@ -285,22 +394,16 @@ function resolveInitialRoute(
       liveChannel: channelMatch || null,
       filters: { ...DEFAULT_FILTERS },
       hasWatchToken: Boolean(token),
+      candidateTokens: token ? [token] : [],
     };
   }
 
-  // 2. Movie / Series Watch Page (/watch/:token, ?watch=, ?id=, ?s=, #hash)
-  const watchPathToken = path.startsWith('/watch/')
-    ? path.slice('/watch/'.length).split('/')[0].trim()
-    : '';
-  const candidateTokens = [
-    watchPathToken,
-    params.get('watch') || '',
-    params.get('id') || '',
-    params.get('s') || '',
-    hashToken,
-  ]
-    .map((t) => t.trim().toLowerCase())
-    .filter(Boolean);
+  // 2. Movie / Series Watch Page (/watch/:token, /movie/:token, ?watch=, ?id=, ?s=, ?v=, ?movie=, #hash)
+  const candidateTokens = extractDeepLinkTokens(
+    window.location.pathname,
+    window.location.search,
+    window.location.hash
+  );
 
   for (const token of candidateTokens) {
     const match = matchMediaByToken(catalog, token);
@@ -311,6 +414,7 @@ function resolveInitialRoute(
         liveChannel: null,
         filters: { ...DEFAULT_FILTERS },
         hasWatchToken: true,
+        candidateTokens,
       };
     }
     const chMatch = matchChannelByToken(liveChannels, token);
@@ -321,6 +425,7 @@ function resolveInitialRoute(
         liveChannel: chMatch,
         filters: { ...DEFAULT_FILTERS },
         hasWatchToken: true,
+        candidateTokens,
       };
     }
   }
@@ -338,6 +443,7 @@ function resolveInitialRoute(
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, country: matchedCountry },
       hasWatchToken,
+      candidateTokens,
     };
   }
 
@@ -350,6 +456,7 @@ function resolveInitialRoute(
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, genre: matchedGenre },
       hasWatchToken,
+      candidateTokens,
     };
   }
 
@@ -362,6 +469,7 @@ function resolveInitialRoute(
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, year: matchedYear },
       hasWatchToken,
+      candidateTokens,
     };
   }
 
@@ -372,32 +480,36 @@ function resolveInitialRoute(
       liveChannel: null,
       filters: { ...DEFAULT_FILTERS, audio: 'swahili' },
       hasWatchToken,
+      candidateTokens,
     };
   }
 
   if (path === '/admin') {
-    return { page: 'admin', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+    return { page: 'admin', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
+  }
+  if (path === '/my-list' || path === '/saved') {
+    return { page: 'saved', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
   if (path === '/movies') {
-    return { page: 'movies', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+    return { page: 'movies', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
   if (path === '/series') {
-    return { page: 'series', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+    return { page: 'series', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
   if (path === '/anime') {
-    return { page: 'anime', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+    return { page: 'anime', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
   if (path === '/short-dramas' || path === '/short_drama') {
-    return { page: 'short_drama', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+    return { page: 'short_drama', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
   if (path === '/live') {
-    return { page: 'live', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+    return { page: 'live', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
   if (path === '/search') {
-    return { page: 'search', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+    return { page: 'search', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
 
-  return { page: 'home', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken };
+  return { page: 'home', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
 }
 
 export default function App() {
@@ -412,6 +524,7 @@ export default function App() {
     () => initialRoute.hasWatchToken && !initialRoute.item && !initialRoute.liveChannel
   );
   const userNavigatedRef = useRef(false);
+  const deepLinkResolvedRef = useRef(Boolean(initialRoute.item || initialRoute.liveChannel));
 
   const [activePage, setActivePage] = useState<PageView>(initialRoute.page);
   const [catalogFilters, setCatalogFilters] = useState<CatalogFilterState>(initialRoute.filters);
@@ -462,10 +575,12 @@ export default function App() {
     selectedAudioTrack: AudioTrackOption;
     availableAudioTracks: AudioTrackOption[];
   } | null>(null);
+  const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [detectedRegion, setDetectedRegion] = useState<DetectedRegionInfo>(() => detectClientRegion());
   const [tmdbSignal, setTmdbSignal] = useState<TmdbDiscoverySignal | undefined>(undefined);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showRecommendation, setShowRecommendation] = useState(false);
+  const [showAppDownload, setShowAppDownload] = useState(false);
 
   useEffect(() => {
     return subscribeDownloadQueue((tasks, records) => {
@@ -495,24 +610,22 @@ export default function App() {
           prev ? nextCatalog.find((m) => m.id === prev.id) || prev : prev
         );
 
-        // Re-resolve /watch/:id shared links cleanly, falling back to /api/catalog/item/:token for full Hongniu catalogue
-        if (!userNavigatedRef.current) {
+        // Re-resolve /watch/:id, /movie/:id & shared app links cleanly, falling back to /api/catalog/item/:token for full Hongniu catalogue
+        if (!userNavigatedRef.current && !deepLinkResolvedRef.current) {
           const rerouted = resolveInitialRoute(nextCatalog, LIVE_CHANNELS);
           if (rerouted.item) {
+            deepLinkResolvedRef.current = true;
             setDetailsItem(rerouted.item);
             setActivePage(rerouted.page);
           } else if (rerouted.liveChannel) {
+            deepLinkResolvedRef.current = true;
             setActiveWatchChannel(rerouted.liveChannel);
             setActivePage('live');
-          } else if (rerouted.hasWatchToken) {
-            const pathToken = window.location.pathname.toLowerCase().startsWith('/watch/')
-              ? decodeURIComponent(window.location.pathname.slice('/watch/'.length)).split('/')[0].trim()
-              : '';
-            const params = new URLSearchParams(window.location.search);
-            const fallbackToken = pathToken || params.get('watch') || params.get('id') || params.get('s') || '';
-            if (fallbackToken) {
-              const singleRes = await fetch(`/api/catalog/item/${encodeURIComponent(fallbackToken)}`);
-              if (singleRes.ok) {
+          } else if (rerouted.hasWatchToken && rerouted.candidateTokens.length > 0) {
+            for (const fallbackToken of rerouted.candidateTokens) {
+              try {
+                const singleRes = await fetch(`/api/catalog/item/${encodeURIComponent(fallbackToken)}`);
+                if (!singleRes.ok) continue;
                 const singleData = (await singleRes.json()) as { item?: Parameters<typeof hydrateMediaList>[0][0] };
                 if (singleData.item) {
                   const [hydratedSingle] = hydrateMediaList(
@@ -521,10 +634,14 @@ export default function App() {
                     payload.streamDomains
                   );
                   if (hydratedSingle) {
+                    deepLinkResolvedRef.current = true;
                     setDetailsItem(hydratedSingle);
                     setActivePage('home');
+                    break;
                   }
                 }
+              } catch {
+                // Try next token candidate
               }
             }
           }
@@ -768,8 +885,6 @@ export default function App() {
           if (Array.isArray(cloud.watchProgress)) setWatchProgress(cloud.watchProgress);
           if (cloud.preferences) setPreferences(cloud.preferences);
         }
-      } else {
-        setActivePage((prev) => (prev === 'saved' ? 'home' : prev));
       }
     });
     return () => unsubscribe();
@@ -862,35 +977,28 @@ export default function App() {
     }
   };
 
-  const handleNavigate = useCallback(
-    (page: PageView) => {
-      userNavigatedRef.current = true;
-      if (page === 'saved' && !user) {
-        handleGoogleSignIn();
-        return;
-      }
-      setDetailsItem(null);
-      setActiveWatchChannel(null);
-      setActivePage(page);
-      if (page === 'movies' || page === 'series' || page === 'anime' || page === 'short_drama') {
-        setCatalogFilters({ ...DEFAULT_FILTERS });
-      }
-      const pathMap: Record<PageView, string> = {
-        home: '/',
-        movies: '/movies',
-        series: '/series',
-        anime: '/anime',
-        short_drama: '/short-dramas',
-        live: '/live',
-        search: '/search',
-        saved: '/',
-        admin: '/admin',
-      };
-      pushPath(pathMap[page]);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    },
-    [handleGoogleSignIn, user]
-  );
+  const handleNavigate = useCallback((page: PageView) => {
+    userNavigatedRef.current = true;
+    setDetailsItem(null);
+    setActiveWatchChannel(null);
+    setActivePage(page);
+    if (page === 'movies' || page === 'series' || page === 'anime' || page === 'short_drama') {
+      setCatalogFilters({ ...DEFAULT_FILTERS });
+    }
+    const pathMap: Record<PageView, string> = {
+      home: '/',
+      movies: '/movies',
+      series: '/series',
+      anime: '/anime',
+      short_drama: '/short-dramas',
+      live: '/live',
+      search: '/search',
+      saved: '/my-list',
+      admin: '/admin',
+    };
+    pushPath(pathMap[page]);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const handleSelectLanguage = useCallback((nextLang: LanguageCode) => {
     setLanguage(nextLang);
@@ -980,7 +1088,7 @@ export default function App() {
       short_drama: '/short-dramas',
       live: '/live',
       search: '/search',
-      saved: '/',
+      saved: '/my-list',
       admin: '/admin',
     };
     pushPath(pathMap[activePage]);
@@ -1132,6 +1240,7 @@ export default function App() {
           options,
         });
       } else {
+        setIsPlayerMinimized(false);
         setPlayerState({
           item,
           episodeId: resolvedEpId,
@@ -1200,8 +1309,10 @@ export default function App() {
       <Header
         activePage={activePage}
         user={user}
+        savedCount={savedIds.length}
         onSignIn={handleGoogleSignIn}
         onNavigate={handleNavigate}
+        onOpenAppDownload={() => setShowAppDownload(true)}
         language={language}
         detectedCountryName={detectedRegion.countryName}
         onChangeLanguage={handleSelectLanguage}
@@ -1444,6 +1555,13 @@ export default function App() {
             >
               {navCopy.live}
             </button>
+            <button
+              type="button"
+              onClick={() => setShowAppDownload(true)}
+              className="text-[#F41E83] hover:text-white font-semibold transition-colors"
+            >
+              {language === 'sw' ? 'Pakua App (APK)' : 'Get Android App'}
+            </button>
             <label className="inline-flex items-center gap-2 text-zinc-400">
               <span className="sr-only">Language</span>
               <select
@@ -1495,6 +1613,7 @@ export default function App() {
           onSelect={(selectedTrack) => {
             const pending = pendingAudioChoice;
             setPendingAudioChoice(null);
+            setIsPlayerMinimized(false);
             setPlayerState({
               item: pending.item,
               episodeId: pending.episodeId,
@@ -1519,8 +1638,22 @@ export default function App() {
             defaultQuality={preferences.defaultQuality}
             defaultSubtitle={preferences.defaultSubtitle}
             autoplayNext={preferences.autoplayNext}
+            isMinimized={isPlayerMinimized}
+            onToggleMinimize={() => setIsPlayerMinimized((prev) => !prev)}
             onSaveProgress={handleSaveProgress}
-            onClose={() => setPlayerState(null)}
+            onClose={() => {
+              setIsPlayerMinimized(false);
+              setPlayerState(null);
+            }}
+          />
+        </Suspense>
+      )}
+
+      {showAppDownload && (
+        <Suspense fallback={null}>
+          <AppDownloadModal
+            language={language}
+            onClose={() => setShowAppDownload(false)}
           />
         </Suspense>
       )}

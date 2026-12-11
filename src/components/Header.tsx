@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Clapperboard, Film, Globe, Home, LogIn, Radio, Search, Sparkles, Tv } from 'lucide-react';
+import { Bookmark, Check, Clapperboard, Download, Film, Globe, Home, LogIn, Radio, Search, Sparkles, Tv } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { LanguageCode, PageView } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
@@ -9,8 +9,10 @@ import { PWAInstallButton } from './PWAInstallButton';
 interface HeaderProps {
   activePage: PageView;
   user: User | null;
+  savedCount: number;
   onSignIn: () => void;
   onNavigate: (page: PageView) => void;
+  onOpenAppDownload: () => void;
   language: LanguageCode;
   detectedCountryName?: string | null;
   onChangeLanguage: (lang: LanguageCode) => void;
@@ -19,13 +21,16 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   activePage,
   user,
+  savedCount,
   onSignIn,
   onNavigate,
+  onOpenAppDownload,
   language,
   detectedCountryName,
   onChangeLanguage,
 }) => {
   const t = UI_COPY[language].nav;
+  const myListLabel = UI_COPY[language].saved.myListTab;
   const [langMenuOpen, setLangMenuOpen] = useState(false);
   const langMenuRef = useRef<HTMLDivElement>(null);
 
@@ -40,22 +45,24 @@ export const Header: React.FC<HeaderProps> = ({
     return () => document.removeEventListener('mousedown', handleOutside);
   }, [langMenuOpen]);
 
-  const desktopNavItems: { id: PageView; label: string }[] = [
+  const desktopNavItems: { id: PageView; label: string; badgeCount?: number }[] = [
     { id: 'home', label: t.home },
     { id: 'movies', label: t.movies },
     { id: 'series', label: t.series },
     { id: 'short_drama', label: t.shortDrama },
     { id: 'anime', label: t.anime },
     { id: 'live', label: t.live },
+    { id: 'saved', label: myListLabel, badgeCount: savedCount },
   ];
 
-  const mobileNavItems: { id: PageView; label: string; icon: React.ReactNode }[] = [
+  const mobileNavItems: { id: PageView; label: string; icon: React.ReactNode; badgeCount?: number }[] = [
     { id: 'home', label: t.home, icon: <Home className="h-4.5 w-4.5" /> },
     { id: 'movies', label: t.movies, icon: <Film className="h-4.5 w-4.5" /> },
     { id: 'series', label: t.series, icon: <Tv className="h-4.5 w-4.5" /> },
-    { id: 'short_drama', label: language === 'sw' ? 'Shorts' : 'Shorts', icon: <Clapperboard className="h-4.5 w-4.5" /> },
+    { id: 'short_drama', label: 'Shorts', icon: <Clapperboard className="h-4.5 w-4.5" /> },
     { id: 'anime', label: t.anime, icon: <Sparkles className="h-4.5 w-4.5" /> },
     { id: 'live', label: t.live, icon: <Radio className="h-4.5 w-4.5" /> },
+    { id: 'saved', label: myListLabel, icon: <Bookmark className="h-4.5 w-4.5" />, badgeCount: savedCount },
   ];
 
   return (
@@ -75,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Zone 2: Primary Navigation */}
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-4 lg:gap-7 text-xs lg:text-sm font-medium min-w-0"
+            className="hidden md:flex items-center gap-3 lg:gap-5 xl:gap-6 text-xs lg:text-sm font-medium min-w-0"
           >
             {desktopNavItems.map((item) => {
               const isActive = activePage === item.id;
@@ -84,11 +91,25 @@ export const Header: React.FC<HeaderProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className={`relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-sm ${
+                  className={`relative inline-flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-sm ${
                     isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-white'
                   }`}
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {typeof item.badgeCount === 'number' && (
+                    <span
+                      aria-label={`${item.badgeCount} saved`}
+                      className={`inline-flex min-w-[1.25rem] h-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold leading-none font-mono-tabular transition-colors ${
+                        isActive
+                          ? 'bg-[#F41E83] text-white'
+                          : item.badgeCount > 0
+                          ? 'bg-[#F41E83]/25 text-[#FF7AB8] border border-[#F41E83]/45'
+                          : 'bg-white/10 text-zinc-400'
+                      }`}
+                    >
+                      {item.badgeCount}
+                    </span>
+                  )}
                   {isActive && (
                     <span
                       aria-hidden="true"
@@ -100,8 +121,18 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Search, Language Button & User Account */}
+          {/* Zone 3: Get App, Search, Language Button & User Account */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenAppDownload}
+              aria-label={language === 'sw' ? 'Pakua App ya Android' : 'Get Android App'}
+              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#F41E83]/18 hover:bg-[#F41E83]/30 border border-[#F41E83]/45 h-9 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83]"
+            >
+              <Download className="h-4 w-4 text-[#F41E83] shrink-0" />
+              <span className="hidden sm:inline">{language === 'sw' ? 'Pakua App' : 'Get App'}</span>
+            </button>
+
             <PWAInstallButton variant="compact" />
 
             <button
@@ -228,7 +259,7 @@ export const Header: React.FC<HeaderProps> = ({
         aria-label="Mobile Navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe border-t border-white/10 bg-[#0A0A0F]/95 backdrop-blur-md select-none"
       >
-        <div className="grid grid-cols-6 h-[60px] items-center px-1">
+        <div className="grid grid-cols-7 h-[60px] items-center px-1">
           {mobileNavItems.map((item) => {
             const isActive = activePage === item.id;
             return (
@@ -236,11 +267,26 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`flex flex-col items-center justify-center min-h-[44px] min-w-[40px] px-0.5 rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[40px] px-0.5 rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                   isActive ? 'text-[#F41E83]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
-                {item.icon}
+                <span className="relative inline-flex items-center justify-center">
+                  {item.icon}
+                  {typeof item.badgeCount === 'number' && (
+                    <span
+                      className={`absolute -top-1.5 -right-2.5 min-w-[1rem] h-4 px-1 rounded-full text-[9px] font-bold leading-4 font-mono-tabular ${
+                        isActive
+                          ? 'bg-[#F41E83] text-white'
+                          : item.badgeCount > 0
+                          ? 'bg-[#F41E83] text-white'
+                          : 'bg-white/15 text-zinc-300'
+                      }`}
+                    >
+                      {item.badgeCount}
+                    </span>
+                  )}
+                </span>
                 <span className="mt-0.5 text-[10px] leading-tight font-medium tracking-tight truncate max-w-full">
                   {item.label}
                 </span>

@@ -221,9 +221,9 @@ export function updateDocumentSeo(options: {
       path: '/search',
     },
     saved: {
-      title: 'My Account, Watchlist & Downloads | NeliPlay',
+      title: 'My List, Watchlist & Downloads | NeliPlay',
       desc: 'Manage your NeliPlay watchlist, history, offline downloads, and 10 international language settings.',
-      path: '/',
+      path: '/my-list',
     },
     admin: {
       title: 'NeliPlay Admin Console',

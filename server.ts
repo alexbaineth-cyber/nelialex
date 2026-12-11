@@ -673,6 +673,103 @@ function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;');
 }
 
+function findMediaByDeepLinkToken(
+  media: CatalogMediaRecord[],
+  rawToken: string
+): CatalogMediaRecord | undefined {
+  let decoded = rawToken;
+  try {
+    decoded = decodeURIComponent(rawToken);
+  } catch {
+    // Keep raw token
+  }
+  const token = decoded.trim().toLowerCase();
+  if (!token) return undefined;
+
+  return media.find(
+    (m) =>
+      m.id.toLowerCase() === token ||
+      m.contentId.toLowerCase() === token ||
+      m.watchId.toLowerCase() === token ||
+      m.shareId.toLowerCase() === token ||
+      (m.sourceId
+        ? m.sourceId.toLowerCase() === token || `hn-${m.sourceId.toLowerCase()}` === token
+        : false) ||
+      (m.imdbId ? m.imdbId.toLowerCase() === token : false) ||
+      (m.tmdbId
+        ? `tmdb-${m.tmdbId}` === token ||
+          `tmdb-${m.kind}-${m.tmdbId}` === token ||
+          String(m.tmdbId) === token
+        : false) ||
+      slugify(m.title) === token
+  );
+}
+
+function extractRequestDeepLinkTokens(reqPath: string, query: express.Request['query']): string[] {
+  let decodedPath = reqPath;
+  try {
+    decodedPath = decodeURIComponent(reqPath);
+  } catch {
+    // Keep raw path
+  }
+  const segments = decodedPath.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+  const first = (segments[0] || '').toLowerCase();
+  const pathTokens: string[] = [];
+
+  if (
+    segments.length >= 2 &&
+    [
+      'watch',
+      'movie',
+      'movies',
+      'series',
+      'anime',
+      'short-drama',
+      'short-dramas',
+      'title',
+      'play',
+      'v',
+      'detail',
+      'details',
+      'share',
+    ].includes(first)
+  ) {
+    // Support both /watch/:token and /watch/:type/:token
+    if (segments.length >= 3) {
+      pathTokens.push(segments[segments.length - 1]);
+    }
+    pathTokens.push(segments[1]);
+  }
+
+  const queryKeys = [
+    'watch',
+    'id',
+    's',
+    'v',
+    'movie',
+    'series',
+    'anime',
+    'contentId',
+    'content_id',
+    'sourceId',
+    'source_id',
+    'watchId',
+    'watch_id',
+    'shareId',
+    'share_id',
+    'tmdbId',
+    'tmdb',
+    'title',
+  ];
+
+  const queryTokens = queryKeys.map((k) => {
+    const val = query[k];
+    return typeof val === 'string' ? val : Array.isArray(val) && typeof val[0] === 'string' ? val[0] : '';
+  });
+
+  return [...pathTokens, ...queryTokens].map((t) => t.trim()).filter(Boolean);
+}
+
 function injectPageSeoIntoHtml(html: string, req: express.Request): string {
   const origin = getBaseUrl(req);
   const { media, liveChannels } = loadCatalogData();
@@ -801,25 +898,16 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
     );
   }
 
-  // 6. Individual Movie / Series Watch Page (/watch/:id or ?watch= / ?id= / ?s=)
+  // 6. Individual Movie / Series Watch Page (/watch/:id, /movie/:id, ?watch= / ?id= / ?s= / ?movie= / ?v=)
   if (!title) {
-    const paramToken = lowerPath.startsWith('/watch/')
-      ? decodeURIComponent(lowerPath.slice('/watch/'.length)).split('/')[0]
-      : '';
-    const queryToken = String(req.query.watch || req.query.id || req.query.s || '');
-    const token = (paramToken || queryToken).trim().toLowerCase();
-    if (token) {
-      const item = media.find(
-        (m) =>
-          m.id.toLowerCase() === token ||
-          m.contentId.toLowerCase() === token ||
-          m.watchId.toLowerCase() === token ||
-          m.shareId.toLowerCase() === token ||
-          (m.tmdbId ? `tmdb-${m.tmdbId}` === token || String(m.tmdbId) === token : false) ||
-          slugify(m.title) === token
-      );
-      if (item) {
-        const demonym = countryDemonym(item.country);
+    const tokens = extractRequestDeepLinkTokens(reqPath, req.query);
+    let item: CatalogMediaRecord | undefined;
+    for (const tok of tokens) {
+      item = findMediaByDeepLinkToken(media, tok);
+      if (item) break;
+    }
+    if (item) {
+      const demonym = countryDemonym(item.country);
         title = `${item.title} | Watch it on NeliPlay — Stream It Now`;
         desc = `Watch ${item.title} (${item.year}, ${demonym}) in HD on NeliPlay. Stream ${item.title} now — ${item.synopsisEn}`;
         if (item.image) {
@@ -849,7 +937,6 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
           },
         };
       }
-    }
   }
 
   if (!title) return html;
@@ -1035,7 +1122,17 @@ async function startServer() {
 
   // Android App Links & iOS Universal Links verification endpoints (YouTube-style app <-> web deep linking)
   app.get('/.well-known/assetlinks.json', (_req, res) => {
-    const packageName = process.env.ANDROID_APP_PACKAGE?.trim() || 'com.neliplay.app';
+    const envPackage = process.env.ANDROID_APP_PACKAGE?.trim();
+    const packageNames = Array.from(
+      new Set([
+        ...(envPackage ? [envPackage] : []),
+        'com.nelitv.app',
+        'com.neliplay.app',
+        'com.aistudio.neliplay.qrzm',
+        'com.voidtv.app',
+        'swahili.neliplay.com',
+      ])
+    );
     const rawFingerprints = (process.env.ANDROID_SHA256_FINGERPRINT || '')
       .split(',')
       .map((s) => s.trim())
@@ -1047,16 +1144,16 @@ async function startServer() {
     res
       .status(200)
       .set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
-      .json([
-        {
+      .json(
+        packageNames.map((packageName) => ({
           relation: ['delegate_permission/common.handle_all_urls'],
           target: {
             namespace: 'android_app',
             package_name: packageName,
             sha256_cert_fingerprints: fingerprints,
           },
-        },
-      ]);
+        }))
+      );
   });
 
   app.get('/.well-known/apple-app-site-association', (_req, res) => {
@@ -1074,6 +1171,10 @@ async function startServer() {
               paths: [
                 '/watch/*',
                 '/live/*',
+                '/movie/*',
+                '/series/*',
+                '/anime/*',
+                '/short-drama/*',
                 '/movies',
                 '/series',
                 '/anime',
@@ -1086,9 +1187,22 @@ async function startServer() {
       });
   });
 
-  // Google Search Console verification file
-  app.get('/google4d36dff7c2547ab2.html', (_req, res) => {
-    res.type('text/html').send('google-site-verification: google4d36dff7c2547ab2.html');
+  // Google Search Console verification file (updated)
+  app.get('/google478c9203cddf5f62.html', (_req, res) => {
+    res.type('text/html').send('google-site-verification: google478c9203cddf5f62.html');
+  });
+
+  // Lightweight latency & throughput probe for Network Quality Indicator
+  const PROBE_BUFFER = Buffer.alloc(16 * 1024, 0x4e);
+  app.get('/api/network-probe', (_req, res) => {
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'application/octet-stream',
+        'Cache-Control': 'no-store, no-cache, must-revalidate',
+        'Content-Length': String(PROBE_BUFFER.length),
+      })
+      .send(PROBE_BUFFER);
   });
 
   // Dynamic Robots.txt for search engines
@@ -1382,13 +1496,17 @@ ${liveUrls}
           'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
         Accept: '*/*',
       };
+      if (safeUrl.hostname.toLowerCase().endsWith('.b-cdn.net')) {
+        forwardHeaders.Referer = 'https://iframe.mediadelivery.net/';
+        forwardHeaders.Origin = 'https://iframe.mediadelivery.net';
+      }
       if (req.headers.range) {
         forwardHeaders.Range = String(req.headers.range);
       }
 
       const controller = new AbortController();
       res.on('close', () => {
-        if (!res.writableEnded) controller.abort();
+        if (!res.writableFinished) controller.abort();
       });
 
       const upstream = await fetch(safeUrl.href, {
@@ -2128,14 +2246,53 @@ ${liveUrls}
     const audio = String(req.query.audio || 'all').trim().toLowerCase();
     const q = String(req.query.q || '').trim().toLowerCase();
 
-    const filtered = data.media.filter((item) => {
+    const categoryItems = data.media.filter((item) => {
       const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
       if (contentType === 'movie' && cType !== 'movie') return false;
       if (contentType === 'series' && cType !== 'series') return false;
       if (contentType === 'anime' && cType !== 'anime') return false;
       if (contentType === 'short_drama' && cType !== 'short_drama') return false;
       if (contentType === 'swahili' && !item.swahiliNarrated) return false;
+      return true;
+    });
 
+    const countryCounts: Record<string, number> = {};
+    const genreCounts: Record<string, number> = {};
+    const yearCounts: Record<string, number> = {};
+    for (const item of categoryItems) {
+      if (item.country) {
+        countryCounts[item.country] = (countryCounts[item.country] || 0) + 1;
+      }
+      const primaryGenre = item.genres[0];
+      if (primaryGenre) {
+        genreCounts[primaryGenre] = (genreCounts[primaryGenre] || 0) + 1;
+      }
+      if (item.year) {
+        const y = String(item.year);
+        yearCounts[y] = (yearCounts[y] || 0) + 1;
+      }
+    }
+
+    const facets = {
+      countries: [
+        'All',
+        ...Object.keys(countryCounts).sort(
+          (a, b) => countryCounts[b] - countryCounts[a] || a.localeCompare(b)
+        ),
+      ],
+      genres: [
+        'All',
+        ...Object.keys(genreCounts).sort(
+          (a, b) => genreCounts[b] - genreCounts[a] || a.localeCompare(b)
+        ),
+      ],
+      years: [
+        'All',
+        ...Object.keys(yearCounts).sort((a, b) => Number(b) - Number(a)),
+      ],
+    };
+
+    const filtered = categoryItems.filter((item) => {
       if (genre !== 'All' && !item.genres.some((g) => g.toLowerCase() === genre.toLowerCase())) {
         return false;
       }
@@ -2175,27 +2332,20 @@ ${liveUrls}
       total,
       totalPages,
       hasMore: safePage < totalPages,
+      facets,
       counts: computeCatalogCounts(data.media),
     });
   });
 
   // Lookup full single item (including all episodes) by token for deep links & details
   app.get('/api/catalog/item/:token', (req, res) => {
-    const token = decodeURIComponent(String(req.params.token || '')).trim().toLowerCase();
-    if (!token) {
+    const rawToken = String(req.params.token || '').trim();
+    if (!rawToken) {
       res.status(400).json({ error: 'Missing item token' });
       return;
     }
     const { media } = loadCatalogData();
-    const found = media.find(
-      (m) =>
-        m.id.toLowerCase() === token ||
-        m.contentId.toLowerCase() === token ||
-        m.watchId.toLowerCase() === token ||
-        m.shareId.toLowerCase() === token ||
-        (m.tmdbId ? `tmdb-${m.tmdbId}` === token || String(m.tmdbId) === token : false) ||
-        slugify(m.title) === token
-    );
+    const found = findMediaByDeepLinkToken(media, rawToken);
     if (!found) {
       res.status(404).json({ error: 'Item not found' });
       return;
@@ -2205,6 +2355,7 @@ ${liveUrls}
 
   // Shared Android App Compatible Unified API Schema (paginated)
   app.get('/api/v1/android/catalog', (req, res) => {
+    const origin = getBaseUrl(req);
     const data = loadCatalogData();
     const page = Math.max(1, Number(req.query.page || 1) || 1);
     const limit = Math.min(100, Math.max(10, Number(req.query.limit || 40) || 40));
@@ -2234,6 +2385,8 @@ ${liveUrls}
         sourceId: m.sourceId || null,
         watchId: m.watchId,
         shareId: m.shareId,
+        watchUrl: `${origin}/watch/${m.watchId}?s=${m.shareId}`,
+        shareUrl: `${origin}/watch/${m.watchId}?s=${m.shareId}`,
         tmdbId: m.tmdbId || null,
         contentType: m.contentType || m.kind,
         kind: m.kind,
@@ -2934,6 +3087,263 @@ ${liveUrls}
         configured: true,
         error: error instanceof Error ? error.message : 'Failed to fetch TMDB details',
       });
+    }
+  });
+
+  // --- Cinematic Trailer Lookup via TMDB + Direct YouTube Search (cached 12h) ---
+  interface TmdbVideoEntry {
+    key?: string;
+    site?: string;
+    type?: string;
+    official?: boolean;
+    name?: string;
+  }
+
+  interface TrailerPayload {
+    configured: boolean;
+    available: boolean;
+    youtubeKey: string | null;
+    youtubeKeys: string[];
+    videoName: string | null;
+    videoType: string | null;
+    source: 'tmdb' | 'youtube-direct' | 'none';
+    tmdbId: number | null;
+  }
+
+  const tmdbTrailerCache = new Map<string, { expiresAt: number; payload: TrailerPayload }>();
+
+  function rankYoutubeVideos(videos: TmdbVideoEntry[] = []): TmdbVideoEntry[] {
+    const yt = videos.filter((v) => v.site === 'YouTube' && Boolean(v.key));
+    const score = (v: TmdbVideoEntry) => {
+      let s = 0;
+      if (v.type === 'Trailer') s += 100;
+      else if (v.type === 'Teaser') s += 70;
+      else if (v.type === 'Clip') s += 40;
+      else s += 10;
+      if (v.official) s += 30;
+      return s;
+    };
+    return yt.slice().sort((a, b) => score(b) - score(a));
+  }
+
+  async function searchYoutubeTrailerKeysDirect(title: string, year?: number): Promise<string[]> {
+    const cleanTitle = title
+      .replace(/\s*[\[(](?:swahili|hd|4k|dubbed|subbed|full\s*movie|\d{4})[\])]/gi, '')
+      .replace(/[^\p{L}\p{N}\s:'-]/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!cleanTitle) return [];
+
+    const query = `${cleanTitle}${year && year > 1950 ? ` ${year}` : ''} official trailer`;
+    const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}&hl=en`;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 5000);
+    try {
+      const resp = await fetch(searchUrl, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      });
+      if (!resp.ok) return [];
+      const html = await resp.text();
+      const ids: string[] = [];
+      const seen = new Set<string>();
+      const rendererRe = /"videoRenderer":\{"videoId":"([a-zA-Z0-9_-]{11})"/g;
+      let match: RegExpExecArray | null;
+      while ((match = rendererRe.exec(html)) !== null) {
+        const vid = match[1];
+        if (!seen.has(vid)) {
+          seen.add(vid);
+          ids.push(vid);
+          if (ids.length >= 6) break;
+        }
+      }
+      if (ids.length === 0) {
+        const genericRe = /"videoId":"([a-zA-Z0-9_-]{11})"/g;
+        while ((match = genericRe.exec(html)) !== null) {
+          const vid = match[1];
+          if (!seen.has(vid)) {
+            seen.add(vid);
+            ids.push(vid);
+            if (ids.length >= 6) break;
+          }
+        }
+      }
+      return ids;
+    } catch {
+      return [];
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  app.get('/api/tmdb/trailer', async (req, res) => {
+    const configured = Boolean(getTmdbAuth());
+    const kind = String(req.query.kind || 'movie').toLowerCase() === 'series' ? 'tv' : 'movie';
+    const rawTmdbId = Number(req.query.tmdbId || 0);
+    const title = String(req.query.title || '').trim();
+    const year = Number(req.query.year || 0);
+    const cacheKey = `${kind}:${rawTmdbId > 0 ? rawTmdbId : title.toLowerCase()}:${year || ''}`;
+
+    const cached = tmdbTrailerCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      res.json(cached.payload);
+      return;
+    }
+
+    let resolvedId = Number.isInteger(rawTmdbId) && rawTmdbId > 0 ? rawTmdbId : 0;
+    let rankedTmdb: TmdbVideoEntry[] = [];
+
+    if (configured) {
+      try {
+        if (resolvedId > 0) {
+          const videoData = (await tmdbFetch(`/${kind}/${resolvedId}/videos?language=en-US`)) as {
+            results?: TmdbVideoEntry[];
+          };
+          rankedTmdb = rankYoutubeVideos(videoData.results);
+        }
+
+        if (rankedTmdb.length === 0 && title) {
+          const cleanTitle = title
+            .replace(/\s*[\[(](?:swahili|hd|4k|dubbed|subbed|full\s*movie|\d{4})[\])]/gi, '')
+            .trim();
+          const searchYearParam =
+            year > 1950 ? (kind === 'tv' ? `&first_air_date_year=${year}` : `&year=${year}`) : '';
+          const searchData = (await tmdbFetch(
+            `/search/${kind}?query=${encodeURIComponent(cleanTitle)}&include_adult=false&language=en-US&page=1${searchYearParam}`
+          )) as { results?: TmdbRawItem[] };
+          const candidate = searchData.results?.[0];
+          if (candidate?.id) {
+            resolvedId = candidate.id;
+            const videoData = (await tmdbFetch(`/${kind}/${resolvedId}/videos?language=en-US`)) as {
+              results?: TmdbVideoEntry[];
+            };
+            rankedTmdb = rankYoutubeVideos(videoData.results);
+          }
+        }
+      } catch {
+        // Fall through to direct YouTube search
+      }
+    }
+
+    const tmdbKeys = rankedTmdb.map((v) => v.key).filter((k): k is string => Boolean(k));
+    const directKeys =
+      tmdbKeys.length < 2 && title ? await searchYoutubeTrailerKeysDirect(title, year) : [];
+
+    const youtubeKeys = Array.from(new Set([...tmdbKeys, ...directKeys])).slice(0, 6);
+    const best = rankedTmdb[0] || null;
+
+    const payload: TrailerPayload = {
+      configured,
+      available: youtubeKeys.length > 0,
+      youtubeKey: youtubeKeys[0] || null,
+      youtubeKeys,
+      videoName: best?.name || (youtubeKeys.length > 0 ? `${title} — Official Trailer` : null),
+      videoType: best?.type || (youtubeKeys.length > 0 ? 'Trailer' : null),
+      source: tmdbKeys.length > 0 ? 'tmdb' : youtubeKeys.length > 0 ? 'youtube-direct' : 'none',
+      tmdbId: resolvedId > 0 ? resolvedId : null,
+    };
+
+    if (youtubeKeys.length > 0) {
+      tmdbTrailerCache.set(cacheKey, {
+        expiresAt: Date.now() + 12 * 60 * 60 * 1000,
+        payload,
+      });
+    }
+    res.json(payload);
+  });
+
+  // --- GitHub Latest Android Release Proxy (https://github.com/baynith1/Nelitv/releases) ---
+  interface GitHubReleasePayload {
+    tagName: string | null;
+    name: string;
+    publishedAt: string | null;
+    releaseUrl: string;
+    releasesPageUrl: string;
+    apkDownloadUrl: string;
+    apkName: string | null;
+    apkSizeBytes: number | null;
+    hasDirectApk: boolean;
+  }
+
+  interface GitHubReleaseApiEntry {
+    tag_name?: string;
+    name?: string;
+    published_at?: string;
+    html_url?: string;
+    assets?: { name?: string; browser_download_url?: string; size?: number }[];
+  }
+
+  let githubReleaseCache: { expiresAt: number; payload: GitHubReleasePayload } | null = null;
+
+  app.get('/api/app/latest-release', async (_req, res) => {
+    const releasesPageUrl = 'https://github.com/baynith1/Nelitv/releases';
+    const fallbackLatestUrl = 'https://github.com/baynith1/Nelitv/releases/latest';
+
+    if (githubReleaseCache && Date.now() < githubReleaseCache.expiresAt) {
+      res.json(githubReleaseCache.payload);
+      return;
+    }
+
+    try {
+      const ghHeaders = {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'NeliPlay-Web/1.0',
+      };
+      let releaseRes = await fetch('https://api.github.com/repos/baynith1/Nelitv/releases/latest', {
+        headers: ghHeaders,
+      });
+      let releaseObj: GitHubReleaseApiEntry | null = null;
+
+      if (releaseRes.ok) {
+        releaseObj = (await releaseRes.json()) as GitHubReleaseApiEntry;
+      } else {
+        releaseRes = await fetch('https://api.github.com/repos/baynith1/Nelitv/releases?per_page=3', {
+          headers: ghHeaders,
+        });
+        if (releaseRes.ok) {
+          const list = (await releaseRes.json()) as GitHubReleaseApiEntry[];
+          releaseObj = Array.isArray(list) && list.length > 0 ? list[0] : null;
+        }
+      }
+
+      const apkAsset = releaseObj?.assets?.find(
+        (a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.apk') && Boolean(a.browser_download_url)
+      );
+
+      const payload: GitHubReleasePayload = {
+        tagName: releaseObj?.tag_name || null,
+        name: releaseObj?.name || releaseObj?.tag_name || 'NeliPlay Android App',
+        publishedAt: releaseObj?.published_at || null,
+        releaseUrl: releaseObj?.html_url || fallbackLatestUrl,
+        releasesPageUrl,
+        apkDownloadUrl: apkAsset?.browser_download_url || releaseObj?.html_url || fallbackLatestUrl,
+        apkName: apkAsset?.name || null,
+        apkSizeBytes: typeof apkAsset?.size === 'number' ? apkAsset.size : null,
+        hasDirectApk: Boolean(apkAsset?.browser_download_url),
+      };
+
+      githubReleaseCache = {
+        expiresAt: Date.now() + 15 * 60 * 1000,
+        payload,
+      };
+      res.json(payload);
+    } catch {
+      res.json({
+        tagName: null,
+        name: 'NeliPlay Android App (Latest Release)',
+        publishedAt: null,
+        releaseUrl: fallbackLatestUrl,
+        releasesPageUrl,
+        apkDownloadUrl: fallbackLatestUrl,
+        apkName: null,
+        apkSizeBytes: null,
+        hasDirectApk: false,
+      } satisfies GitHubReleasePayload);
     }
   });
 

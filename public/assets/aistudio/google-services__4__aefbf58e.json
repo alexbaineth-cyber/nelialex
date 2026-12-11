@@ -1,0 +1,172 @@
+{
+  "project_info": {
+    "project_number": "39702563643",
+    "firebase_url": "https://neliplay-default-rtdb.firebaseio.com",
+    "project_id": "neliplay",
+    "storage_bucket": "neliplay.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:39702563643:android:507bb9fb7a07b1fa83051e",
+        "android_client_info": {
+          "package_name": "com.aistudio.neliplay.qrzm"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbaB7Z0k6pHlDMorY_jezi8G9ItoaWw0s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:39702563643:android:219dd01461b9eb6183051e",
+        "android_client_info": {
+          "package_name": "com.neliplay.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbaB7Z0k6pHlDMorY_jezi8G9ItoaWw0s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:39702563643:android:c7917211faf4e36e83051e",
+        "android_client_info": {
+          "package_name": "com.nelitv.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "39702563643-1phf2uogglmr68rm6qkvv2fsoi81pdsl.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nelitv.app",
+            "certificate_hash": "3b4be0ad6e822557a32470b88f1f6a14bc9fca90"
+          }
+        },
+        {
+          "client_id": "39702563643-dnbrhh1gi2gkfibfokvugp1icln9toei.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nelitv.app",
+            "certificate_hash": "77b999a6a475fb2c77ae5d55755d263475dfe3ce"
+          }
+        },
+        {
+          "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbaB7Z0k6pHlDMorY_jezi8G9ItoaWw0s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:39702563643:android:5d97f7f2b95d23dc83051e",
+        "android_client_info": {
+          "package_name": "com.voidtv.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbaB7Z0k6pHlDMorY_jezi8G9ItoaWw0s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:39702563643:android:b636793fb1f74e9f83051e",
+        "android_client_info": {
+          "package_name": "swahili.neliplay.com"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCbaB7Z0k6pHlDMorY_jezi8G9ItoaWw0s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

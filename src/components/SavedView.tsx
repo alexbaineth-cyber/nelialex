@@ -111,29 +111,6 @@ export const SavedView: React.FC<SavedViewProps> = ({
   const t = UI_COPY[language].saved;
   const [activeTab, setActiveTab] = useState<AccountTab>('list');
 
-  if (!user) {
-    return (
-      <section className="mx-auto max-w-2xl px-4 sm:px-6 pt-28 pb-16 text-center">
-        <div className="rounded-xl bg-[#13131A] border border-white/10 p-8 sm:p-10 space-y-5 shadow-2xl">
-          <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-white">
-            Sign in to Open Your Account
-          </h1>
-          <p className="text-sm text-zinc-400">
-            Your personal watchlist, watch history, auto-caption preferences, and downloads sync seamlessly after signing in with Google.
-          </p>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-6 py-3 text-sm font-bold text-white transition-colors min-h-[44px]"
-          >
-            <LogIn className="h-4 w-4" />
-            <span>Continue with Google</span>
-          </button>
-        </div>
-      </section>
-    );
-  }
-
   const savedMedia = catalog.filter((item) => savedIds.includes(item.id));
   const downloadedMedia = catalog.filter((item) => downloadedIds.includes(item.id));
   const historyPairs = watchProgress
@@ -151,37 +128,55 @@ export const SavedView: React.FC<SavedViewProps> = ({
 
   return (
     <section className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 pt-[calc(4.75rem+env(safe-area-inset-top,0px))] md:pt-24 pb-12 space-y-7 select-none">
-      {/* Clean Editorial Member Card */}
+      {/* Clean Editorial Member / Watchlist Card */}
       <div className="rounded-xl bg-[#13131A] border border-white/10 p-6 sm:p-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="flex flex-col sm:flex-row sm:items-center gap-5">
-            {user.photoURL ? (
-              <img
-                src={user.photoURL}
-                alt={user.displayName || 'Google User'}
-                draggable={false}
-                referrerPolicy="no-referrer"
-                className="h-18 w-18 rounded-full object-cover ring-2 ring-[#F41E83]/60 shrink-0"
-              />
-            ) : (
-              <div className="flex h-18 w-18 items-center justify-center rounded-full bg-[#F41E83] text-white font-display font-extrabold text-2xl shrink-0">
-                {(user.displayName || user.email || 'N')[0].toUpperCase()}
-              </div>
-            )}
+          {user ? (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
+              {user.photoURL ? (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName || 'Google User'}
+                  draggable={false}
+                  referrerPolicy="no-referrer"
+                  className="h-18 w-18 rounded-full object-cover ring-2 ring-[#F41E83]/60 shrink-0"
+                />
+              ) : (
+                <div className="flex h-18 w-18 items-center justify-center rounded-full bg-[#F41E83] text-white font-display font-extrabold text-2xl shrink-0">
+                  {(user.displayName || user.email || 'N')[0].toUpperCase()}
+                </div>
+              )}
 
-            <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-                  {user.displayName || 'NeliPlay Member'}
-                </h1>
-                <span className="inline-flex items-center gap-1 rounded bg-white/8 px-2 py-0.5 text-[11px] font-medium text-zinc-200">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#F41E83]" />
-                  <span>Google Verified</span>
-                </span>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                    {user.displayName || 'NeliPlay Member'}
+                  </h1>
+                  <span className="inline-flex items-center gap-1 rounded bg-white/8 px-2 py-0.5 text-[11px] font-medium text-zinc-200">
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#F41E83]" />
+                    <span>Google Verified</span>
+                  </span>
+                </div>
+                <p className="text-sm text-zinc-400">{user.email}</p>
               </div>
-              <p className="text-sm text-zinc-400">{user.email}</p>
             </div>
-          </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F41E83]/20 border border-[#F41E83]/45 text-[#F41E83] shrink-0">
+                <Bookmark className="h-6 w-6" />
+              </div>
+              <div className="space-y-1">
+                <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+                  {t.myListTab}
+                </h1>
+                <p className="text-xs sm:text-sm text-zinc-400">
+                  {language === 'sw'
+                    ? 'Filamu na mfululizo uliyohifadhi kwenye kifaa hiki. Ingia na Google ili kusawazisha kwenye vifaa vyote.'
+                    : 'Your saved movies & series on this device. Sign in with Google anytime to sync across devices.'}
+                </p>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <select
@@ -197,14 +192,25 @@ export const SavedView: React.FC<SavedViewProps> = ({
               ))}
             </select>
 
-            <button
-              type="button"
-              onClick={onSignOut}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-rose-500/20 hover:text-rose-300 border border-white/10 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors min-h-[42px]"
-            >
-              <LogOut className="h-4 w-4" />
-              <span>{t.signOut}</span>
-            </button>
+            {user ? (
+              <button
+                type="button"
+                onClick={onSignOut}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-white/10 hover:bg-rose-500/20 hover:text-rose-300 border border-white/10 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition-colors min-h-[42px]"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{t.signOut}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onSignIn}
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-2 text-xs sm:text-sm font-bold text-white transition-colors min-h-[42px]"
+              >
+                <LogIn className="h-4 w-4" />
+                <span>{language === 'sw' ? 'Ingia na Google' : 'Sync with Google'}</span>
+              </button>
+            )}
           </div>
         </div>
 
