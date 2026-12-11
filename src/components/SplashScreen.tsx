@@ -149,49 +149,23 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
       }`}
     >
 
-      {/* Netflix / YouTube TV Theater Ambient Glow & Anamorphic Light Flare */}
+      {/* Subtle Cinema Theater Vignette */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute h-[420px] w-[420px] rounded-full bg-[#F41E83]/22 blur-[110px] transition-transform duration-1000 ${
-          wordVisible ? 'scale-125 -translate-x-10' : 'scale-95 translate-x-0'
-        }`}
-      />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute h-[380px] w-[380px] rounded-full bg-[#0099FF]/18 blur-[110px] transition-transform duration-1000 ${
-          wordVisible ? 'scale-115 translate-x-16' : 'scale-75 translate-x-0'
-        }`}
-      />
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 h-px bg-gradient-to-r from-transparent via-[#F41E83]/50 to-transparent transition-all duration-700 ${
-          wordVisible ? 'opacity-80 scale-x-100' : 'opacity-0 scale-x-0'
-        }`}
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(244,30,131,0.10)_0%,rgba(4,4,7,0.92)_58%,#040407_100%)]"
       />
 
       {/* Main TV Theater Stage */}
       <div className="relative z-10 flex flex-col items-center justify-center px-4 text-center max-w-full">
-        {/* Horizontal YouTube TV / Netflix Lockup: Icon animates center -> slides smoothly as NeliPlay word emerges */}
+        {/* Horizontal Cinema Lockup: Icon animates center -> slides smoothly as NeliPlay word emerges */}
         <div className="flex items-center justify-center">
           {/* Animated NeliPlay Icon */}
-          <div
-            className="relative flex items-center justify-center shrink-0 animate-[neliLogoPop_0.95s_cubic-bezier(0.22,1,0.36,1)_forwards] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          >
-            {/* Expanding Shockwave Ring */}
+          <div className="relative flex items-center justify-center shrink-0 animate-[neliLogoPop_0.95s_cubic-bezier(0.22,1,0.36,1)_forwards] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]">
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 rounded-[26px] border-2 border-[#F41E83]/70 animate-[neliRingPulse_1.5s_ease-out_0.15s_forwards]"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-3 rounded-[30px] bg-gradient-to-tr from-[#FF7A1A]/40 via-[#F41E83]/40 to-[#0099FF]/40 blur-xl opacity-80"
-            />
-
-            <div
-              className={`relative overflow-hidden bg-white shadow-[0_18px_60px_rgba(244,30,131,0.45)] ring-2 ring-white/25 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              className={`relative overflow-hidden bg-white shadow-2xl ring-1 ring-white/20 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 wordVisible
-                  ? 'h-16 w-16 sm:h-24 sm:w-24 rounded-2xl sm:rounded-[24px]'
-                  : 'h-24 w-24 sm:h-32 sm:w-32 rounded-3xl sm:rounded-[30px]'
+                  ? 'h-16 w-16 sm:h-24 sm:w-24 rounded-2xl'
+                  : 'h-24 w-24 sm:h-28 sm:w-28 rounded-2xl sm:rounded-3xl'
               }`}
             >
               <img
@@ -200,15 +174,15 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
                 draggable={false}
                 className="h-full w-full object-cover scale-110"
               />
-              {/* Glossy Cinema Light Sweep */}
+              {/* Subtle Cinema Light Sweep */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/60 to-transparent animate-[neliSheenSweep_1.1s_ease-in-out_0.45s_forwards]"
+                className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-[neliSheenSweep_1.1s_ease-in-out_0.45s_forwards]"
               />
             </div>
           </div>
 
-          {/* Emerging NeliPlay Wordmark (Appears forward cleanly without any white background) */}
+          {/* Emerging NeliPlay Wordmark */}
           <div
             className={`overflow-hidden transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center ${
               wordVisible
@@ -218,22 +192,19 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
           >
             {wordVisible && (
               <div className="flex flex-col items-start text-left animate-[neliWordReveal_0.75s_cubic-bezier(0.22,1,0.36,1)_forwards]">
-                <NeliBrandWordmark className="text-4xl min-[400px]:text-5xl sm:text-6xl font-black leading-none drop-shadow-[0_8px_32px_rgba(244,30,131,0.45)]" />
-                <span className="mt-1.5 text-[10px] sm:text-xs font-bold uppercase tracking-[0.26em] text-zinc-400 whitespace-nowrap">
-                  Cinema · Swahili · Live TV
-                </span>
+                <NeliBrandWordmark className="text-4xl min-[400px]:text-5xl sm:text-6xl font-black leading-none" />
               </div>
             )}
           </div>
         </div>
 
-        {/* Sleek TV Cinema Progress Bar */}
+        {/* Minimal Cinema Progress Bar */}
         <div
-          className={`mt-8 sm:mt-10 h-1 w-44 sm:w-56 overflow-hidden rounded-full bg-white/10 transition-opacity duration-500 ${
+          className={`mt-8 h-0.5 w-36 sm:w-44 overflow-hidden rounded-full bg-white/12 transition-opacity duration-500 ${
             wordVisible ? 'opacity-100' : 'opacity-65'
           }`}
         >
-          <div className="h-full w-full origin-left animate-[neliSplashBar_3.55s_ease-out_forwards] rounded-full bg-gradient-to-r from-[#FF7A1A] via-[#F41E83] to-[#0099FF]" />
+          <div className="h-full w-full origin-left animate-[neliSplashBar_3.55s_ease-out_forwards] rounded-full bg-[#F41E83]" />
         </div>
       </div>
     </div>

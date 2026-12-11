@@ -24,6 +24,9 @@ import {
   X,
 } from 'lucide-react';
 import { AdSkipConfig, ContentCategory, LanguageCode, MediaItem } from '../types/media';
+import { signOutUser } from '../lib/firebase';
+
+const AUTHORIZED_ADMIN_EMAIL = 'alexbaineth@gmail.com';
 
 interface CustomMovieDraft {
   id: string;
@@ -224,8 +227,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [useHongniuLock, setUseHongniuLock] = useState(true);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
 
+  const isAuthorizedAdmin = Boolean(
+    user?.emailVerified && user.email?.trim().toLowerCase() === AUTHORIZED_ADMIN_EMAIL
+  );
+
   const loadAllAdminData = useCallback(async () => {
-    if (!user) {
+    if (!user || !isAuthorizedAdmin) {
       setConfig(null);
       setDashboard(null);
       return;
@@ -269,7 +276,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [catDiagnostic, catPage, catSearch, catSource, catType, user]);
+  }, [catDiagnostic, catPage, catSearch, catSource, catType, isAuthorizedAdmin, user]);
+
+  const handleSwitchAdminAccount = async () => {
+    try {
+      await signOutUser();
+    } catch {
+      // Ignore sign-out errors before switching
+    }
+    onSignIn();
+  };
 
   useEffect(() => {
     loadAllAdminData();
@@ -499,10 +515,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F41E83]/15 text-[#F41E83]">
             <Lock className="h-6 w-6" />
           </div>
-          <h2 className="font-display text-lg font-bold text-white">Admin Sign-In Required</h2>
+          <h2 className="font-display text-lg font-bold text-white">Administrator Sign-In Required</h2>
           <p className="mx-auto max-w-md text-xs sm:text-sm text-zinc-400">
-            Sign in with the NeliPlay owner Google account to manage Hongniu API sync, Gemini
-            translations, catalog metadata, and Skip-Ad settings.
+            This management console is restricted to the NeliPlay site owner account.
           </p>
           <button
             type="button"
@@ -511,6 +526,32 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           >
             Sign in with Google
           </button>
+        </div>
+      ) : !isAuthorizedAdmin ? (
+        <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-6 sm:p-8 space-y-4">
+          <div className="space-y-1.5">
+            <p className="font-display text-lg font-bold text-rose-300">Access Restricted</p>
+            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+              Signed in as <span className="font-mono-tabular text-white">{user.email}</span>. Only
+              the authorized site administrator can access this console.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleSwitchAdminAccount}
+              className="inline-flex items-center gap-2 rounded-lg bg-white hover:bg-zinc-200 px-4 py-2 text-xs sm:text-sm font-semibold text-[#0A0A0F] transition-colors"
+            >
+              Switch Google Account
+            </button>
+            <button
+              type="button"
+              onClick={onBackHome}
+              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs sm:text-sm font-medium text-zinc-200 transition-colors"
+            >
+              Return Home
+            </button>
+          </div>
         </div>
       ) : loading && !dashboard ? (
         <div className="rounded-xl border border-white/10 bg-[#121218] p-8 text-center text-sm text-zinc-400">

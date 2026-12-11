@@ -35,6 +35,7 @@ interface MobileAppLandingProps {
   language: LanguageCode;
   deepLinkItem?: MediaItem | null;
   onChangeLanguage: (lang: LanguageCode) => void;
+  onVisitWebsite?: () => void;
 }
 
 const GITHUB_RELEASES_URL = 'https://github.com/baynith1/Nelitv/releases';
@@ -50,6 +51,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
   language,
   deepLinkItem,
   onChangeLanguage,
+  onVisitWebsite,
 }) => {
   const isSw = language === 'sw';
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
@@ -93,7 +95,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
       margin: 1,
       errorCorrectionLevel: 'M',
       color: {
-        dark: '#0A0A0F',
+        dark: '#09090D',
         light: '#FFFFFF',
       },
     })
@@ -123,6 +125,10 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
   }, [catalog]);
 
   const apkSizeLabel = formatBytesToMb(releaseInfo.apkSizeBytes);
+  const currentWebsiteDisplay =
+    typeof window !== 'undefined'
+      ? `${window.location.host}${window.location.pathname}`
+      : 'neliplay.tv';
 
   const handleCopyWebsiteUrl = async () => {
     try {
@@ -144,7 +150,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
           : 'Save full movies and series episodes directly to your Android phone for offline viewing.',
       },
       {
-        icon: <Film className="h-4.5 w-4.5 text-[#FF7A1A]" />,
+        icon: <Film className="h-4.5 w-4.5 text-zinc-200" />,
         title: isSw ? 'Swahili & Filamu za Dunia' : 'Swahili Narrated & Global Hits',
         desc: isSw
           ? 'Filamu zilizotafsiriwa Kiswahili, Series, Anime na Short Dramas mpya kila siku.'
@@ -158,7 +164,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
           : 'Built-in Buffer Speed Booster, dual audio switch, and 10-language captions.',
       },
       {
-        icon: <Tv className="h-4.5 w-4.5 text-[#0099FF]" />,
+        icon: <Tv className="h-4.5 w-4.5 text-sky-400" />,
         title: isSw ? 'Live TV & TV Casting' : 'Live TV & Smart Casting',
         desc: isSw
           ? 'Tazama vituo vya Live TV 24/7 au tuma picha moja kwa moja kwenye Smart TV.'
@@ -169,9 +175,9 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
   );
 
   return (
-    <div className="min-h-[100dvh] bg-[#0A0A0F] text-zinc-100 flex flex-col select-none overflow-x-clip no-scrollbar touch-pan-y">
+    <div className="min-h-[100dvh] bg-[#09090D] text-zinc-100 flex flex-col select-none overflow-x-clip no-scrollbar touch-pan-y">
       {/* Compact Top Bar */}
-      <header className="relative z-30 w-full border-b border-white/8 bg-[#0A0A0F]/95 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="relative z-30 w-full border-b border-white/8 bg-[#09090D]/95 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-4">
           <div className="flex items-center gap-2 whitespace-nowrap shrink-0">
             <NeliLogoMark size={28} className="rounded-lg" />
@@ -230,22 +236,103 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
       </header>
 
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-5 pb-8 space-y-6">
-        {/* VidMate-style App Download Hero Card: Logo + App Name + Direct Install + QR Code Beside */}
+        {/* Shared Title Poster Spotlight (shown when visitor opens a WhatsApp / Facebook / QR link) */}
+        {deepLinkItem && (
+          <section
+            aria-label={deepLinkItem.title}
+            className="rounded-xl border border-white/12 bg-[#111117] p-4 shadow-2xl space-y-4"
+          >
+            <div className="flex gap-3.5 items-start">
+              <div className="w-24 sm:w-28 aspect-[2/3] shrink-0 overflow-hidden rounded-lg bg-[#181820] ring-1 ring-white/12 shadow-lg">
+                <PosterVisual item={deepLinkItem} variant="poster" priority />
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F41E83]">
+                  {isSw ? 'Umetumiwa Filamu / Kipindi' : 'Shared Title on NeliPlay'}
+                </p>
+                <h2 className="font-display text-lg font-bold tracking-tight text-white leading-snug line-clamp-2">
+                  {deepLinkItem.title}
+                </h2>
+                <p className="text-xs text-zinc-400 truncate">
+                  {deepLinkItem.year} · {deepLinkItem.genres[0]} · {deepLinkItem.country}
+                  {deepLinkItem.durationLabel ? ` · ${deepLinkItem.durationLabel}` : ''}
+                </p>
+                <p className="text-xs text-zinc-300 leading-relaxed line-clamp-3">
+                  {isSw ? deepLinkItem.synopsisSw : deepLinkItem.synopsisEn}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-0.5">
+              <a
+                href={releaseInfo.apkDownloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={releaseInfo.apkName || undefined}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white shadow-lg transition-colors min-h-[46px]"
+              >
+                <Download className="h-4 w-4 shrink-0" />
+                <span>
+                  {isSw ? 'Pakua NeliPlay App Kutazama' : 'Download NeliPlay App'}
+                </span>
+              </a>
+
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+                <a
+                  href={`neliplay://watch/${encodeURIComponent(deepLinkItem.watchId)}`}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/8 hover:bg-white/14 px-3 py-2.5 text-xs font-semibold text-white min-h-[42px] transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
+                  <span>{isSw ? 'Fungua ndani ya App' : 'Open in App'}</span>
+                </a>
+
+                {onVisitWebsite ? (
+                  <button
+                    type="button"
+                    onClick={onVisitWebsite}
+                    className="flex items-center justify-center gap-1.5 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-3 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
+                  >
+                    <Globe className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isSw ? 'Tembelea Tovuti' : 'Visit Website'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCopyWebsiteUrl}
+                    className="flex items-center justify-center gap-1.5 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-3 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
+                  >
+                    <Copy className="h-3.5 w-3.5 shrink-0" />
+                    <span>{copiedUrl ? 'Copied' : isSw ? 'Nakili Link' : 'Website URL'}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-md border border-white/8 bg-[#0B0B10] px-3 py-1.5 text-[11px] text-zinc-400">
+                <span className="truncate font-mono-tabular">{currentWebsiteDisplay}</span>
+                <button
+                  type="button"
+                  onClick={handleCopyWebsiteUrl}
+                  className="shrink-0 font-semibold text-zinc-200 hover:text-white"
+                >
+                  {copiedUrl ? (isSw ? 'Imenakiliwa' : 'Copied') : isSw ? 'Nakili' : 'Copy'}
+                </button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* App Download Card: Logo + App Name + Direct Install + QR Code Beside */}
         <section
           aria-label={isSw ? 'Pakua NeliPlay App' : 'Download NeliPlay App'}
-          className="relative overflow-hidden rounded-2xl border border-white/12 bg-gradient-to-b from-[#151520] to-[#0F0F16] p-4 sm:p-5 shadow-2xl"
+          className="rounded-xl border border-white/10 bg-[#111117] p-4 sm:p-5 shadow-xl"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-24 -right-20 h-52 w-52 rounded-full bg-[#F41E83]/18 blur-3xl"
-          />
-
-          <div className="relative z-10 space-y-4">
+          <div className="space-y-4">
             {/* App Name + Logo + QR Code Side-by-Side */}
             <div className="grid grid-cols-1 min-[350px]:grid-cols-[1fr_auto] items-center gap-3.5">
               <div className="min-w-0 space-y-2.5">
                 <div className="flex items-center gap-3">
-                  <NeliLogoMark size={52} className="rounded-2xl shadow-lg ring-1 ring-white/20" />
+                  <NeliLogoMark size={52} className="rounded-xl ring-1 ring-white/15" />
                   <div className="min-w-0">
                     <h1 className="font-display text-2xl font-extrabold tracking-tight text-white leading-none">
                       NeliPlay
@@ -273,7 +360,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
 
               {/* QR Code Beside App Header */}
               <div className="flex flex-col items-center justify-self-center min-[350px]:justify-self-end shrink-0">
-                <div className="flex h-[102px] w-[102px] min-[400px]:h-[112px] min-[400px]:w-[112px] items-center justify-center rounded-xl bg-white p-1.5 shadow-lg ring-1 ring-white/20">
+                <div className="flex h-[102px] w-[102px] min-[400px]:h-[112px] min-[400px]:w-[112px] items-center justify-center rounded-lg bg-white p-1.5 shadow-md ring-1 ring-white/15">
                   {qrDataUrl ? (
                     <img
                       src={qrDataUrl}
@@ -297,7 +384,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 download={releaseInfo.apkName || undefined}
-                className="flex w-full items-center justify-center gap-2 rounded-xl neli-gradient-bg hover:brightness-110 active:scale-[0.99] px-5 py-3.5 text-sm font-extrabold text-white shadow-lg transition-all min-h-[48px]"
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] active:scale-[0.99] px-5 py-3.5 text-sm font-bold text-white shadow-lg transition-all min-h-[48px]"
               >
                 <Download className="h-4.5 w-4.5 shrink-0" />
                 <span>
@@ -310,20 +397,6 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
                     : 'Direct Install NeliPlay APK'}
                 </span>
               </a>
-
-              {deepLinkItem && (
-                <a
-                  href={`neliplay://watch/${encodeURIComponent(deepLinkItem.watchId)}`}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#F41E83]/45 bg-[#F41E83]/15 hover:bg-[#F41E83]/25 px-4 py-2.5 text-xs font-bold text-white min-h-[44px] transition-colors"
-                >
-                  <ExternalLink className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
-                  <span className="truncate">
-                    {isSw
-                      ? `Fungua "${deepLinkItem.title}" ndani ya App`
-                      : `Open "${deepLinkItem.title}" in App`}
-                  </span>
-                </a>
-              )}
 
               <PWAInstallButton variant="card" />
 
@@ -362,7 +435,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
               {[...passingPosters, ...passingPosters].map((item, idx) => (
                 <div
                   key={`${item.id}-${idx}`}
-                  className="relative w-[104px] shrink-0 aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-[#15151E] shadow-md"
+                  className="relative w-[104px] shrink-0 aspect-[2/3] overflow-hidden rounded-lg bg-[#15151E] shadow-md"
                 >
                   <PosterVisual item={item} variant="poster" priority={idx < 6} />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/15 to-transparent" />
@@ -380,40 +453,37 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
           </div>
         </section>
 
-        {/* App Features Grid */}
-        <section aria-label={isSw ? 'Sifa za App' : 'App Features'} className="space-y-3">
+        {/* App Features List (clean hairline dividers instead of boxed icon cards) */}
+        <section aria-label={isSw ? 'Sifa za App' : 'App Features'} className="space-y-2">
           <h2 className="font-display text-sm font-bold text-white px-0.5">
             {isSw ? 'Kwanini NeliPlay App?' : 'Why Get the NeliPlay App'}
           </h2>
 
-          <div className="grid grid-cols-1 min-[390px]:grid-cols-2 gap-2.5">
+          <div className="divide-y divide-white/8 border-y border-white/8">
             {features.map((feat) => (
-              <div
-                key={feat.title}
-                className="rounded-xl border border-white/10 bg-[#12121A] p-3.5 space-y-2"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/6 shrink-0">
-                    {feat.icon}
-                  </span>
-                  <h3 className="font-display text-xs sm:text-sm font-bold text-white leading-snug">
+              <div key={feat.title} className="flex items-start gap-3 py-3">
+                <span className="mt-0.5 flex h-7 w-7 items-center justify-center shrink-0">
+                  {feat.icon}
+                </span>
+                <div className="min-w-0 space-y-0.5">
+                  <h3 className="font-display text-xs sm:text-sm font-semibold text-white leading-snug">
                     {feat.title}
                   </h3>
+                  <p className="text-xs text-zinc-400 leading-relaxed">{feat.desc}</p>
                 </div>
-                <p className="text-xs text-zinc-400 leading-relaxed">{feat.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Bottom Prompt: Ask User to Access Full Website on Desktop */}
+        {/* Bottom Prompt: Access Full Website on Desktop or Visit Website */}
         <section
           aria-label={isSw ? 'Fungua tovuti kwenye kompyuta' : 'Desktop Website Access'}
-          className="rounded-2xl border border-white/12 bg-[#12121A] p-4 space-y-3"
+          className="rounded-xl border border-white/10 bg-[#111117] p-4 space-y-3"
         >
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/8 border border-white/10 text-zinc-100">
-              <Monitor className="h-5 w-5" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white/6 text-zinc-100">
+              <Monitor className="h-4.5 w-4.5" />
             </div>
             <div className="min-w-0 space-y-1">
               <h2 className="font-display text-sm font-bold text-white">
@@ -423,33 +493,46 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
               </h2>
               <p className="text-xs text-zinc-400 leading-relaxed">
                 {isSw
-                  ? 'Kwenye simu unapakua App ya NeliPlay pekee. Ili kuvinjari na kutazama moja kwa moja kwenye browser, tafadhali fungua tovuti hii ukitumia kompyuta (Desktop / Laptop) au washa "Desktop site" kwenye browser yako.'
-                  : 'Mobile web serves the official NeliPlay App installer only. To browse and stream the full movie catalog directly in your browser, please open this website on a Desktop or Laptop computer.'}
+                  ? 'Kwa matumizi bora ya skrini kubwa kwenye browser, fungua tovuti hii ukitumia kompyuta (Desktop / Laptop) au endelea kwenye tovuti moja kwa moja.'
+                  : 'For the full widescreen catalog in your browser, open this website on a Desktop or Laptop computer, or visit the web player below.'}
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleCopyWebsiteUrl}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/12 bg-white/6 hover:bg-white/12 px-4 py-2.5 text-xs font-semibold text-zinc-200 min-h-[42px] transition-colors"
-          >
-            {copiedUrl ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                <span>{isSw ? 'Link ya tovuti imenakiliwa' : 'Website link copied for Desktop'}</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5 text-zinc-300 shrink-0" />
-                <span>{isSw ? 'Nakili Link kwa ajili ya Kompyuta' : 'Copy Website Link for Desktop'}</span>
-              </>
+          <div className="flex flex-wrap gap-2">
+            {onVisitWebsite && (
+              <button
+                type="button"
+                onClick={onVisitWebsite}
+                className="flex-1 min-w-[140px] flex items-center justify-center gap-2 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-4 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
+              >
+                <Globe className="h-3.5 w-3.5 shrink-0" />
+                <span>{isSw ? 'Fungua Tovuti' : 'Visit Website'}</span>
+              </button>
             )}
-          </button>
+
+            <button
+              type="button"
+              onClick={handleCopyWebsiteUrl}
+              className="flex-1 min-w-[160px] flex items-center justify-center gap-2 rounded-lg border border-white/12 bg-white/6 hover:bg-white/12 px-4 py-2.5 text-xs font-semibold text-zinc-200 min-h-[42px] transition-colors"
+            >
+              {copiedUrl ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  <span>{isSw ? 'Link imenakiliwa' : 'Link copied'}</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5 text-zinc-300 shrink-0" />
+                  <span>{isSw ? 'Nakili Link kwa Kompyuta' : 'Copy Desktop Link'}</span>
+                </>
+              )}
+            </button>
+          </div>
         </section>
       </main>
 
-      <footer className="border-t border-white/8 bg-[#08080C] px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[11px] text-zinc-500">
+      <footer className="border-t border-white/8 bg-[#09090D] px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-[11px] text-zinc-500">
         NeliPlay · Official Android Release · Best viewed on Desktop for Web Streaming
       </footer>
     </div>

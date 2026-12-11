@@ -83,6 +83,9 @@ const AdminPanelView = lazy(() =>
 const AppDownloadModal = lazy(() =>
   import('./components/AppDownloadModal').then((m) => ({ default: m.AppDownloadModal }))
 );
+const ShareTitleModal = lazy(() =>
+  import('./components/ShareTitleModal').then((m) => ({ default: m.ShareTitleModal }))
+);
 
 const STORAGE_KEYS = {
   saved: 'neliplay_saved_ids_v2',
@@ -584,6 +587,8 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showRecommendation, setShowRecommendation] = useState(false);
   const [showAppDownload, setShowAppDownload] = useState(false);
+  const [shareModalItem, setShareModalItem] = useState<MediaItem | null>(null);
+  const [allowMobileWeb, setAllowMobileWeb] = useState(false);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
   );
@@ -1211,16 +1216,8 @@ export default function App() {
     [catalog]
   );
 
-  const handleShare = useCallback(async (item: MediaItem) => {
-    const shareUrl = `${window.location.origin}/watch/${item.watchId}?s=${item.shareId}`;
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(shareUrl);
-      }
-    } catch {
-      // Ignore clipboard errors
-    }
-    setToastMessage(`Share link for "${item.title}" (${item.shareId}) copied`);
+  const handleShare = useCallback((item: MediaItem) => {
+    setShareModalItem(item);
   }, []);
 
   const handleShareLiveChannel = useCallback(async (channel: LiveChannel) => {
@@ -1319,19 +1316,20 @@ export default function App() {
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
 
-  if (isMobileViewport) {
+  if (isMobileViewport && !allowMobileWeb) {
     return (
       <MobileAppLanding
         catalog={enrichedCatalog}
         language={language}
         deepLinkItem={detailsItem}
         onChangeLanguage={handleSelectLanguage}
+        onVisitWebsite={() => setAllowMobileWeb(true)}
       />
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0A0A0F] text-zinc-100 flex flex-col select-none">
+    <div className="min-h-screen bg-[#09090D] text-zinc-100 flex flex-col select-none">
       <Header
         activePage={activePage}
         user={user}
@@ -1541,7 +1539,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="hidden md:block border-t border-white/8 bg-[#08080C] py-6 select-none">
+      <footer className="hidden md:block border-t border-white/8 bg-[#09090D] py-6 select-none">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 sm:px-6 lg:px-10 text-xs text-zinc-500">
           <span>NeliPlay · Global Movies, Short Dramas, Anime, Swahili Narrated & Live TV</span>
           <div className="flex flex-wrap items-center gap-4 lg:gap-6">
@@ -1679,6 +1677,16 @@ export default function App() {
           <AppDownloadModal
             language={language}
             onClose={() => setShowAppDownload(false)}
+          />
+        </Suspense>
+      )}
+
+      {shareModalItem && (
+        <Suspense fallback={null}>
+          <ShareTitleModal
+            item={shareModalItem}
+            language={language}
+            onClose={() => setShareModalItem(null)}
           />
         </Suspense>
       )}

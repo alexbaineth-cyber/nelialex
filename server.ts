@@ -910,8 +910,9 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
       const demonym = countryDemonym(item.country);
         title = `${item.title} | Watch it on NeliPlay — Stream It Now`;
         desc = `Watch ${item.title} (${item.year}, ${demonym}) in HD on NeliPlay. Stream ${item.title} now — ${item.synopsisEn}`;
-        if (item.image) {
-          imgUrl = item.image.startsWith('http') ? item.image : `${origin}${item.image}`;
+        const socialArt = item.image || item.backdropImage;
+        if (socialArt) {
+          imgUrl = socialArt.startsWith('http') ? socialArt : `${origin}${socialArt}`;
         }
         canonicalUrl = `${origin}/watch/${item.watchId}`;
         jsonLdPayload = {
@@ -2132,29 +2133,15 @@ ${liveUrls}
     };
   }
 
+  const OWNER_ADMIN_EMAIL = 'alexbaineth@gmail.com';
+
   function resolveAuthorizedAdminEmail(
-    runtime: RuntimeAdminStore,
+    _runtime: RuntimeAdminStore,
     verifiedUser: { email: string; emailVerified: boolean }
   ): { authorized: boolean; adminEmail: string } {
-    const envAdmin = process.env.ADMIN_EMAIL?.trim().toLowerCase();
-    if (envAdmin) {
-      return { authorized: verifiedUser.email === envAdmin, adminEmail: envAdmin };
-    }
-    if (runtime.claimedAdminEmail) {
-      return {
-        authorized: verifiedUser.email === runtime.claimedAdminEmail.toLowerCase(),
-        adminEmail: runtime.claimedAdminEmail,
-      };
-    }
-    if (verifiedUser.emailVerified) {
-      const updated: RuntimeAdminStore = {
-        ...runtime,
-        claimedAdminEmail: verifiedUser.email,
-      };
-      saveRuntimeAdminStore(updated);
-      return { authorized: true, adminEmail: verifiedUser.email };
-    }
-    return { authorized: false, adminEmail: '' };
+    const normalizedEmail = verifiedUser.email.trim().toLowerCase();
+    const authorized = verifiedUser.emailVerified && normalizedEmail === OWNER_ADMIN_EMAIL;
+    return { authorized, adminEmail: OWNER_ADMIN_EMAIL };
   }
 
   function computeCatalogCounts(media: CatalogMediaRecord[]) {
@@ -2472,7 +2459,7 @@ ${liveUrls}
     const { authorized, adminEmail } = resolveAuthorizedAdminEmail(runtime, verified);
     if (!authorized) {
       res.status(403).json({
-        error: `Admin access is restricted to ${adminEmail || 'the owner account'}.`,
+        error: 'Access denied. Only the authorized site administrator can access this console.',
       });
       return null;
     }

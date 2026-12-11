@@ -6,13 +6,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Film,
-  Globe2,
   Info,
-  Layers,
   Play,
   Radio,
-  Sparkles,
-  Star,
   Trash2,
   Volume2,
   VolumeX,
@@ -25,7 +21,7 @@ import {
   WatchProgressEntry,
 } from '../types/media';
 import { UI_COPY } from '../data/translations';
-import { COUNTRY_OPTIONS, GENRE_OPTIONS, countryToDemonym } from '../data/catalog';
+import { COUNTRY_OPTIONS, GENRE_OPTIONS } from '../data/catalog';
 import {
   TmdbDiscoverySignal,
   dailySeededShuffle,
@@ -33,8 +29,8 @@ import {
   getDailyHeroLineup,
   getRecommendedMovies,
 } from '../lib/recommendations';
-import { MediaCard, getVideoAudioBadge } from './MediaCard';
-import { NeliBrandWordmark, NeliLogoMark, PosterVisual } from './BrandMark';
+import { MediaCard } from './MediaCard';
+import { NeliBrandWordmark, PosterVisual } from './BrandMark';
 import { TrailerModal } from './TrailerModal';
 
 interface HomeViewProps {
@@ -469,69 +465,171 @@ export const HomeView: React.FC<HomeViewProps> = ({
   );
 
   return (
-    <div className="space-y-8 pb-12 select-none">
-      {/* Compact Split Hero Slider + Unique Side Movie Posters */}
-      <section aria-label="Featured" className="pt-[calc(4rem+env(safe-area-inset-top,0px))] md:pt-20 bg-[#0A0A0F]">
-        <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            {/* Left: Framed Compact Cinema Slider with Smooth Cross-Fade */}
+    <div className="space-y-9 sm:space-y-11 pb-14 select-none">
+      {/* Full-Bleed Cinema Billboard Hero */}
+      <section
+        aria-label="Featured"
+        onMouseEnter={() => setIsHeroHovered(true)}
+        onMouseLeave={() => setIsHeroHovered(false)}
+        className="relative w-full overflow-hidden bg-[#09090D] min-h-[460px] sm:min-h-[540px] lg:min-h-[620px] flex flex-col justify-end pt-20"
+      >
+        {/* Cross-Fading Backdrops */}
+        {featuredItems.map((slideItem, idx) => {
+          const isActive = idx === heroIndex;
+          return (
             <div
-              onMouseEnter={() => setIsHeroHovered(true)}
-              onMouseLeave={() => setIsHeroHovered(false)}
-              className="lg:col-span-8 relative overflow-hidden rounded-2xl border border-white/10 bg-[#121218] shadow-2xl min-h-[300px] sm:min-h-[385px] lg:min-h-[435px] flex flex-col justify-end"
+              key={slideItem.id}
+              aria-hidden={!isActive}
+              className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
+                isActive
+                  ? 'opacity-100 scale-100 z-0'
+                  : 'opacity-0 scale-[1.03] pointer-events-none z-0'
+              }`}
             >
-              {featuredItems.map((slideItem, idx) => {
-                const isActive = idx === heroIndex;
-                return (
-                  <div
-                    key={slideItem.id}
-                    aria-hidden={!isActive}
-                    className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
-                      isActive
-                        ? 'opacity-100 scale-100 z-0'
-                        : 'opacity-0 scale-[1.03] pointer-events-none z-0'
-                    }`}
-                  >
-                    <PosterVisual
-                      item={slideItem}
-                      variant="backdrop"
-                      priority={idx < 3 || isActive}
-                      className="h-full w-full object-cover object-top"
-                    />
-                  </div>
-                );
-              })}
+              <PosterVisual
+                item={slideItem}
+                variant="backdrop"
+                priority={idx < 3 || isActive}
+                className="h-full w-full object-cover object-top"
+              />
+            </div>
+          );
+        })}
 
-              {activePreviewYoutubeKey && (
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-700 ${
-                    previewIframeReady ? 'opacity-100' : 'opacity-0'
-                  }`}
-                >
-                  <iframe
-                    ref={previewIframeRef}
-                    key={`${activeHero.id}-${activePreviewYoutubeKey}`}
-                    src={`https://www.youtube.com/embed/${encodeURIComponent(activePreviewYoutubeKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(activePreviewYoutubeKey)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1`}
-                    title={`${activeHero.title} trailer preview`}
-                    allow="autoplay; encrypted-media; picture-in-picture"
-                    tabIndex={-1}
-                    onLoad={() => setPreviewIframeReady(true)}
-                    className="h-full w-full scale-[1.24] border-0 pointer-events-none"
-                  />
-                </div>
-              )}
+        {/* Auto-Playing Muted Trailer Preview Background (after 3s hover) */}
+        {activePreviewYoutubeKey && (
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-700 ${
+              previewIframeReady ? 'opacity-100' : 'opacity-0'
+            }`}
+          >
+            <iframe
+              ref={previewIframeRef}
+              key={`${activeHero.id}-${activePreviewYoutubeKey}`}
+              src={`https://www.youtube.com/embed/${encodeURIComponent(activePreviewYoutubeKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(activePreviewYoutubeKey)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1`}
+              title={`${activeHero.title} trailer preview`}
+              allow="autoplay; encrypted-media; picture-in-picture"
+              tabIndex={-1}
+              onLoad={() => setPreviewIframeReady(true)}
+              className="h-full w-full scale-[1.24] border-0 pointer-events-none"
+            />
+          </div>
+        )}
 
-              <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#0A0A0F]/95 via-[#0A0A0F]/60 to-transparent" />
-              <div className="absolute inset-0 z-[1] bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/25 to-transparent" />
+        {/* Cinema Edge Scrims */}
+        <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#09090D] via-[#09090D]/65 to-transparent" />
+        <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#09090D] via-[#09090D]/30 to-[#09090D]/45" />
 
-              {/* Top Controls Row inside Slider */}
-              <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2 rounded-md bg-black/60 backdrop-blur-md px-2.5 py-1 border border-white/10">
-                  <NeliLogoMark size={16} className="rounded" />
-                  <span className="text-[11px] font-medium text-zinc-200 font-mono-tabular">
-                    {activeHero.contentId}
+        {/* Foreground Billboard Content */}
+        <div className="relative z-10 mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 pb-8 sm:pb-10 pt-16">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
+            <div className="max-w-2xl">
+              <div key={activeHero.id} className="animate-hero-content-in">
+                <p className="text-xs sm:text-[13px] font-medium text-zinc-300 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-[#F41E83] font-bold uppercase tracking-wider text-[11px]">
+                    {activeHero.kind === 'movie' ? t.hero.movie : t.hero.series}
                   </span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeHero.year}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeHero.genres[0]}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeHero.country}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{activeHero.durationLabel}</span>
+                </p>
+
+                <h1
+                  title={activeHero.title}
+                  className="mt-2 font-display text-3xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-white leading-[1.06] line-clamp-2 [text-wrap:balance]"
+                >
+                  {formatCompactSliderTitle(activeHero.title, 40)}
+                </h1>
+
+                <p className="mt-3 max-w-xl text-sm sm:text-[15px] text-zinc-300 leading-relaxed line-clamp-2 sm:line-clamp-3">
+                  {language === 'sw' ? activeHero.synopsisSw : activeHero.synopsisEn}
+                </p>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => onOpenDetails(activeHero)}
+                    className="inline-flex items-center gap-2 rounded-md bg-white hover:bg-zinc-200 px-6 py-3 text-sm font-bold text-[#09090D] whitespace-nowrap shrink-0 min-h-[44px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83]"
+                  >
+                    <Play className="h-4 w-4 fill-current" />
+                    <span>{t.hero.watchNow}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTrailerItem(activeHero)}
+                    className="inline-flex items-center gap-2 rounded-md bg-white/15 hover:bg-white/25 backdrop-blur-md px-5 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[44px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    <Film className="h-4 w-4" />
+                    <span>{language === 'sw' ? 'Trailer' : 'Trailer'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onToggleSave(activeHero.id)}
+                    aria-label={isHeroSaved ? t.hero.inMyList : t.hero.addToList}
+                    className="inline-flex items-center gap-2 rounded-md bg-white/10 hover:bg-white/20 backdrop-blur-md px-4 py-3 text-sm font-medium text-zinc-100 whitespace-nowrap shrink-0 min-h-[44px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  >
+                    {isHeroSaved ? (
+                      <Check className="h-4 w-4 text-[#F41E83]" />
+                    ) : (
+                      <Bookmark className="h-4 w-4" />
+                    )}
+                    <span>{isHeroSaved ? t.hero.inMyList : t.hero.addToList}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onOpenDetails(activeHero)}
+                    aria-label={t.hero.details}
+                    className="inline-flex items-center gap-1.5 rounded-md px-3 py-3 text-sm font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 min-h-[44px] transition-colors"
+                  >
+                    <Info className="h-4 w-4" />
+                    <span className="hidden sm:inline">{t.hero.details}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Progress Bar Indicators + Controls */}
+              <div className="mt-7 flex items-center gap-4">
+                <div className="flex items-center gap-1.5" role="tablist" aria-label="Featured slides">
+                  {featuredItems.map((item, idx) => {
+                    const isActive = idx === heroIndex;
+                    const isCompleted = idx < heroIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`Featured ${item.title}`}
+                        onClick={() => setHeroIndex(idx)}
+                        className={`relative h-1 rounded-full overflow-hidden transition-[width,background-color] duration-300 bg-white/25 hover:bg-white/45 ${
+                          isActive ? 'w-12 sm:w-14' : 'w-4 sm:w-5'
+                        }`}
+                      >
+                        {isActive && (
+                          <span
+                            key={`progress-${heroIndex}`}
+                            className="absolute inset-0 origin-left rounded-full bg-white"
+                            style={{
+                              animation: `neliHeroProgress ${HERO_SLIDE_DURATION_MS}ms linear forwards`,
+                              animationPlayState: isHeroPaused ? 'paused' : 'running',
+                            }}
+                          />
+                        )}
+                        {isCompleted && (
+                          <span className="absolute inset-0 rounded-full bg-white/60" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
 
                 <div className="flex items-center gap-1.5">
@@ -541,7 +639,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       onClick={toggleHeroPreviewMute}
                       aria-label={previewMuted ? 'Unmute trailer preview' : 'Mute trailer preview'}
                       title={previewMuted ? 'Unmute preview' : 'Mute preview'}
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
+                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/60 hover:bg-black/85 border border-white/15 text-white transition-colors"
                     >
                       {previewMuted ? (
                         <VolumeX className="h-3.5 w-3.5 text-zinc-200" />
@@ -559,7 +657,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                           setHeroIndex((prev) => (prev - 1 + featuredItems.length) % featuredItems.length)
                         }
                         aria-label="Previous slide"
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 hover:bg-black/80 border border-white/15 text-white transition-colors"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -567,7 +665,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                         type="button"
                         onClick={() => setHeroIndex((prev) => (prev + 1) % featuredItems.length)}
                         aria-label="Next slide"
-                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 hover:bg-black/80 border border-white/15 text-white transition-colors"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>
@@ -575,206 +673,66 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   )}
                 </div>
               </div>
-
-              {/* Hero Copy & CTAs */}
-              <div className="relative z-10 p-5 sm:p-7 lg:p-8 max-w-xl">
-                <div key={activeHero.id} className="animate-hero-content-in">
-                  <p className="text-xs font-semibold text-zinc-300">
-                    <span className="text-[#F41E83] font-bold">
-                      {activeHero.kind === 'movie' ? t.hero.movie : t.hero.series}
-                    </span>
-                    {' · '}
-                    {activeHero.country}
-                    {' · '}
-                    {activeHero.genres[0]}
-                    {' · '}
-                    {activeHero.year}
-                    {' · '}
-                    {activeHero.durationLabel}
-                  </p>
-
-                  <h1
-                    title={activeHero.title}
-                    className="mt-1.5 font-display text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white leading-tight line-clamp-1 sm:line-clamp-2 [text-wrap:balance]"
-                  >
-                    {formatCompactSliderTitle(activeHero.title)}
-                  </h1>
-
-                  <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2 sm:line-clamp-3">
-                    {language === 'sw' ? activeHero.synopsisSw : activeHero.synopsisEn}
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => onOpenDetails(activeHero)}
-                      className="inline-flex items-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-xs sm:text-sm font-bold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                      <Play className="h-4 w-4 fill-white" />
-                      <span>{t.hero.watchNow}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setTrailerItem(activeHero)}
-                      className="inline-flex items-center gap-2 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                      <Film className="h-4 w-4 text-[#FF7A1A]" />
-                      <span>{language === 'sw' ? 'Tazama Trailer' : 'Play Trailer'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onToggleSave(activeHero.id)}
-                      className="inline-flex items-center gap-2 rounded-md bg-white/12 hover:bg-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                    >
-                      {isHeroSaved ? (
-                        <Check className="h-4 w-4 text-[#F41E83]" />
-                      ) : (
-                        <Bookmark className="h-4 w-4" />
-                      )}
-                      <span>{isHeroSaved ? t.hero.inMyList : t.hero.addToList}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => onOpenDetails(activeHero)}
-                      className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-2.5 text-xs sm:text-sm font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors"
-                    >
-                      <Info className="h-4 w-4" />
-                      <span>{t.hero.details}</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* Progress Bar Slide Indicators */}
-                <div className="mt-5 flex items-center gap-1.5" role="tablist" aria-label="Featured slides">
-                  {featuredItems.map((item, idx) => {
-                    const isActive = idx === heroIndex;
-                    const isCompleted = idx < heroIndex;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        aria-label={`Featured ${item.title}`}
-                        onClick={() => setHeroIndex(idx)}
-                        className={`relative h-1.5 rounded-full overflow-hidden transition-[width,background-color] duration-300 bg-white/25 hover:bg-white/45 ${
-                          isActive ? 'w-12 sm:w-14' : 'w-4 sm:w-5'
-                        }`}
-                      >
-                        {isActive && (
-                          <span
-                            key={`progress-${heroIndex}`}
-                            className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-[#FF7A1A] to-[#F41E83]"
-                            style={{
-                              animation: `neliHeroProgress ${HERO_SLIDE_DURATION_MS}ms linear forwards`,
-                              animationPlayState: isHeroPaused ? 'paused' : 'running',
-                            }}
-                          />
-                        )}
-                        {isCompleted && (
-                          <span className="absolute inset-0 rounded-full bg-white/65" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
             </div>
 
-            {/* Right: Unique Interactive Spotlight Movie Posters Beside Slider */}
-            <aside
-              aria-label="Spotlight Movies"
-              className="lg:col-span-4 rounded-2xl border border-white/10 bg-[#111118] p-3.5 sm:p-4 flex flex-col justify-between gap-3"
-            >
-              <div className="flex items-center justify-between gap-2 px-0.5">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-[#F41E83]" />
-                  <h2 className="font-display text-sm font-bold text-white">
-                    {language === 'sw' ? 'Zinazofuata Leo' : 'Today’s Spotlight'}
-                  </h2>
-                </div>
-                <span className="text-[11px] font-medium text-zinc-400">
-                  {heroIndex + 1} / {featuredItems.length}
-                </span>
+            {/* Subtle Up Next Poster Thumbs (Desktop) */}
+            {sideSpotlightItems.length > 0 && (
+              <div className="hidden lg:flex items-end gap-2.5 shrink-0">
+                {sideSpotlightItems.map(({ item, idx }) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setHeroIndex(idx)}
+                    aria-label={`Preview ${item.title}`}
+                    className="group relative w-[86px] aspect-[2/3] overflow-hidden rounded-md bg-[#121218] ring-1 ring-white/20 hover:ring-white/60 transition-all duration-200 hover:-translate-y-1 shadow-xl"
+                  >
+                    <PosterVisual item={item} variant="poster" priority />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                    <span className="absolute bottom-1.5 inset-x-1.5 text-[10px] font-semibold text-white line-clamp-1 text-left">
+                      {item.title}
+                    </span>
+                  </button>
+                ))}
               </div>
-
-              <div className="flex overflow-x-auto no-scrollbar snap-x snap-mandatory sm:grid sm:grid-cols-3 lg:grid-cols-1 gap-2.5 flex-1">
-                {sideSpotlightItems.map(({ item, idx }) => {
-                  const badge = getVideoAudioBadge(item, catalog);
-                  return (
-                    <div
-                      key={item.id}
-                      className="group relative w-[225px] sm:w-auto shrink-0 snap-start flex flex-row sm:flex-col lg:flex-row items-center sm:items-stretch lg:items-center gap-2.5 rounded-xl bg-[#171720] hover:bg-[#1E1E2A] border border-white/8 hover:border-[#F41E83]/50 p-2 transition-all cursor-pointer"
-                      onClick={() => setHeroIndex(idx)}
-                    >
-                      {/* Portrait Poster Thumbnail */}
-                      <div className="relative w-14 aspect-[9/16] sm:w-full lg:w-16 lg:h-24 shrink-0 overflow-hidden rounded-lg bg-[#101016] ring-1 ring-white/10">
-                        <PosterVisual item={item} variant="poster" priority />
-                        <span
-                          className={`absolute top-1 right-1 rounded px-1 py-0.5 text-[8px] font-extrabold uppercase ${
-                            badge.tone === 'dub'
-                              ? 'bg-[#0099FF] text-white'
-                              : badge.tone === 'sw'
-                              ? 'bg-[#F41E83] text-white'
-                              : 'bg-black/80 text-zinc-100'
-                          }`}
-                        >
-                          {badge.label.replace(' ONLY', '')}
-                        </span>
-                      </div>
-
-                      {/* Metadata & Direct Watch Trigger */}
-                      <div className="min-w-0 flex-1 flex flex-col justify-between py-0.5">
-                        <div>
-                          <p className="font-display text-xs sm:text-sm font-bold text-white group-hover:text-[#F41E83] transition-colors line-clamp-1">
-                            {item.title}
-                          </p>
-                          <p className="mt-0.5 text-[10px] sm:text-[11px] text-zinc-400 truncate">
-                            {item.year} · {item.genres[0]}
-                          </p>
-                        </div>
-
-                        <div className="mt-1.5 flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-mono-tabular text-zinc-300">
-                            <Star className="h-3 w-3 fill-[#FF7A1A] text-[#FF7A1A]" />
-                            {item.rating.toFixed(1)}
-                          </span>
-
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onOpenDetails(item);
-                            }}
-                            aria-label={`Watch ${item.title}`}
-                            className="inline-flex items-center gap-1 rounded bg-white/10 hover:bg-[#F41E83] px-2 py-1 text-[10px] font-bold text-white transition-colors"
-                          >
-                            <Play className="h-2.5 w-2.5 fill-white" />
-                            <span>Watch</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </aside>
+            )}
           </div>
         </div>
       </section>
 
-      {/* Studio Companies Marquee with Real Logos (Unclickable) */}
-      <section aria-label="Movie Studios" className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        <div className="overflow-hidden rounded-lg bg-[#111116] py-2.5 border border-white/6 pointer-events-none select-none">
-          <div className="flex w-max animate-studio-marquee gap-3.5 px-4">
+      {/* Clean Genre & Region Navigation Strip */}
+      <section
+        aria-label="Browse Categories"
+        className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 border-b border-white/8 pb-5 space-y-4"
+      >
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {autoCategories.map(({ genre }) => (
+            <button
+              key={genre}
+              type="button"
+              onClick={() => onSelectGenre(genre)}
+              className="rounded-md bg-white/[0.04] hover:bg-white/[0.10] border border-white/8 hover:border-white/20 px-3.5 py-2 text-xs sm:text-[13px] font-medium text-zinc-200 hover:text-white whitespace-nowrap shrink-0 transition-colors"
+            >
+              {genre}
+            </button>
+          ))}
+          <span aria-hidden="true" className="h-4 w-px bg-white/12 mx-1 shrink-0" />
+          {countryHubs.map((country) => (
+            <button
+              key={country}
+              type="button"
+              onClick={() => onSelectCountry(country)}
+              className="rounded-md px-3 py-2 text-xs sm:text-[13px] font-medium text-zinc-400 hover:text-white hover:bg-white/[0.05] whitespace-nowrap shrink-0 transition-colors"
+            >
+              {country}
+            </button>
+          ))}
+        </div>
+
+        {/* Quiet Editorial Studio Row (Unboxed) */}
+        <div className="overflow-hidden pointer-events-none select-none opacity-60">
+          <div className="flex w-max animate-studio-marquee items-center gap-10">
             {[...MOVIE_COMPANIES, ...MOVIE_COMPANIES].map((studio, idx) => (
-              <div
-                key={`${studio.id}-${idx}`}
-                className="flex h-11 w-44 shrink-0 items-center justify-center rounded-md bg-[#16161D] px-3 border border-white/5"
-              >
+              <div key={`${studio.id}-${idx}`} className="shrink-0">
                 <StudioLogoRenderer id={studio.id} />
               </div>
             ))}
@@ -782,74 +740,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
-      {/* Auto Categories Strip (Dynamically built from Main Genres) */}
-      <section
-        aria-label="Auto Categories"
-        className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 space-y-2.5"
-      >
-        <div className="flex items-center justify-between gap-4">
-          <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            <Layers className="h-4 w-4 text-[#F41E83]" />
-            <span>{language === 'sw' ? 'Kategoria za Filamu' : 'Browse Categories'}</span>
-          </h2>
-          <button
-            type="button"
-            onClick={() => onNavigate('movies')}
-            className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-zinc-400 hover:text-white transition-colors"
-          >
-            <span>{t.sections.seeAll}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          {autoCategories.map(({ genre, items }) => (
-            <button
-              key={genre}
-              type="button"
-              onClick={() => onSelectGenre(genre)}
-              className="group inline-flex items-center gap-2 rounded-lg bg-[#14141C] hover:bg-[#1E1E29] border border-white/10 hover:border-[#F41E83]/60 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
-            >
-              <span className="group-hover:text-[#F41E83] transition-colors">{genre}</span>
-              <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-mono-tabular text-zinc-300">
-                {items.length}
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Browse by Country Strip */}
-      <section
-        aria-label={t.sections.browseByCountry}
-        className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10"
-      >
-        <div className="mb-3 flex items-center justify-between gap-4">
-          <h2 className="font-display text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
-            <Globe2 className="h-4 w-4 text-zinc-400" />
-            <span>{t.sections.browseByCountry}</span>
-          </h2>
-        </div>
-        <div className="grid grid-cols-2 min-[480px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
-          {countryHubs.map((country) => (
-            <button
-              key={country}
-              type="button"
-              onClick={() => onSelectCountry(country)}
-              className="group flex flex-col justify-between rounded-lg bg-[#13131A] hover:bg-[#1B1B24] border border-white/8 hover:border-white/20 p-3 text-left transition-colors"
-            >
-              <span className="font-display text-sm font-bold text-white group-hover:text-[#F41E83] transition-colors">
-                {country}
-              </span>
-              <span className="mt-0.5 text-[11px] text-zinc-400">
-                {countryToDemonym(country)} Movies
-              </span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* Smaller 9:16 Portrait Poster Rails */}
-      <div className="mx-auto max-w-[1440px] space-y-8 relative z-20">
+      {/* Cinema Poster Rails */}
+      <div className="mx-auto max-w-[1440px] space-y-10 relative z-20">
         {continueItems.length > 0 && (
           <section className="group/rail relative">
             <div className="mb-3 flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
@@ -1094,9 +986,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-white">
                   <Radio className="h-2.5 w-2.5" />
                   LIVE
-                </span>
-                <span className="absolute top-2 right-2 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-mono-tabular text-zinc-200">
-                  {channel.contentId}
                 </span>
                 <div className="absolute bottom-2 left-2.5 right-2.5">
                   <p className="font-display text-xs sm:text-sm font-bold text-white truncate">

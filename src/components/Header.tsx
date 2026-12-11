@@ -64,22 +64,22 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <>
-      <header className="fixed top-0 left-0 right-0 z-40 pt-safe bg-[#0A0A0F]/95 backdrop-blur-md border-b border-white/8 select-none">
-        <div className="mx-auto flex h-14 md:h-16 max-w-[1440px] items-center justify-between gap-2 sm:gap-4 lg:gap-6 px-3 sm:px-6 lg:px-10">
-          {/* Zone 1: NeliPlay Brand Logo & Wordmark */}
+      <header className="fixed top-0 left-0 right-0 z-40 pt-safe bg-[#09090D]/90 backdrop-blur-md border-b border-white/6 select-none">
+        <div className="mx-auto flex h-14 md:h-16 max-w-[1440px] items-center justify-between gap-4 lg:gap-8 px-3 sm:px-6 lg:px-10">
+          {/* Zone 1: NeliPlay Brand Mark */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
-            className="flex items-center gap-2 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-md py-1 min-h-[40px]"
+            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-md py-1 min-h-[40px]"
           >
-            <NeliLogoMark size={28} className="rounded-lg sm:h-[30px] sm:w-[30px]" />
+            <NeliLogoMark size={26} />
             <NeliBrandWordmark className="text-lg sm:text-xl" />
           </button>
 
-          {/* Zone 2: Primary Navigation */}
+          {/* Zone 2: Clean Single-Line Navigation Links */}
           <nav
             aria-label="Primary"
-            className="hidden md:flex items-center gap-3 lg:gap-5 xl:gap-6 text-xs lg:text-sm font-medium min-w-0"
+            className="hidden md:flex items-center gap-4 lg:gap-6 text-[13px] lg:text-sm font-medium min-w-0"
           >
             {desktopNavItems.map((item) => {
               const isActive = activePage === item.id;
@@ -88,8 +88,8 @@ export const Header: React.FC<HeaderProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onNavigate(item.id)}
-                  className={`relative inline-flex items-center gap-1.5 py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-sm ${
-                    isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-white'
+                  className={`relative inline-flex items-center py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-sm ${
+                    isActive ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-100'
                   }`}
                 >
                   <span>{item.label}</span>
@@ -104,15 +104,15 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Get App, Search, Language Button & User Account */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Zone 3: Search, App Installer, Language & Account */}
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             <button
               type="button"
               onClick={onOpenAppDownload}
               aria-label={language === 'sw' ? 'Pakua App ya Android' : 'Get Android App'}
-              className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#F41E83]/18 hover:bg-[#F41E83]/30 border border-[#F41E83]/45 h-9 px-2.5 sm:px-3 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83]"
+              className="inline-flex items-center justify-center gap-1.5 rounded-md border border-white/12 bg-white/5 hover:bg-white/10 h-9 px-2.5 sm:px-3 text-xs font-medium text-zinc-200 hover:text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83]"
             >
-              <Download className="h-4 w-4 text-[#F41E83] shrink-0" />
+              <Download className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
               <span className="hidden sm:inline">{language === 'sw' ? 'Pakua App' : 'Get App'}</span>
             </button>
 
@@ -122,14 +122,14 @@ export const Header: React.FC<HeaderProps> = ({
               type="button"
               onClick={() => onNavigate('search')}
               aria-label={t.search}
-              className={`inline-flex items-center justify-center rounded-md h-9 w-9 lg:w-auto lg:px-3 text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+              className={`inline-flex items-center justify-center rounded-md h-9 w-9 lg:w-auto lg:px-3 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                 activePage === 'search'
-                  ? 'bg-[#F41E83] text-white font-semibold'
-                  : 'bg-white/10 text-zinc-200 hover:bg-white/15 hover:text-white'
+                  ? 'bg-white text-[#09090D] font-semibold'
+                  : 'text-zinc-300 hover:bg-white/10 hover:text-white'
               }`}
             >
               <Search className="h-4 w-4 shrink-0" />
-              <span className="hidden lg:inline lg:ml-2">{t.search}</span>
+              <span className="hidden lg:inline lg:ml-1.5">{t.search}</span>
             </button>
 
             {/* Header Language Button */}
@@ -139,14 +139,14 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={() => setLangMenuOpen((prev) => !prev)}
                 aria-label={t.languageButton}
                 aria-expanded={langMenuOpen}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-md h-9 w-9 sm:w-auto sm:px-3 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-md h-9 w-9 sm:w-auto sm:px-2.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                   langMenuOpen
-                    ? 'bg-[#F41E83] text-white font-semibold'
-                    : 'bg-white/10 text-zinc-200 hover:bg-white/15 hover:text-white'
+                    ? 'bg-white/15 text-white font-semibold'
+                    : 'text-zinc-300 hover:bg-white/10 hover:text-white'
                 }`}
               >
                 <Globe className="h-4 w-4 shrink-0" />
-                <span className="hidden sm:inline">{t.languageButton}</span>
+                <span className="hidden xl:inline">{t.languageButton}</span>
               </button>
 
               {langMenuOpen && (

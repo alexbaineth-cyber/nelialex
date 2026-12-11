@@ -4,7 +4,7 @@ import { Episode, LanguageCode, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { resolveAudioOptionsForItem } from '../data/catalog';
 import { makeOfflineRecordKey, OfflineMediaRecord } from '../lib/offlineDownloads';
-import { CastCredit, NeliLogoMark, PosterVisual } from './BrandMark';
+import { CastCredit, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
 import { AppDownloadModal } from './AppDownloadModal';
 
@@ -159,34 +159,24 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 <ArrowLeft className="h-4 w-4" />
                 <span>{t.back}</span>
               </button>
-
-              <div className="hidden sm:flex items-center gap-2 rounded-md bg-black/60 backdrop-blur-md border border-white/10 px-3 py-1.5">
-                <NeliLogoMark size={18} className="rounded" />
-                <span className="text-xs font-medium text-zinc-200 font-mono-tabular">
-                  ID: {enrichedItem.contentId}
-                </span>
-              </div>
             </div>
 
             {/* Portrait Poster + Details Alignment */}
             <div className="mt-10 flex flex-col md:flex-row md:items-end gap-7 lg:gap-10">
               <div className="w-36 sm:w-44 lg:w-52 shrink-0">
-                <div className="relative aspect-[9/16] w-full overflow-hidden rounded-lg bg-[#16161B] shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-white/20">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg bg-[#16161B] shadow-[0_20px_50px_rgba(0,0,0,0.85)] ring-1 ring-white/20">
                   <PosterVisual item={enrichedItem} variant="poster" />
-                  <div
-                    className={`pointer-events-none absolute top-2.5 right-2.5 rounded px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shadow ${
-                      audioBadge.tone === 'dub'
-                        ? 'bg-[#0099FF] text-white'
-                        : audioBadge.tone === 'sw'
-                        ? 'bg-[#F41E83] text-white'
-                        : 'bg-black/80 text-zinc-100 border border-white/15'
-                    }`}
-                  >
-                    {audioBadge.label}
-                  </div>
-                  <div className="pointer-events-none absolute bottom-2.5 left-2.5 drop-shadow-md">
-                    <NeliLogoMark size={24} className="rounded-md" />
-                  </div>
+                  {(audioBadge.tone === 'dub' || audioBadge.tone === 'sw') && (
+                    <div
+                      className={`pointer-events-none absolute top-2.5 left-2.5 rounded-sm px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide shadow ${
+                        audioBadge.tone === 'dub'
+                          ? 'bg-sky-600/95 text-white'
+                          : 'bg-[#F41E83]/95 text-white'
+                      }`}
+                    >
+                      {audioBadge.tone === 'dub' ? 'Dual Audio' : 'Swahili'}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -449,7 +439,6 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             <div className="rounded-xl bg-[#131317] border border-white/8 p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h2 className="font-display text-base font-bold text-white">{t.infoHeader}</h2>
-                <NeliLogoMark size={22} className="rounded-md" />
               </div>
               <dl className="divide-y divide-white/8 text-sm">
                 <div className="flex justify-between gap-4 py-3">

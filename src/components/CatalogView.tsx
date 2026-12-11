@@ -292,130 +292,89 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       </div>
 
-      {/* Interactive Country, Genre, Year & Audio Filter Controls */}
-      <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-4 gap-3 rounded-xl bg-[#121218] border border-white/8 p-3.5">
-        <div>
-          <label
-            htmlFor="filter-country"
-            className="block text-[11px] font-medium text-zinc-400 mb-1"
-          >
-            {t.countryLabel}
-          </label>
-          <select
-            id="filter-country"
-            value={filters.country}
-            onChange={(e) => onChangeFilters({ ...filters, country: e.target.value })}
-            className="w-full rounded-md border border-white/10 bg-[#191921] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
-          >
-            {dynamicFilterOptions.countries.map((country) => (
-              <option key={country} value={country}>
-                {country === 'All' ? t.allCountries : country}
-              </option>
-            ))}
-          </select>
-        </div>
+      {/* Streamlined Filter Toolbar: Quick Genre & Year Pills + Country & Audio Controls */}
+      <div className="space-y-3 border-b border-white/8 pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {/* Quick Genre Filter Tabs */}
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+            <span className="text-[11px] font-medium text-zinc-400 whitespace-nowrap shrink-0 pr-1">
+              {t.genreLabel}:
+            </span>
+            {dynamicFilterOptions.genres.map((genre) => {
+              const active = filters.genre === genre;
+              return (
+                <button
+                  key={genre}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() =>
+                    onChangeFilters({
+                      ...filters,
+                      genre: active && genre !== 'All' ? 'All' : genre,
+                    })
+                  }
+                  className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[34px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                    active
+                      ? 'bg-white text-[#09090D] font-semibold'
+                      : 'bg-white/[0.04] text-zinc-300 border border-white/8 hover:text-white hover:bg-white/[0.08]'
+                  }`}
+                >
+                  {genre === 'All' ? t.allGenres : genre}
+                </button>
+              );
+            })}
+          </div>
 
-        <div>
-          <label
-            htmlFor="filter-genre"
-            className="block text-[11px] font-medium text-zinc-400 mb-1"
-          >
-            {t.genreLabel}
-          </label>
-          <select
-            id="filter-genre"
-            value={filters.genre}
-            onChange={(e) => onChangeFilters({ ...filters, genre: e.target.value })}
-            className="w-full rounded-md border border-white/10 bg-[#191921] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
-          >
-            {dynamicFilterOptions.genres.map((genre) => (
-              <option key={genre} value={genre}>
-                {genre === 'All' ? t.allGenres : genre}
-              </option>
-            ))}
-          </select>
-        </div>
+          {/* Inline Country & Audio Selectors */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <select
+              id="filter-country"
+              aria-label={t.countryLabel}
+              value={filters.country}
+              onChange={(e) => onChangeFilters({ ...filters, country: e.target.value })}
+              className="rounded-md border border-white/10 bg-[#14141A] px-3 py-1.5 text-xs text-zinc-200 focus:border-[#F41E83] focus:outline-none min-h-[34px]"
+            >
+              {dynamicFilterOptions.countries.map((country) => (
+                <option key={country} value={country}>
+                  {country === 'All' ? t.allCountries : country}
+                </option>
+              ))}
+            </select>
 
-        <div>
-          <label
-            htmlFor="filter-year"
-            className="block text-[11px] font-medium text-zinc-400 mb-1"
-          >
-            {t.yearLabel}
-          </label>
-          <select
-            id="filter-year"
-            value={filters.year}
-            onChange={(e) => onChangeFilters({ ...filters, year: e.target.value })}
-            className="w-full rounded-md border border-white/10 bg-[#191921] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
-          >
-            {dynamicFilterOptions.years.map((yr) => (
-              <option key={yr} value={yr}>
-                {yr === 'All' ? t.allYears : yr}
-              </option>
-            ))}
-          </select>
-        </div>
+            <select
+              id="filter-audio"
+              aria-label={t.audioLabel}
+              value={filters.audio}
+              onChange={(e) =>
+                onChangeFilters({ ...filters, audio: e.target.value as AudioFilterKey })
+              }
+              className="rounded-md border border-white/10 bg-[#14141A] px-3 py-1.5 text-xs text-zinc-200 focus:border-[#F41E83] focus:outline-none min-h-[34px]"
+            >
+              <option value="all">{t.allAudio}</option>
+              <option value="swahili">{t.swahiliNarratedOnly}</option>
+              <option value="original">{t.originalAudioOnly}</option>
+              <option value="dual">{t.dualAudioOnly}</option>
+            </select>
 
-        <div>
-          <label
-            htmlFor="filter-audio"
-            className="block text-[11px] font-medium text-zinc-400 mb-1"
-          >
-            {t.audioLabel}
-          </label>
-          <select
-            id="filter-audio"
-            value={filters.audio}
-            onChange={(e) =>
-              onChangeFilters({ ...filters, audio: e.target.value as AudioFilterKey })
-            }
-            className="w-full rounded-md border border-white/10 bg-[#191921] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#F41E83] focus:outline-none"
-          >
-            <option value="all">{t.allAudio}</option>
-            <option value="swahili">{t.swahiliNarratedOnly}</option>
-            <option value="original">{t.originalAudioOnly}</option>
-            <option value="dual">{t.dualAudioOnly}</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Quick Pill Filters: Genres, Release Years & Countries */}
-      <div className="space-y-2.5">
-        {/* Quick Genre Pill Filters */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 pr-1">
-            {t.genreLabel}
-          </span>
-          {dynamicFilterOptions.genres.map((genre) => {
-            const active = filters.genre === genre;
-            return (
+            {hasActiveFilters && (
               <button
-                key={genre}
                 type="button"
-                aria-pressed={active}
-                onClick={() =>
-                  onChangeFilters({
-                    ...filters,
-                    genre: active && genre !== 'All' ? 'All' : genre,
-                  })
-                }
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[36px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
-                  active
-                    ? 'bg-[#F41E83] text-white font-semibold shadow-sm'
-                    : 'bg-[#16161B] text-zinc-300 border border-white/8 hover:text-white hover:bg-[#1E1E26]'
-                }`}
+                onClick={() => {
+                  setQuery('');
+                  onChangeFilters({ country: 'All', genre: 'All', year: 'All', audio: 'all' });
+                }}
+                className="rounded-md border border-white/12 px-3 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:border-white/30 whitespace-nowrap shrink-0 min-h-[34px] transition-colors"
               >
-                {genre === 'All' ? t.allGenres : genre}
+                {t.clearFilters}
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
 
-        {/* Quick Release Year Pill Filters */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
-          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 pr-1">
-            {t.yearLabel}
+        {/* Quick Release Year Filter Tabs */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <span className="text-[11px] font-medium text-zinc-400 whitespace-nowrap shrink-0 pr-1">
+            {t.yearLabel}:
           </span>
           {dynamicFilterOptions.years.slice(0, 16).map((yr) => {
             const active = filters.year === yr;
@@ -430,59 +389,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     year: active && yr !== 'All' ? 'All' : yr,
                   })
                 }
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium font-mono-tabular whitespace-nowrap shrink-0 min-h-[36px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                className={`rounded-md px-3 py-1.5 text-xs font-medium font-mono-tabular whitespace-nowrap shrink-0 min-h-[34px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                   active
-                    ? 'bg-[#F41E83] text-white font-semibold shadow-sm'
-                    : 'bg-[#16161B] text-zinc-300 border border-white/8 hover:text-white hover:bg-[#1E1E26]'
+                    ? 'bg-[#F41E83] text-white font-semibold'
+                    : 'bg-white/[0.04] text-zinc-300 border border-white/8 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
                 {yr === 'All' ? t.allYears : yr}
               </button>
             );
           })}
-        </div>
-
-        {/* Quick Country Filter Pills + Reset Action */}
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-          <span className="text-[11px] font-semibold text-zinc-400 whitespace-nowrap shrink-0 pr-1">
-            {t.countryLabel}
-          </span>
-          {dynamicFilterOptions.countries.map((country) => {
-            const active = filters.country === country;
-            return (
-              <button
-                key={country}
-                type="button"
-                aria-pressed={active}
-                onClick={() =>
-                  onChangeFilters({
-                    ...filters,
-                    country: active && country !== 'All' ? 'All' : country,
-                  })
-                }
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[36px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
-                  active
-                    ? 'bg-white text-[#0A0A0F] font-semibold'
-                    : 'bg-[#16161B] text-zinc-300 border border-white/8 hover:text-white hover:bg-[#1E1E26]'
-                }`}
-              >
-                {country === 'All' ? t.allCountries : country}
-              </button>
-            );
-          })}
-
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={() => {
-                setQuery('');
-                onChangeFilters({ country: 'All', genre: 'All', year: 'All', audio: 'all' });
-              }}
-              className="ml-auto rounded-full border border-white/15 px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white hover:border-white/30 whitespace-nowrap shrink-0 min-h-[36px] transition-colors"
-            >
-              {t.clearFilters}
-            </button>
-          )}
         </div>
       </div>
 

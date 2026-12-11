@@ -2,7 +2,7 @@ import React from 'react';
 import { Bookmark, Check, Play, Star, X } from 'lucide-react';
 import { LanguageCode, MediaItem, WatchProgressEntry } from '../types/media';
 import { resolveAudioOptionsForItem } from '../data/catalog';
-import { NeliLogoMark, PosterVisual } from './BrandMark';
+import { PosterVisual } from './BrandMark';
 
 interface MediaCardProps {
   item: MediaItem;
@@ -67,6 +67,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
     : 0;
 
   const audioBadge = getVideoAudioBadge(item, catalog);
+  const showAudioTag = audioBadge.tone === 'dub' || audioBadge.tone === 'sw';
 
   const handlePrimaryClick = () => {
     if (progress) {
@@ -88,8 +89,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           </span>
         )}
 
-        {/* 9:16 Portrait Poster Cover: Audio Badge TOP, NeliPlay N Logo BOTTOM */}
-        <div className="relative z-10 aspect-[9/16] w-full overflow-hidden rounded-lg bg-[#14141A] ring-1 ring-white/10 transition-all duration-200 group-hover:ring-white/30">
+        {/* Clean Cinema Poster Cover */}
+        <div className="relative z-10 aspect-[2/3] w-full overflow-hidden rounded-md bg-[#131318] ring-1 ring-white/8 transition-all duration-200 group-hover:ring-white/30 group-hover:-translate-y-0.5">
           <button
             type="button"
             onClick={handlePrimaryClick}
@@ -101,37 +102,23 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               variant="poster"
               className="transition-transform duration-300 group-hover:scale-[1.03]"
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
           </button>
 
-          {/* Top-Left Clean Rating */}
-          <div className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-0.5 rounded bg-black/75 px-1.5 py-0.5 text-[10px] font-semibold text-white font-mono-tabular">
-            <Star className="h-2.5 w-2.5 fill-[#FF7A1A] text-[#FF7A1A]" />
-            <span>{item.rating.toFixed(1)}</span>
-          </div>
+          {/* Subtle Audio Tag ONLY for Dual Audio / Swahili Narrated titles */}
+          {showAudioTag && (
+            <span
+              className={`pointer-events-none absolute top-2 left-2 rounded-sm px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${
+                audioBadge.tone === 'dub'
+                  ? 'bg-sky-600/95 text-white'
+                  : 'bg-[#F41E83]/95 text-white'
+              }`}
+            >
+              {audioBadge.tone === 'dub' ? 'Dual Audio' : 'Swahili'}
+            </span>
+          )}
 
-          {/* Top-Right Video Audio Language Badge (SW ONLY / DUBBING / ENG ONLY) */}
-          <div
-            className={`pointer-events-none absolute top-1.5 right-1.5 rounded px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide uppercase shadow ${
-              audioBadge.tone === 'dub'
-                ? 'bg-[#0099FF] text-white'
-                : audioBadge.tone === 'sw'
-                ? 'bg-[#F41E83] text-white'
-                : 'bg-black/80 text-zinc-100 border border-white/15'
-            }`}
-          >
-            {audioBadge.label}
-          </div>
-
-          {/* Bottom-Left Embedded NeliPlay N Logo Mark */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute bottom-2 left-2 drop-shadow-[0_2px_6px_rgba(0,0,0,0.75)]"
-          >
-            <NeliLogoMark size={19} className="rounded" />
-          </div>
-
-          {/* Bottom-Right Watchlist Toggle or Continue Watching Remove Button */}
+          {/* Hover Watchlist Toggle or Continue Watching Remove Button */}
           {progress && onRemoveProgress ? (
             <button
               type="button"
@@ -140,7 +127,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 onRemoveProgress(item.id);
               }}
               aria-label={`Remove ${item.title} from Continue Watching`}
-              className="absolute bottom-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/85 text-zinc-100 hover:bg-rose-600 hover:text-white opacity-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-all duration-150 shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="absolute top-2 right-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-zinc-100 hover:bg-rose-600 hover:text-white opacity-95 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -171,9 +158,9 @@ export const MediaCard: React.FC<MediaCardProps> = ({
                 onPlay(item, progress.episodeId);
               }}
               aria-label={`Resume ${item.title}`}
-              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-[#F41E83] text-white shadow-xl transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center rounded-full bg-white text-[#09090D] shadow-xl transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83]"
             >
-              <Play className="h-4 w-4 fill-white ml-0.5" />
+              <Play className="h-4 w-4 fill-current ml-0.5" />
             </button>
           )}
 
@@ -189,33 +176,52 @@ export const MediaCard: React.FC<MediaCardProps> = ({
         </div>
       </div>
 
-      {/* MovieBox-Style Clean Title & Metadata Below Poster */}
+      {/* Clean Unboxed Title & Metadata Below Poster */}
       <button
         type="button"
         onClick={handlePrimaryClick}
-        className={`mt-1.5 text-left focus-visible:outline-none ${rankNumber !== undefined ? 'pl-5 sm:pl-6' : ''}`}
+        className={`mt-2 text-left focus-visible:outline-none ${rankNumber !== undefined ? 'pl-5 sm:pl-6' : ''}`}
       >
-        <h3 className="font-display text-xs sm:text-sm font-semibold text-zinc-100 group-hover:text-white truncate">
+        <h3 className="font-display text-xs sm:text-[13px] font-semibold text-zinc-100 group-hover:text-white truncate leading-snug">
           {item.title}
         </h3>
-        <p className="mt-0.5 text-[10px] sm:text-[11px] text-zinc-400 truncate">
-          {progress && episodeLabel
-            ? `S${episodeLabel.season}·E${episodeLabel.number} · ${remainingMin}m ${
-                language === 'sw' ? 'baki' : 'left'
-              }`
-            : progress
-            ? `${remainingMin}m ${language === 'sw' ? 'baki' : 'left'} · ${item.year}`
-            : `${item.year} · ${
-                item.contentType === 'short_drama'
+        <p className="mt-0.5 text-[11px] text-zinc-400 truncate flex items-center gap-1">
+          {progress && episodeLabel ? (
+            <span>
+              S{episodeLabel.season}·E{episodeLabel.number} · {remainingMin}m{' '}
+              {language === 'sw' ? 'baki' : 'left'}
+            </span>
+          ) : progress ? (
+            <span>
+              {remainingMin}m {language === 'sw' ? 'baki' : 'left'} · {item.year}
+            </span>
+          ) : (
+            <>
+              <span>{item.year}</span>
+              <span aria-hidden="true">·</span>
+              <span className="truncate">
+                {item.contentType === 'short_drama'
                   ? 'Short Drama'
                   : item.contentType === 'anime'
                   ? 'Anime'
-                  : item.genres[0] || item.country
-              }${
-                item.episodes && item.episodes.length > 0
-                  ? ` · ${item.episodes.length} Ep`
-                  : ` · ${item.contentId}`
-              }`}
+                  : item.genres[0] || item.country}
+              </span>
+              {item.episodes && item.episodes.length > 0 ? (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{item.episodes.length} Ep</span>
+                </>
+              ) : (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-0.5 font-mono-tabular text-zinc-300">
+                    <Star className="h-2.5 w-2.5 fill-amber-400 text-amber-400" />
+                    {item.rating.toFixed(1)}
+                  </span>
+                </>
+              )}
+            </>
+          )}
         </p>
       </button>
     </article>

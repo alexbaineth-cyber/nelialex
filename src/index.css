@@ -14,7 +14,7 @@
 
   html {
     font-family: var(--font-body);
-    background-color: #0A0A0F;
+    background-color: #09090D;
     color: #F4F4F5;
     scroll-behavior: smooth;
     overflow-x: clip;
@@ -57,20 +57,17 @@
 }
 
 .neli-gradient-bg {
-  background: linear-gradient(105deg, #FF7A1A 0%, #F41E83 38%, #7C1FFF 72%, #0099FF 100%);
+  background: linear-gradient(135deg, #F41E83 0%, #D9146B 100%);
 }
 
 .neli-gradient-text {
-  background: linear-gradient(95deg, #FF7A1A 0%, #F41E83 38%, #8B5CF6 70%, #00A8FF 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #FFFFFF;
 }
 
 .neli-rank-number {
-  color: #0E0E14;
-  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.28);
-  text-shadow: 0 8px 24px rgba(244, 30, 131, 0.18);
+  color: #09090D;
+  -webkit-text-stroke: 2px rgba(255, 255, 255, 0.24);
+  text-shadow: 0 10px 24px rgba(0, 0, 0, 0.65);
 }
 
 .no-scrollbar::-webkit-scrollbar {

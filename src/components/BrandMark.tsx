@@ -12,7 +12,7 @@ export const NeliLogoMark: React.FC<{ size?: number; className?: string }> = ({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`relative overflow-hidden rounded-xl bg-white shadow-md ring-1 ring-white/20 shrink-0 ${className}`}
+      className={`relative overflow-hidden rounded-lg bg-white ring-1 ring-white/15 shrink-0 ${className}`}
     >
       <img
         src={NELIPLAY_LOGO_ICON}
@@ -25,8 +25,8 @@ export const NeliLogoMark: React.FC<{ size?: number; className?: string }> = ({
 };
 
 export const NeliBrandWordmark: React.FC<{ className?: string }> = ({ className = '' }) => (
-  <span className={`font-display font-extrabold tracking-tight neli-gradient-text ${className}`}>
-    NeliPlay
+  <span className={`font-display font-extrabold tracking-tight text-white ${className}`}>
+    Neli<span className="text-[#F41E83]">Play</span>
   </span>
 );
 

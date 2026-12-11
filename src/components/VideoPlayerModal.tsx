@@ -382,7 +382,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
   // Real aspect-ratio / orientation detection from video metadata + provider fallback
   const fallbackAspect: '16:9' | '9:16' =
-    item.videoAspectRatio === '9:16' ? '9:16' : '16:9';
+    item.videoAspectRatio === '9:16' || item.contentType === 'short_drama' ? '9:16' : '16:9';
   const [detectedDimensions, setDetectedDimensions] = useState<{ w: number; h: number } | null>(null);
   const effectiveOrientation = useMemo<'landscape' | 'portrait' | 'square'>(() => {
     if (detectedDimensions && detectedDimensions.w > 0 && detectedDimensions.h > 0) {
@@ -922,16 +922,8 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       }
     }
 
+    // Activate floating in-app PiP mini-player so users can browse AND scrub the interactive timeline
     onToggleMinimize?.();
-
-    const video = videoRef.current;
-    if (pipSupported && video && video.readyState >= 1 && resolvedStream?.kind !== 'iframe') {
-      try {
-        await video.requestPictureInPicture();
-      } catch {
-        // Floating in-app PiP mini-player stays active for browsing the catalog
-      }
-    }
   };
 
   const handleTriggerNativePipOnly = async (e: React.MouseEvent) => {
@@ -1329,7 +1321,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     };
   }, [item.id, onSaveProgress, totalDurationSec]);
 
-  const seekTo = (targetSec: number) => {
+  const seekTo = useCallback((targetSec: number) => {
     const clamped = Math.min(totalDurationSec, Math.max(0, targetSec));
     setCurrentTime(clamped);
     if (isCastingRemote && remotePlayerRef.current && remoteControllerRef.current) {
@@ -1340,7 +1332,71 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     if (videoRef.current && isHtmlVideo) {
       videoRef.current.currentTime = clamped;
     }
-  };
+  }, [isCastingRemote, totalDurationSec]);
+
+  // Register MediaSession seek & playback handlers so OS / browser pop-out PiP can scrub timeline too
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return undefined;
+    const ms = navigator.mediaSession;
+    try {
+      if (typeof MediaMetadata !== 'undefined') {
+        ms.metadata = new MediaMetadata({
+          title: item.title,
+          artist: activeEpisode
+            ? `S${activeEpisode.season}·E${activeEpisode.number} · ${
+                language === 'sw' ? activeEpisode.titleSw : activeEpisode.titleEn
+              }`
+            : item.genres.slice(0, 2).join(' · '),
+          album: 'NeliPlay',
+          artwork: item.image ? [{ src: item.image, sizes: '512x512', type: 'image/jpeg' }] : [],
+        });
+      }
+      ms.setActionHandler('play', () => setIsPlaying(true));
+      ms.setActionHandler('pause', () => setIsPlaying(false));
+      ms.setActionHandler('seekbackward', (details) => {
+        const offset = details.seekOffset || 10;
+        seekTo((videoRef.current?.currentTime ?? latestProgressRef.current.currentTime) - offset);
+      });
+      ms.setActionHandler('seekforward', (details) => {
+        const offset = details.seekOffset || 10;
+        seekTo((videoRef.current?.currentTime ?? latestProgressRef.current.currentTime) + offset);
+      });
+      ms.setActionHandler('seekto', (details) => {
+        if (typeof details.seekTime === 'number') {
+          seekTo(details.seekTime);
+        }
+      });
+    } catch {
+      // Ignore MediaSession partial support
+    }
+    return () => {
+      try {
+        ms.setActionHandler('play', null);
+        ms.setActionHandler('pause', null);
+        ms.setActionHandler('seekbackward', null);
+        ms.setActionHandler('seekforward', null);
+        ms.setActionHandler('seekto', null);
+      } catch {
+        // Ignore
+      }
+    };
+  }, [activeEpisode, item.genres, item.image, item.title, language, seekTo]);
+
+  useEffect(() => {
+    if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+    const ms = navigator.mediaSession;
+    if (typeof ms.setPositionState === 'function' && totalDurationSec > 0) {
+      try {
+        ms.setPositionState({
+          duration: totalDurationSec,
+          playbackRate: playbackSpeed,
+          position: Math.min(totalDurationSec, Math.max(0, currentTime)),
+        });
+      } catch {
+        // Ignore invalid position state
+      }
+    }
+  }, [currentTime, playbackSpeed, totalDurationSec]);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -1558,7 +1614,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       onMouseMove={!isMinimized ? revealHud : undefined}
       className={
         isMinimized
-          ? 'fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 right-3 sm:right-5 z-40 w-[268px] sm:w-[340px] md:w-[384px] aspect-video rounded-xl border border-white/20 bg-black text-white shadow-[0_24px_60px_rgba(0,0,0,0.92)] flex flex-col select-none overflow-hidden transition-all duration-200'
+          ? isPortraitVideo
+            ? 'fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 right-3 sm:right-5 z-40 w-[236px] sm:w-[264px] md:w-[288px] aspect-[9/16] max-h-[72dvh] rounded-xl border border-white/20 bg-black text-white shadow-[0_24px_60px_rgba(0,0,0,0.92)] flex flex-col select-none overflow-hidden transition-all duration-200'
+            : 'fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:bottom-5 right-3 sm:right-5 z-40 w-[296px] sm:w-[368px] md:w-[410px] aspect-video rounded-xl border border-white/20 bg-black text-white shadow-[0_24px_60px_rgba(0,0,0,0.92)] flex flex-col select-none overflow-hidden transition-all duration-200'
           : 'fixed inset-0 h-[100dvh] z-50 flex flex-col bg-black text-white select-none overflow-hidden'
       }
     >
@@ -1987,7 +2045,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
             <div
               onClick={(e) => e.stopPropagation()}
-              className="absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-1.5 px-2.5 py-1.5 bg-gradient-to-b from-black/90 via-black/60 to-transparent"
+              className="absolute top-0 inset-x-0 z-20 flex items-center justify-between gap-1.5 px-2.5 py-1.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent"
             >
               <div className="flex items-center gap-1.5 min-w-0">
                 <span
@@ -2001,7 +2059,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                       : 'bg-rose-400'
                   }`}
                 />
-                <p className="text-[11px] font-semibold text-white truncate">{item.title}</p>
+                <p className="text-[11px] font-semibold text-white truncate">
+                  {item.title}
+                  {activeEpisode ? ` · E${activeEpisode.number}` : ''}
+                </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 {pipSupported && isHtmlVideo && resolvedStream?.kind !== 'iframe' && !videoError && (
@@ -2041,18 +2102,68 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               </div>
             </div>
 
+            {resolvedStream?.kind !== 'iframe' && activeSubtitle && (
+              <div className="pointer-events-none absolute bottom-[78px] inset-x-2 z-10 flex justify-center">
+                <p className="max-w-full rounded bg-black/85 px-2 py-0.5 text-center text-[10px] font-medium text-white line-clamp-2">
+                  {activeSubtitle}
+                </p>
+              </div>
+            )}
+
             {resolvedStream?.kind !== 'iframe' && (
               <div
                 onClick={(e) => e.stopPropagation()}
-                className="absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-2.5 pt-4 pb-1.5 space-y-1"
+                className="absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/85 to-transparent px-2.5 pt-6 pb-2 space-y-1.5"
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1">
+                {/* PiP Interactive Scrubbable Timeline */}
+                <div
+                  className="group/pipseek relative flex items-center py-1"
+                  onMouseMove={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                    setHoverTime({ sec: pct * totalDurationSec, pct: pct * 100 });
+                  }}
+                  onMouseLeave={() => setHoverTime(null)}
+                >
+                  {hoverTime && (
+                    <div
+                      className="pointer-events-none absolute -top-6 -translate-x-1/2 rounded bg-black/95 px-1.5 py-0.5 text-[10px] font-mono-tabular text-white border border-white/15 shadow"
+                      style={{ left: `${hoverTime.pct}%` }}
+                    >
+                      {formatTimecode(hoverTime.sec)}
+                    </div>
+                  )}
+                  <div className="relative h-1.5 group-hover/pipseek:h-2 w-full rounded-full bg-white/30 transition-[height] overflow-visible">
+                    <div
+                      className="h-full rounded-full bg-[#F41E83]"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                    <span
+                      className="pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3 w-3 rounded-full bg-white shadow ring-2 ring-[#F41E83] transition-transform scale-95 group-hover/pipseek:scale-115"
+                      style={{ left: `${progressPercent}%` }}
+                    />
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={Math.max(1, totalDurationSec)}
+                    step={0.5}
+                    value={Math.min(Math.max(0, currentTime), Math.max(1, totalDurationSec))}
+                    onChange={(e) => seekTo(Number(e.target.value))}
+                    onInput={(e) => seekTo(Number((e.target as HTMLInputElement).value))}
+                    aria-label="PiP Seek timeline"
+                    className="absolute inset-x-0 -top-2.5 -bottom-2.5 h-8 w-full opacity-0 cursor-pointer z-10"
+                  />
+                </div>
+
+                {/* Primary Controls Row: Play/Pause, -10s, +10s, Prev/Next Episode, Mute, Timecode */}
+                <div className="flex items-center justify-between gap-1">
+                  <div className="flex items-center gap-0.5 min-w-0">
                     <button
                       type="button"
                       onClick={togglePlayPause}
                       aria-label={isPlaying ? 'Pause' : 'Play'}
-                      className="flex h-7 w-7 items-center justify-center rounded text-white hover:bg-white/20 transition-colors"
+                      className="flex h-6.5 w-6.5 items-center justify-center rounded text-white hover:bg-white/20 transition-colors shrink-0"
                     >
                       {isPlaying ? (
                         <Pause className="h-3.5 w-3.5 fill-white" />
@@ -2062,9 +2173,53 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                     </button>
                     <button
                       type="button"
+                      onClick={() => seekTo(currentTime - 10)}
+                      aria-label="Rewind 10 seconds"
+                      title="-10s"
+                      className="flex h-6.5 w-6.5 items-center justify-center rounded text-zinc-200 hover:bg-white/20 hover:text-white transition-colors shrink-0"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => seekTo(currentTime + 10)}
+                      aria-label="Forward 10 seconds"
+                      title="+10s"
+                      className="flex h-6.5 w-6.5 items-center justify-center rounded text-zinc-200 hover:bg-white/20 hover:text-white transition-colors shrink-0"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" />
+                    </button>
+
+                    {item.episodes && item.episodes.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          disabled={!hasPrevEpisode}
+                          onClick={() => switchEpisodeByIndex(activeEpisodeIndex - 1)}
+                          aria-label="Previous episode"
+                          title="Previous episode"
+                          className="flex h-6.5 w-6.5 items-center justify-center rounded text-zinc-200 hover:bg-white/20 disabled:opacity-30 transition-colors shrink-0"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={!hasNextEpisode}
+                          onClick={() => switchEpisodeByIndex(activeEpisodeIndex + 1)}
+                          aria-label="Next episode"
+                          title="Next episode"
+                          className="flex h-6.5 w-6.5 items-center justify-center rounded text-zinc-200 hover:bg-white/20 disabled:opacity-30 transition-colors shrink-0"
+                        >
+                          <ChevronRight className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    )}
+
+                    <button
+                      type="button"
                       onClick={() => setIsMuted((m) => !m)}
                       aria-label={isMuted ? 'Unmute' : 'Mute'}
-                      className="flex h-7 w-7 items-center justify-center rounded text-white hover:bg-white/20 transition-colors"
+                      className="flex h-6.5 w-6.5 items-center justify-center rounded text-white hover:bg-white/20 transition-colors shrink-0"
                     >
                       {isMuted || volume === 0 ? (
                         <VolumeX className="h-3.5 w-3.5" />
@@ -2072,27 +2227,104 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                         <Volume2 className="h-3.5 w-3.5" />
                       )}
                     </button>
-                    <span className="text-[10px] font-mono-tabular text-zinc-300">
-                      {formatTimecode(currentTime)} / {formatTimecode(totalDurationSec)}
-                    </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={handleToggleBufferBoost}
-                    aria-label="Toggle buffer boost"
-                    title="Buffer Speed Booster"
-                    className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
-                      bufferBoostEnabled
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
-                        : 'bg-white/10 text-zinc-300'
-                    }`}
-                  >
-                    <Zap className="h-2.5 w-2.5" />
-                    <span>{bufferBoostEnabled ? 'Boost' : 'Std'}</span>
-                  </button>
+
+                  <span className="text-[10px] font-mono-tabular text-zinc-200 shrink-0">
+                    {formatTimecode(currentTime)}/{formatTimecode(totalDurationSec)}
+                  </span>
                 </div>
-                <div className="h-1 w-full rounded-full bg-white/25 overflow-hidden">
-                  <div className="h-full bg-[#F41E83]" style={{ width: `${progressPercent}%` }} />
+
+                {/* Secondary Quick-Tool Row: Skip Ad, CC, Audio, Speed, Fullscreen, Boost */}
+                <div className="flex flex-wrap items-center justify-between gap-1 pt-0.5">
+                  <div className="flex items-center gap-1 flex-wrap">
+                    {showSkipAd && (
+                      <button
+                        type="button"
+                        onClick={handleSkipEmbeddedAd}
+                        className="inline-flex items-center gap-1 rounded bg-[#F41E83] hover:bg-[#e01977] px-1.5 py-0.5 text-[10px] font-bold text-white transition-colors"
+                      >
+                        <SkipForward className="h-2.5 w-2.5" />
+                        <span>Skip</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSubtitleLang((prev) => (prev === 'off' ? language : 'off'))
+                      }
+                      aria-label="Toggle captions"
+                      title="Subtitles / CC"
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
+                        subtitleLang !== 'off'
+                          ? 'bg-[#F41E83]/25 text-white border border-[#F41E83]/50'
+                          : 'bg-white/10 text-zinc-300 hover:bg-white/20'
+                      }`}
+                    >
+                      <Captions className="h-2.5 w-2.5" />
+                      <span>CC</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const idx = SPEEDS.indexOf(playbackSpeed);
+                        setPlaybackSpeed(SPEEDS[(idx + 1) % SPEEDS.length]);
+                      }}
+                      aria-label="Playback speed"
+                      title="Playback Speed"
+                      className="rounded bg-white/10 hover:bg-white/20 px-1.5 py-0.5 text-[10px] font-mono-tabular font-semibold text-zinc-200 transition-colors"
+                    >
+                      {playbackSpeed}x
+                    </button>
+
+                    {availableAudioTracks.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const idx = availableAudioTracks.findIndex(
+                            (tr) => tr.id === activeTrack?.id
+                          );
+                          const nextTrack =
+                            availableAudioTracks[(idx + 1) % availableAudioTracks.length];
+                          if (nextTrack) setActiveTrack(nextTrack);
+                        }}
+                        aria-label="Switch audio track"
+                        title="Switch Audio"
+                        className="inline-flex items-center gap-1 rounded bg-white/10 hover:bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 transition-colors"
+                      >
+                        <Languages className="h-2.5 w-2.5" />
+                        <span>{activeTrack?.isSwahiliNarrated ? 'SW' : 'Main'}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={handleToggleBufferBoost}
+                      aria-label="Toggle buffer boost"
+                      title="Buffer Speed Booster"
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                        bufferBoostEnabled
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/35'
+                          : 'bg-white/10 text-zinc-300'
+                      }`}
+                    >
+                      <Zap className="h-2.5 w-2.5" />
+                      <span>{bufferBoostEnabled ? 'Boost' : 'Std'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={toggleFullscreen}
+                      aria-label="Fullscreen"
+                      title="Fullscreen"
+                      className="flex h-5.5 w-5.5 items-center justify-center rounded bg-white/10 hover:bg-white/20 text-zinc-200 transition-colors"
+                    >
+                      <Maximize className="h-2.5 w-2.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
             )}
