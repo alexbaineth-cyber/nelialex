@@ -137,6 +137,16 @@ export const DEFAULT_HONGNIU_DOMAINS: HongniuDomainConfig[] = [
     lastStatus: 'untested',
   },
   {
+    host: 'hongniuzy.com',
+    label: 'Hongniuzy Category 0CCCCS (Type 21 · All Pages)',
+    apiPath: '/index.php/vod/type/id/0CCCCS.html?ac=detail',
+    format: 'json',
+    role: 'backup',
+    verified: true,
+    lastCheckedAt: null,
+    lastStatus: 'healthy',
+  },
+  {
     host: 'www.hongniuzy.tv',
     label: 'Candidate Domain (hongniuzy.tv)',
     apiPath: '/api.php/provide/vod/at/josn/',
@@ -166,6 +176,8 @@ export function createDefaultSyncState(): HongniuSyncState {
     isSyncing: false,
     activeSyncMode: null,
     scheduledSyncEnabled: true,
+    continuousSyncEnabled: true,
+    categoryCursors: {},
     lastSyncedAt: null,
     lastHealthCheckAt: null,
     lastError: null,
@@ -174,7 +186,23 @@ export function createDefaultSyncState(): HongniuSyncState {
   };
 }
 
+let cachedHongniuStore: Record<string, ServerMediaRecord> | null = null;
+let hongniuFlushTimer: ReturnType<typeof setTimeout> | null = null;
+
+function flushHongniuStoreNow(): void {
+  if (!cachedHongniuStore) return;
+  try {
+    const file = safeDataPath('hongniu-catalogue.json');
+    const tmpFile = `${file}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(cachedHongniuStore), 'utf-8');
+    fs.renameSync(tmpFile, file);
+  } catch {
+    // Non-fatal disk write error
+  }
+}
+
 export function loadHongniuCatalogueStore(): Record<string, ServerMediaRecord> {
+  if (cachedHongniuStore) return cachedHongniuStore;
   const raw = readJsonSafe<Record<string, ServerMediaRecord> | ServerMediaRecord[]>(
     'hongniu-catalogue.json',
     {}
@@ -184,33 +212,79 @@ export function loadHongniuCatalogueStore(): Record<string, ServerMediaRecord> {
     for (const item of raw) {
       if (item && item.id) map[item.id] = item;
     }
-    return map;
+    cachedHongniuStore = map;
+    return cachedHongniuStore;
   }
-  return raw && typeof raw === 'object' ? raw : {};
+  cachedHongniuStore = raw && typeof raw === 'object' ? raw : {};
+  return cachedHongniuStore;
 }
 
-export function saveHongniuCatalogueStore(map: Record<string, ServerMediaRecord>): void {
-  writeJsonSafe('hongniu-catalogue.json', map);
+export function saveHongniuCatalogueStore(
+  map: Record<string, ServerMediaRecord>,
+  immediate = false
+): void {
+  cachedHongniuStore = map;
+  if (immediate) {
+    if (hongniuFlushTimer) {
+      clearTimeout(hongniuFlushTimer);
+      hongniuFlushTimer = null;
+    }
+    flushHongniuStoreNow();
+    return;
+  }
+  if (!hongniuFlushTimer) {
+    hongniuFlushTimer = setTimeout(() => {
+      hongniuFlushTimer = null;
+      flushHongniuStoreNow();
+    }, 3500);
+  }
 }
+
+let cachedSyncState: HongniuSyncState | null = null;
 
 export function loadHongniuSyncState(): HongniuSyncState {
+  if (cachedSyncState) return cachedSyncState;
   const saved = readJsonSafe<Partial<HongniuSyncState>>('hongniu-sync-state.json', {});
   const defaults = createDefaultSyncState();
-  return {
+  cachedSyncState = {
     ...defaults,
     ...saved,
     isSyncing: false, // Always clear stale running lock on startup
+    continuousSyncEnabled: saved.continuousSyncEnabled ?? true,
+    categoryCursors:
+      saved.categoryCursors && typeof saved.categoryCursors === 'object'
+        ? saved.categoryCursors
+        : {},
     domains: Array.isArray(saved.domains) && saved.domains.length > 0 ? saved.domains : defaults.domains,
     logs: Array.isArray(saved.logs) ? saved.logs.slice(0, 60) : [],
     failedPages: Array.isArray(saved.failedPages) ? saved.failedPages : [],
   };
+  return cachedSyncState;
 }
 
-export function saveHongniuSyncState(state: HongniuSyncState): void {
-  writeJsonSafe('hongniu-sync-state.json', {
+let syncStateFlushTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function saveHongniuSyncState(state: HongniuSyncState, immediate = false): void {
+  cachedSyncState = {
     ...state,
     logs: (state.logs || []).slice(0, 60),
-  });
+  };
+  if (immediate) {
+    if (syncStateFlushTimer) {
+      clearTimeout(syncStateFlushTimer);
+      syncStateFlushTimer = null;
+    }
+    writeJsonSafe('hongniu-sync-state.json', cachedSyncState);
+    return;
+  }
+  if (!syncStateFlushTimer) {
+    syncStateFlushTimer = setTimeout(() => {
+      syncStateFlushTimer = null;
+      if (cachedSyncState) {
+        writeJsonSafe('hongniu-sync-state.json', cachedSyncState);
+      }
+    }, 4000);
+  }
 }
 
 export function loadTranslationCache(): Record<string, TranslationCacheEntry> {

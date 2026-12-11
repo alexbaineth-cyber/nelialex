@@ -118,6 +118,13 @@ export interface HongniuImportLog {
   message: string;
 }
 
+export interface HongniuCategoryCursor {
+  nextPage: number;
+  pagecount: number;
+  total: number;
+  lastSyncedAt: number;
+}
+
 export interface HongniuSyncState {
   activeEndpoint: string;
   primaryHost: string;
@@ -135,6 +142,8 @@ export interface HongniuSyncState {
   isSyncing: boolean;
   activeSyncMode: string | null;
   scheduledSyncEnabled: boolean;
+  continuousSyncEnabled?: boolean;
+  categoryCursors?: Record<string, HongniuCategoryCursor>;
   lastSyncedAt: number | null;
   lastHealthCheckAt: number | null;
   lastError: string | null;

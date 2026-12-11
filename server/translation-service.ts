@@ -85,7 +85,9 @@ const GENRE_TRANSLATION_MAP: Record<string, string> = {
   日韩综艺: 'Variety',
   港台综艺: 'Variety',
   欧美综艺: 'Variety',
-  伦理片: 'Drama',
+  伦理片: 'Mature Drama',
+  伦理: 'Mature Drama',
+  情色: 'Romance',
 };
 
 const COUNTRY_TRANSLATION_MAP: Record<string, string> = {
@@ -139,6 +141,31 @@ export function mapChineseGenreToEnglish(raw: string): string {
   const trimmed = raw.trim();
   if (!trimmed) return 'Drama';
   return GENRE_TRANSLATION_MAP[trimmed] || (containsChinese(trimmed) ? 'Drama' : trimmed);
+}
+
+export function mapChineseGenresList(raw?: string, fallbackPrimary?: string): string[] {
+  const tokens = String(raw || '')
+    .split(/[,/、|;\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const out: string[] = [];
+  const add = (g: string) => {
+    if (g && !out.includes(g)) out.push(g);
+  };
+  if (fallbackPrimary) add(mapChineseGenreToEnglish(fallbackPrimary));
+  for (const tok of tokens) {
+    if (tok === '伦理片' || tok === '伦理') {
+      add('Mature Drama');
+      add('Romance');
+      add('Drama');
+      continue;
+    }
+    const mapped = GENRE_TRANSLATION_MAP[tok];
+    if (mapped) add(mapped);
+    else if (!containsChinese(tok) && tok.length >= 2) add(tok);
+  }
+  if (out.length === 0) out.push('Drama');
+  return out;
 }
 
 export function mapChineseCountryToEnglish(raw?: string): string {
