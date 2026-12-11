@@ -82,6 +82,29 @@
   scrollbar-width: none;
 }
 
+@media (max-width: 767px), (pointer: coarse) {
+  html,
+  body {
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  html,
+  body,
+  * {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+}
+
 @keyframes cinema-pan {
   0% {
     transform: scale(1.02) translate3d(0, 0, 0);
@@ -185,6 +208,43 @@
     filter: blur(0px);
     letter-spacing: -0.025em;
   }
+}
+
+@keyframes neliHeroProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes neliHeroContentIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-hero-content-in {
+  animation: neliHeroContentIn 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes poster-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-poster-marquee {
+  animation: poster-marquee-left 36s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

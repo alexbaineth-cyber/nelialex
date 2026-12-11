@@ -421,18 +421,35 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, activeEpisodeId]);
 
-  // Configurable per-movie embedded advertisement Skip Ad (never blanket-applied)
+  // Embedded intro / ad skip: custom per-item adConfig or default 5m30s (330s) skip for Swahili movies
   const adConfig = item.adConfig;
-  const hasEmbeddedAd = Boolean(adConfig?.hasEmbeddedAd);
-  const adSkipWindowSec = adConfig?.skipWindowSeconds && adConfig.skipWindowSeconds > 0 ? adConfig.skipWindowSeconds : 60;
-  const adSkipTargetSec = adConfig?.skipTargetSeconds && adConfig.skipTargetSeconds > 0 ? adConfig.skipTargetSeconds : 330;
+  const isSwahiliMovie =
+    item.kind === 'movie' &&
+    Boolean(
+      item.swahiliNarrated ||
+      activeTrack?.isSwahiliNarrated ||
+      item.language.toLowerCase() === 'swahili' ||
+      /swahili/i.test(item.categoryLabel || '')
+    );
+  const hasCustomAdConfig = Boolean(adConfig?.hasEmbeddedAd);
+  const hasEmbeddedAd = hasCustomAdConfig || isSwahiliMovie;
+  const adSkipTargetSec =
+    adConfig?.skipTargetSeconds && adConfig.skipTargetSeconds > 0 ? adConfig.skipTargetSeconds : 330;
+  const adSkipWindowSec =
+    hasCustomAdConfig && adConfig?.skipWindowSeconds && adConfig.skipWindowSeconds > 0
+      ? adConfig.skipWindowSeconds
+      : adSkipTargetSec;
+  const hasEnoughDurationToSkip =
+    videoDurationSec > 0
+      ? videoDurationSec > adSkipTargetSec + 5
+      : fallbackDurationSec === 0 || fallbackDurationSec > adSkipTargetSec + 5;
   const showSkipAd =
     hasEmbeddedAd &&
     resolvedStream?.kind !== 'iframe' &&
     !videoError &&
     currentTime >= 0 &&
     currentTime <= adSkipWindowSec &&
-    totalDurationSec > adSkipTargetSec + 5;
+    hasEnoughDurationToSkip;
 
   const showShortcutBadge = (label: string) => {
     setShortcutFeedback(label);
@@ -2243,10 +2260,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                     ? `Ruka Tangazo (${formatTimecode(adSkipTargetSec)})`
                     : `Skip Ad · ${formatTimecode(adSkipTargetSec)}`}
                 </span>
-                <span className="block text-[10px] font-medium opacity-80">
+                <span className="block text-[10px] font-medium opacity-80 font-mono-tabular">
                   {language === 'sw'
-                    ? `Itapotea baada ya sekunde ${adSkipWindowSec}`
-                    : `Available for ${Math.max(1, Math.ceil(adSkipWindowSec - currentTime))}s`}
+                    ? `Inapatikana kwa ${formatTimecode(Math.max(1, Math.ceil(adSkipWindowSec - currentTime)))}`
+                    : `Available for ${formatTimecode(Math.max(1, Math.ceil(adSkipWindowSec - currentTime)))}`}
                 </span>
               </span>
             </button>

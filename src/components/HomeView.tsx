@@ -14,6 +14,8 @@ import {
   Sparkles,
   Star,
   Trash2,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import {
   LanguageCode,
@@ -253,23 +255,129 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [catalog, savedIds, tmdbSignal, watchProgress]
   );
 
+  const HERO_SLIDE_DURATION_MS = 8500;
+  const HERO_HOVER_TRAILER_DELAY_MS = 3000;
   const [heroIndex, setHeroIndex] = useState(0);
+  const [isHeroHovered, setIsHeroHovered] = useState(false);
   const [trailerItem, setTrailerItem] = useState<MediaItem | null>(null);
+  const [previewYoutubeKeys, setPreviewYoutubeKeys] = useState<string[]>([]);
+  const [previewKeyIdx, setPreviewKeyIdx] = useState(0);
+  const [previewIframeReady, setPreviewIframeReady] = useState(false);
+  const [previewMuted, setPreviewMuted] = useState(true);
+  const trailerPreviewCacheRef = useRef<Map<string, string[]>>(new Map());
+  const previewIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const isHeroPaused = isHeroHovered || Boolean(trailerItem);
 
   useEffect(() => {
     setHeroIndex((prev) => (prev >= featuredItems.length ? 0 : prev));
   }, [featuredItems.length]);
 
   useEffect(() => {
-    if (featuredItems.length <= 1 || trailerItem) return;
-    const timer = window.setInterval(() => {
+    if (featuredItems.length <= 1 || isHeroPaused) return undefined;
+    const timer = window.setTimeout(() => {
       setHeroIndex((prev) => (prev + 1) % featuredItems.length);
-    }, 8500);
-    return () => window.clearInterval(timer);
-  }, [featuredItems.length, trailerItem]);
+    }, HERO_SLIDE_DURATION_MS);
+    return () => window.clearTimeout(timer);
+  }, [featuredItems.length, heroIndex, isHeroPaused]);
 
   const activeHero = featuredItems[heroIndex] || catalog[0];
   const isHeroSaved = savedIds.includes(activeHero.id);
+  const activePreviewYoutubeKey = previewYoutubeKeys[previewKeyIdx] || null;
+
+  // After 3 seconds of hovering over the active hero banner, auto-load a muted background trailer preview
+  useEffect(() => {
+    setPreviewYoutubeKeys([]);
+    setPreviewKeyIdx(0);
+    setPreviewIframeReady(false);
+    setPreviewMuted(true);
+
+    if (!isHeroHovered || Boolean(trailerItem) || !activeHero) {
+      return undefined;
+    }
+
+    let cancelled = false;
+    const cacheKey = `${activeHero.kind}:${activeHero.tmdbId || activeHero.id}:${activeHero.year}`;
+
+    const timer = window.setTimeout(() => {
+      const cachedKeys = trailerPreviewCacheRef.current.get(cacheKey);
+      if (cachedKeys) {
+        if (!cancelled && cachedKeys.length > 0) {
+          setPreviewYoutubeKeys(cachedKeys);
+          setPreviewKeyIdx(0);
+        }
+        return;
+      }
+
+      const params = new URLSearchParams({
+        kind: activeHero.kind,
+        title: activeHero.title,
+        year: String(activeHero.year),
+      });
+      if (activeHero.tmdbId) params.set('tmdbId', String(activeHero.tmdbId));
+
+      fetch(`/api/tmdb/trailer?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { youtubeKeys?: string[]; youtubeKey?: string | null } | null) => {
+          if (cancelled || !data) return;
+          const keys = Array.from(
+            new Set([
+              ...(Array.isArray(data.youtubeKeys) ? data.youtubeKeys : []),
+              ...(data.youtubeKey ? [data.youtubeKey] : []),
+            ].filter(Boolean))
+          );
+          trailerPreviewCacheRef.current.set(cacheKey, keys);
+          if (keys.length > 0) {
+            setPreviewYoutubeKeys(keys);
+            setPreviewKeyIdx(0);
+          }
+        })
+        .catch(() => {
+          // Silently stay on poster backdrop if trailer lookup fails
+        });
+    }, HERO_HOVER_TRAILER_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [activeHero, isHeroHovered, trailerItem]);
+
+  // Rotate to next YouTube candidate or revert cleanly to backdrop if embed playback is blocked (100/101/150)
+  useEffect(() => {
+    if (!activePreviewYoutubeKey) return undefined;
+
+    const handleYtMessage = (event: MessageEvent) => {
+      if (!event.origin.includes('youtube.com')) return;
+      try {
+        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (data?.event === 'onError' && (data.info === 100 || data.info === 101 || data.info === 150)) {
+          setPreviewIframeReady(false);
+          setPreviewKeyIdx((prev) => prev + 1);
+        }
+      } catch {
+        // Ignore non-JSON YouTube messages
+      }
+    };
+
+    window.addEventListener('message', handleYtMessage);
+    return () => window.removeEventListener('message', handleYtMessage);
+  }, [activePreviewYoutubeKey]);
+
+  const toggleHeroPreviewMute = () => {
+    const nextMuted = !previewMuted;
+    setPreviewMuted(nextMuted);
+    const frameWindow = previewIframeRef.current?.contentWindow;
+    if (frameWindow) {
+      frameWindow.postMessage(
+        JSON.stringify({
+          event: 'command',
+          func: nextMuted ? 'mute' : 'unMute',
+          args: [],
+        }),
+        'https://www.youtube.com'
+      );
+    }
+  };
 
   // Side Spotlight Posters beside the Hero Slider (next 3 upcoming picks)
   const sideSpotlightItems = useMemo(() => {
@@ -366,17 +474,56 @@ export const HomeView: React.FC<HomeViewProps> = ({
       <section aria-label="Featured" className="pt-[calc(4rem+env(safe-area-inset-top,0px))] md:pt-20 bg-[#0A0A0F]">
         <div className="mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-            {/* Left: Framed Compact Cinema Slider */}
-            <div className="lg:col-span-8 relative overflow-hidden rounded-2xl border border-white/10 bg-[#121218] shadow-2xl min-h-[300px] sm:min-h-[385px] lg:min-h-[435px] flex flex-col justify-end">
-              <PosterVisual
-                item={activeHero}
-                variant="backdrop"
-                priority
-                className="absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500"
-              />
+            {/* Left: Framed Compact Cinema Slider with Smooth Cross-Fade */}
+            <div
+              onMouseEnter={() => setIsHeroHovered(true)}
+              onMouseLeave={() => setIsHeroHovered(false)}
+              className="lg:col-span-8 relative overflow-hidden rounded-2xl border border-white/10 bg-[#121218] shadow-2xl min-h-[300px] sm:min-h-[385px] lg:min-h-[435px] flex flex-col justify-end"
+            >
+              {featuredItems.map((slideItem, idx) => {
+                const isActive = idx === heroIndex;
+                return (
+                  <div
+                    key={slideItem.id}
+                    aria-hidden={!isActive}
+                    className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
+                      isActive
+                        ? 'opacity-100 scale-100 z-0'
+                        : 'opacity-0 scale-[1.03] pointer-events-none z-0'
+                    }`}
+                  >
+                    <PosterVisual
+                      item={slideItem}
+                      variant="backdrop"
+                      priority={idx < 3 || isActive}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </div>
+                );
+              })}
 
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0F]/95 via-[#0A0A0F]/60 to-transparent" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/25 to-transparent" />
+              {activePreviewYoutubeKey && (
+                <div
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-700 ${
+                    previewIframeReady ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  <iframe
+                    ref={previewIframeRef}
+                    key={`${activeHero.id}-${activePreviewYoutubeKey}`}
+                    src={`https://www.youtube.com/embed/${encodeURIComponent(activePreviewYoutubeKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(activePreviewYoutubeKey)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1`}
+                    title={`${activeHero.title} trailer preview`}
+                    allow="autoplay; encrypted-media; picture-in-picture"
+                    tabIndex={-1}
+                    onLoad={() => setPreviewIframeReady(true)}
+                    className="h-full w-full scale-[1.24] border-0 pointer-events-none"
+                  />
+                </div>
+              )}
+
+              <div className="absolute inset-0 z-[1] bg-gradient-to-r from-[#0A0A0F]/95 via-[#0A0A0F]/60 to-transparent" />
+              <div className="absolute inset-0 z-[1] bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/25 to-transparent" />
 
               {/* Top Controls Row inside Slider */}
               <div className="absolute top-4 left-4 right-4 z-10 flex items-center justify-between gap-3">
@@ -387,113 +534,152 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   </span>
                 </div>
 
-                {featuredItems.length > 1 && (
-                  <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5">
+                  {activePreviewYoutubeKey && previewIframeReady && (
                     <button
                       type="button"
-                      onClick={() =>
-                        setHeroIndex((prev) => (prev - 1 + featuredItems.length) % featuredItems.length)
-                      }
-                      aria-label="Previous slide"
+                      onClick={toggleHeroPreviewMute}
+                      aria-label={previewMuted ? 'Unmute trailer preview' : 'Mute trailer preview'}
+                      title={previewMuted ? 'Unmute preview' : 'Mute preview'}
                       className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
                     >
-                      <ChevronLeft className="h-4 w-4" />
+                      {previewMuted ? (
+                        <VolumeX className="h-3.5 w-3.5 text-zinc-200" />
+                      ) : (
+                        <Volume2 className="h-3.5 w-3.5 text-[#F41E83]" />
+                      )}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setHeroIndex((prev) => (prev + 1) % featuredItems.length)}
-                      aria-label="Next slide"
-                      className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
+                  )}
+
+                  {featuredItems.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setHeroIndex((prev) => (prev - 1 + featuredItems.length) % featuredItems.length)
+                        }
+                        aria-label="Previous slide"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
+                      >
+                        <ChevronLeft className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setHeroIndex((prev) => (prev + 1) % featuredItems.length)}
+                        aria-label="Next slide"
+                        className="flex h-8 w-8 items-center justify-center rounded-full bg-black/65 hover:bg-black/90 border border-white/15 text-white transition-colors"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               {/* Hero Copy & CTAs */}
               <div className="relative z-10 p-5 sm:p-7 lg:p-8 max-w-xl">
-                <p className="text-xs font-semibold text-zinc-300">
-                  <span className="text-[#F41E83] font-bold">
-                    {activeHero.kind === 'movie' ? t.hero.movie : t.hero.series}
-                  </span>
-                  {' · '}
-                  {activeHero.country}
-                  {' · '}
-                  {activeHero.genres[0]}
-                  {' · '}
-                  {activeHero.year}
-                  {' · '}
-                  {activeHero.durationLabel}
-                </p>
+                <div key={activeHero.id} className="animate-hero-content-in">
+                  <p className="text-xs font-semibold text-zinc-300">
+                    <span className="text-[#F41E83] font-bold">
+                      {activeHero.kind === 'movie' ? t.hero.movie : t.hero.series}
+                    </span>
+                    {' · '}
+                    {activeHero.country}
+                    {' · '}
+                    {activeHero.genres[0]}
+                    {' · '}
+                    {activeHero.year}
+                    {' · '}
+                    {activeHero.durationLabel}
+                  </p>
 
-                <h1
-                  title={activeHero.title}
-                  className="mt-1.5 font-display text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white leading-tight line-clamp-1 sm:line-clamp-2 [text-wrap:balance]"
-                >
-                  {formatCompactSliderTitle(activeHero.title)}
-                </h1>
-
-                <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2 sm:line-clamp-3">
-                  {language === 'sw' ? activeHero.synopsisSw : activeHero.synopsisEn}
-                </p>
-
-                <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => onOpenDetails(activeHero)}
-                    className="inline-flex items-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-xs sm:text-sm font-bold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                  <h1
+                    title={activeHero.title}
+                    className="mt-1.5 font-display text-2xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight text-white leading-tight line-clamp-1 sm:line-clamp-2 [text-wrap:balance]"
                   >
-                    <Play className="h-4 w-4 fill-white" />
-                    <span>{t.hero.watchNow}</span>
-                  </button>
+                    {formatCompactSliderTitle(activeHero.title)}
+                  </h1>
 
-                  <button
-                    type="button"
-                    onClick={() => setTrailerItem(activeHero)}
-                    className="inline-flex items-center gap-2 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                  >
-                    <Film className="h-4 w-4 text-[#FF7A1A]" />
-                    <span>{language === 'sw' ? 'Tazama Trailer' : 'Play Trailer'}</span>
-                  </button>
+                  <p className="mt-2 text-xs sm:text-sm text-zinc-300 leading-relaxed line-clamp-2 sm:line-clamp-3">
+                    {language === 'sw' ? activeHero.synopsisSw : activeHero.synopsisEn}
+                  </p>
 
-                  <button
-                    type="button"
-                    onClick={() => onToggleSave(activeHero.id)}
-                    className="inline-flex items-center gap-2 rounded-md bg-white/12 hover:bg-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
-                  >
-                    {isHeroSaved ? (
-                      <Check className="h-4 w-4 text-[#F41E83]" />
-                    ) : (
-                      <Bookmark className="h-4 w-4" />
-                    )}
-                    <span>{isHeroSaved ? t.hero.inMyList : t.hero.addToList}</span>
-                  </button>
+                  <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => onOpenDetails(activeHero)}
+                      className="inline-flex items-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-xs sm:text-sm font-bold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <Play className="h-4 w-4 fill-white" />
+                      <span>{t.hero.watchNow}</span>
+                    </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onOpenDetails(activeHero)}
-                    className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-2.5 text-xs sm:text-sm font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors"
-                  >
-                    <Info className="h-4 w-4" />
-                    <span>{t.hero.details}</span>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => setTrailerItem(activeHero)}
+                      className="inline-flex items-center gap-2 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      <Film className="h-4 w-4 text-[#FF7A1A]" />
+                      <span>{language === 'sw' ? 'Tazama Trailer' : 'Play Trailer'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onToggleSave(activeHero.id)}
+                      className="inline-flex items-center gap-2 rounded-md bg-white/12 hover:bg-white/20 backdrop-blur-md px-4 py-2.5 text-xs sm:text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    >
+                      {isHeroSaved ? (
+                        <Check className="h-4 w-4 text-[#F41E83]" />
+                      ) : (
+                        <Bookmark className="h-4 w-4" />
+                      )}
+                      <span>{isHeroSaved ? t.hero.inMyList : t.hero.addToList}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => onOpenDetails(activeHero)}
+                      className="inline-flex items-center gap-1.5 rounded-md px-3.5 py-2.5 text-xs sm:text-sm font-medium text-zinc-300 hover:text-white whitespace-nowrap shrink-0 min-h-[40px] transition-colors"
+                    >
+                      <Info className="h-4 w-4" />
+                      <span>{t.hero.details}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <div className="mt-5 flex items-center gap-1.5">
-                  {featuredItems.map((item, idx) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setHeroIndex(idx)}
-                      aria-label={`Featured ${item.title}`}
-                      className={`h-1 rounded-full transition-all duration-200 ${
-                        idx === heroIndex
-                          ? 'w-7 bg-[#F41E83]'
-                          : 'w-2.5 bg-white/30 hover:bg-white/55'
-                      }`}
-                    />
-                  ))}
+                {/* Progress Bar Slide Indicators */}
+                <div className="mt-5 flex items-center gap-1.5" role="tablist" aria-label="Featured slides">
+                  {featuredItems.map((item, idx) => {
+                    const isActive = idx === heroIndex;
+                    const isCompleted = idx < heroIndex;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        aria-label={`Featured ${item.title}`}
+                        onClick={() => setHeroIndex(idx)}
+                        className={`relative h-1.5 rounded-full overflow-hidden transition-[width,background-color] duration-300 bg-white/25 hover:bg-white/45 ${
+                          isActive ? 'w-12 sm:w-14' : 'w-4 sm:w-5'
+                        }`}
+                      >
+                        {isActive && (
+                          <span
+                            key={`progress-${heroIndex}`}
+                            className="absolute inset-0 origin-left rounded-full bg-gradient-to-r from-[#FF7A1A] to-[#F41E83]"
+                            style={{
+                              animation: `neliHeroProgress ${HERO_SLIDE_DURATION_MS}ms linear forwards`,
+                              animationPlayState: isHeroPaused ? 'paused' : 'running',
+                            }}
+                          />
+                        )}
+                        {isCompleted && (
+                          <span className="absolute inset-0 rounded-full bg-white/65" />
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>

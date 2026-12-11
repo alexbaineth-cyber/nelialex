@@ -57,6 +57,7 @@ import { RecommendationPopup } from './components/RecommendationPopup';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { OfflineContainersView } from './components/OfflineContainersView';
 import { SplashScreen } from './components/SplashScreen';
+import { MobileAppLanding } from './components/MobileAppLanding';
 
 const CatalogView = lazy(() =>
   import('./components/CatalogView').then((m) => ({ default: m.CatalogView }))
@@ -87,8 +88,8 @@ const STORAGE_KEYS = {
   saved: 'neliplay_saved_ids_v2',
   downloaded: 'neliplay_downloaded_ids_v2',
   progress: 'neliplay_watch_progress_v2',
-  language: 'neliplay_language_v2',
-  langManual: 'neliplay_lang_manual_v1',
+  language: 'neliplay_language_v3',
+  langManual: 'neliplay_lang_manual_v2',
   preferences: 'neliplay_preferences',
   recDismissed: 'neliplay_rec_dismissed',
 };
@@ -534,6 +535,8 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [language, setLanguage] = useState<LanguageCode>(() => {
     try {
+      window.localStorage.removeItem('neliplay_language_v2');
+      window.localStorage.removeItem('neliplay_lang_manual_v1');
       if (window.localStorage.getItem(STORAGE_KEYS.langManual) === '1') {
         const saved = readJson<LanguageCode>(STORAGE_KEYS.language, 'en');
         return UI_COPY[saved] ? saved : 'en';
@@ -581,6 +584,17 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showRecommendation, setShowRecommendation] = useState(false);
   const [showAppDownload, setShowAppDownload] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
+
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
+    setIsMobileViewport(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
 
   useEffect(() => {
     return subscribeDownloadQueue((tasks, records) => {
@@ -781,8 +795,9 @@ export default function App() {
     };
   }, []);
 
-  // Timed recommendation popup on homepage
+  // Timed recommendation popup on homepage (desktop only)
   useEffect(() => {
+    if (isMobileViewport) return;
     try {
       if (window.sessionStorage.getItem(STORAGE_KEYS.recDismissed) === '1') return;
     } catch {
@@ -794,7 +809,7 @@ export default function App() {
       }
     }, 3500);
     return () => window.clearTimeout(timer);
-  }, [activePage, detailsItem, pendingAudioChoice, playerState]);
+  }, [activePage, detailsItem, isMobileViewport, pendingAudioChoice, playerState]);
 
   // Global Content & Data Protection
   useEffect(() => {
@@ -1304,12 +1319,22 @@ export default function App() {
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
 
+  if (isMobileViewport) {
+    return (
+      <MobileAppLanding
+        catalog={enrichedCatalog}
+        language={language}
+        deepLinkItem={detailsItem}
+        onChangeLanguage={handleSelectLanguage}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0A0A0F] text-zinc-100 flex flex-col select-none">
       <Header
         activePage={activePage}
         user={user}
-        savedCount={savedIds.length}
         onSignIn={handleGoogleSignIn}
         onNavigate={handleNavigate}
         onOpenAppDownload={() => setShowAppDownload(true)}
