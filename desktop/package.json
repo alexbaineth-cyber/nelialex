@@ -9,6 +9,9 @@
     "desktop:win": "node prepare.cjs && electron-builder --win nsis portable --config electron-builder.yml",
     "desktop:win:portable": "node prepare.cjs && electron-builder --win portable --config electron-builder.yml"
   },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
+  },
   "devDependencies": {
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0"

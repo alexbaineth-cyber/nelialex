@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Clock, Loader2, Radio, Search, WifiOff, X } from 'lucide-react';
+import { AlertCircle, Clock, Loader2, Lock, Radio, Search, WifiOff, X } from 'lucide-react';
 import { CastMember, LanguageCode, LiveChannel, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList } from '../data/catalog';
+import { ADULT_THEME_LABEL, isAdultGenreLabel, useAgeVerification } from '../lib/ageVerification';
 import { matchesGenreFilter, scoreMediaSearchMatch } from '../lib/searchMatch';
+import { AgeVerificationModal } from './AgeVerificationModal';
 import { MediaCard } from './MediaCard';
 import { CastCredit } from './BrandMark';
 
@@ -36,7 +38,7 @@ const SEARCH_GENRES = [
   'Fantasy',
   'Animation',
   'Horror',
-  'Mature Drama',
+  ADULT_THEME_LABEL,
   'War',
 ];
 
@@ -69,6 +71,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [activeTab, setActiveTab] = useState<SearchTab>('all');
   const [selectedGenre, setSelectedGenre] = useState<string>('All');
+  const [showAgeModal, setShowAgeModal] = useState(false);
+  const { verified: isAgeVerified } = useAgeVerification();
 
   const [remoteMedia, setRemoteMedia] = useState<MediaItem[] | null>(null);
   const [remoteTotal, setRemoteTotal] = useState(0);
@@ -504,23 +508,48 @@ export const SearchView: React.FC<SearchViewProps> = ({
           </span>
           {SEARCH_GENRES.map((genre) => {
             const active = selectedGenre === genre;
+            const isAdultChip = isAdultGenreLabel(genre);
             return (
               <button
                 key={genre}
                 type="button"
                 aria-pressed={active}
-                onClick={() => setSelectedGenre(active && genre !== 'All' ? 'All' : genre)}
-                className={`rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[32px] transition-colors ${
+                onClick={() => {
+                  if (active && genre !== 'All') {
+                    setSelectedGenre('All');
+                    return;
+                  }
+                  if (isAdultChip && !isAgeVerified) {
+                    setShowAgeModal(true);
+                    return;
+                  }
+                  setSelectedGenre(genre);
+                }}
+                className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium whitespace-nowrap shrink-0 min-h-[32px] transition-colors ${
                   active
                     ? 'bg-white text-[#09090D] font-semibold'
+                    : isAdultChip
+                    ? 'bg-amber-500/12 text-amber-200 border border-amber-500/35 hover:bg-amber-500/20'
                     : 'bg-white/[0.04] text-zinc-300 border border-white/8 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
-                {genre === 'All' ? catalogCopy.allGenres : genre}
+                {isAdultChip && !isAgeVerified && <Lock className="h-3 w-3 text-amber-400" />}
+                <span>{genre === 'All' ? catalogCopy.allGenres : genre}</span>
               </button>
             );
           })}
         </div>
+      )}
+
+      {showAgeModal && (
+        <AgeVerificationModal
+          language={language}
+          onVerified={() => {
+            setShowAgeModal(false);
+            setSelectedGenre(ADULT_THEME_LABEL);
+          }}
+          onClose={() => setShowAgeModal(false)}
+        />
       )}
 
       {/* Results Count + Live Provider Status */}

@@ -57,6 +57,15 @@ import { RecommendationPopup } from './components/RecommendationPopup';
 import { OfflineIndicator } from './components/PWAInstallButton';
 import { OfflineContainersView } from './components/OfflineContainersView';
 import { SplashScreen } from './components/SplashScreen';
+import { AgeVerificationModal } from './components/AgeVerificationModal';
+import { DesktopUpdateBanner } from './components/DesktopUpdateBanner';
+import {
+  ADULT_THEME_LABEL,
+  isAdultGenreLabel,
+  isAdultThemeItem,
+  loadAgeVerificationState,
+  useAgeVerification,
+} from './lib/ageVerification';
 import { MobileAppLanding } from './components/MobileAppLanding';
 
 const CatalogView = lazy(() =>
@@ -456,7 +465,10 @@ function resolveInitialRoute(
 
   if (path.startsWith('/genre/')) {
     const slug = path.slice('/genre/'.length).trim().toLowerCase();
-    const matchedGenre = GENRE_OPTIONS.find((g) => slugifyCategory(g) === slug) || 'All';
+    const matchedGenre =
+      slug === slugifyCategory(ADULT_THEME_LABEL)
+        ? ADULT_THEME_LABEL
+        : GENRE_OPTIONS.find((g) => slugifyCategory(g) === slug) || 'All';
     return {
       page: 'movies',
       item: null,
@@ -592,6 +604,12 @@ export default function App() {
   const [showAppDownload, setShowAppDownload] = useState(false);
   const [shareModalItem, setShareModalItem] = useState<MediaItem | null>(null);
   const [allowMobileWeb, setAllowMobileWeb] = useState(false);
+  const { verified: isAgeVerified } = useAgeVerification();
+  const [ageGatePrompt, setAgeGatePrompt] = useState<{
+    titleContext?: string;
+    onVerified: () => void;
+    onCancel?: () => void;
+  } | null>(null);
   const [isMobileViewport, setIsMobileViewport] = useState(() =>
     typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
   );
@@ -628,9 +646,14 @@ export default function App() {
           payload.streamDomains
         );
         setCatalog(nextCatalog);
-        setDetailsItem((prev) =>
-          prev ? nextCatalog.find((m) => m.id === prev.id) || prev : prev
-        );
+        setDetailsItem((prev) => {
+          if (!prev) return prev;
+          const nextMatch = nextCatalog.find((m) => m.id === prev.id);
+          if (!nextMatch) return prev;
+          return (prev.episodes?.length || 0) > (nextMatch.episodes?.length || 0)
+            ? { ...nextMatch, episodes: prev.episodes }
+            : nextMatch;
+        });
 
         // Re-resolve /watch/:id, /movie/:id & shared app links cleanly, falling back to /api/catalog/item/:token for full Hongniu catalogue
         if (!userNavigatedRef.current && !deepLinkResolvedRef.current) {
@@ -752,10 +775,15 @@ export default function App() {
     });
   }, [catalog, tmdbSignal]);
 
-  const recommendedItem = useMemo(
-    () => getRecommendedMovies(enrichedCatalog, watchProgress, savedIds, 1, tmdbSignal)[0] || enrichedCatalog[0],
-    [enrichedCatalog, savedIds, tmdbSignal, watchProgress]
-  );
+  const recommendedItem = useMemo(() => {
+    const recs = getRecommendedMovies(enrichedCatalog, watchProgress, savedIds, 6, tmdbSignal);
+    return (
+      recs.find((m) => !isAdultThemeItem(m)) ||
+      enrichedCatalog.find((m) => !isAdultThemeItem(m)) ||
+      recs[0] ||
+      enrichedCatalog[0]
+    );
+  }, [enrichedCatalog, savedIds, tmdbSignal, watchProgress]);
 
   // Sync HTML lang & RTL direction
   useEffect(() => {
@@ -1057,48 +1085,76 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  const handleSelectGenre = useCallback((genre: string) => {
-    setDetailsItem(null);
-    setActiveWatchChannel(null);
-    setActivePage('movies');
-    setCatalogFilters({ ...DEFAULT_FILTERS, genre });
-    pushPath(genre === 'All' ? '/movies' : `/genre/${slugifyCategory(genre)}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const runWithAgeCheck = useCallback(
+    (needsGate: boolean, titleContext: string | undefined, onAllow: () => void) => {
+      if (!needsGate || loadAgeVerificationState().verified) {
+        onAllow();
+        return;
+      }
+      setAgeGatePrompt({
+        titleContext,
+        onVerified: onAllow,
+      });
+    },
+    []
+  );
+
+  const handleSelectGenre = useCallback(
+    (genre: string) => {
+      runWithAgeCheck(isAdultGenreLabel(genre), undefined, () => {
+        setDetailsItem(null);
+        setActiveWatchChannel(null);
+        setActivePage('movies');
+        setCatalogFilters({ ...DEFAULT_FILTERS, genre });
+        pushPath(genre === 'All' ? '/movies' : `/genre/${slugifyCategory(genre)}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    },
+    [runWithAgeCheck]
+  );
 
   const handleChangeCatalogFilters = useCallback(
     (next: CatalogFilterState) => {
-      setCatalogFilters(next);
-      if (next.country !== 'All') {
-        pushPath(`/country/${slugifyCategory(next.country)}`);
-      } else if (next.genre !== 'All') {
-        pushPath(`/genre/${slugifyCategory(next.genre)}`);
-      } else if (next.year !== 'All') {
-        pushPath(`/year/${next.year}`);
-      } else if (next.audio === 'swahili') {
-        pushPath('/swahili-narrated');
-      } else {
-        pushPath(
-          activePage === 'series'
-            ? '/series'
-            : activePage === 'anime'
-            ? '/anime'
-            : activePage === 'short_drama'
-            ? '/short-dramas'
-            : '/movies'
-        );
-      }
+      const applyFilters = () => {
+        setCatalogFilters(next);
+        if (next.country !== 'All') {
+          pushPath(`/country/${slugifyCategory(next.country)}`);
+        } else if (next.genre !== 'All') {
+          pushPath(`/genre/${slugifyCategory(next.genre)}`);
+        } else if (next.year !== 'All') {
+          pushPath(`/year/${next.year}`);
+        } else if (next.audio === 'swahili') {
+          pushPath('/swahili-narrated');
+        } else {
+          pushPath(
+            activePage === 'series'
+              ? '/series'
+              : activePage === 'anime'
+              ? '/anime'
+              : activePage === 'short_drama'
+              ? '/short-dramas'
+              : '/movies'
+          );
+        }
+      };
+
+      runWithAgeCheck(isAdultGenreLabel(next.genre), undefined, applyFilters);
     },
-    [activePage]
+    [activePage, runWithAgeCheck]
   );
 
-  const handleOpenDetails = useCallback((item: MediaItem) => {
-    userNavigatedRef.current = true;
-    setActiveWatchChannel(null);
-    setDetailsItem(item);
-    pushPath(`/watch/${item.watchId}`);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  const handleOpenDetails = useCallback(
+    (item: MediaItem) => {
+      runWithAgeCheck(isAdultThemeItem(item), item.title, () => {
+        userNavigatedRef.current = true;
+        setActiveWatchChannel(null);
+        setDetailsItem(item);
+        pushPath(`/watch/${item.watchId}`);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+    },
+    [runWithAgeCheck]
+  );
 
   const handleCloseDetails = useCallback(() => {
     userNavigatedRef.current = true;
@@ -1235,37 +1291,91 @@ export default function App() {
     setToastMessage(`Live link for "${channel.name}" (${channel.contentId}) copied`);
   }, []);
 
-  // Dual-audio check: ask user ONLY if BOTH Main Language and Swahili Narrated exist; otherwise play directly
-  const handleOpenPlay = useCallback(
-    (item: MediaItem, episodeId?: string) => {
-      const existing = watchProgress.find(
-        (entry) =>
-          entry.mediaId === item.id &&
-          (episodeId ? entry.episodeId === episodeId : true)
-      );
-      const resolvedEpId = episodeId || existing?.episodeId || item.episodes?.[0]?.id;
-      const initialTimeSec = existing ? existing.currentTimeSec : 0;
+  // Gate direct deep links to 18+ items or /genre/adult-theme-18 until user verifies age
+  useEffect(() => {
+    if (isAgeVerified || ageGatePrompt) return;
+    if (detailsItem && isAdultThemeItem(detailsItem)) {
+      setAgeGatePrompt({
+        titleContext: detailsItem.title,
+        onVerified: () => {},
+        onCancel: () => {
+          setDetailsItem(null);
+          pushPath('/');
+        },
+      });
+    } else if (isAdultGenreLabel(catalogFilters.genre)) {
+      setAgeGatePrompt({
+        onVerified: () => {},
+        onCancel: () => {
+          setCatalogFilters((prev) => ({ ...prev, genre: 'All' }));
+          pushPath('/movies');
+        },
+      });
+    }
+  }, [ageGatePrompt, catalogFilters.genre, detailsItem, isAgeVerified]);
 
-      const options = resolveAudioOptionsForItem(item, catalog);
-      if (options.length >= 2) {
-        setPendingAudioChoice({
-          item,
-          episodeId: resolvedEpId,
-          initialTimeSec,
-          options,
-        });
-      } else {
-        setIsPlayerMinimized(false);
-        setPlayerState({
-          item,
-          episodeId: resolvedEpId,
-          initialTimeSec,
-          selectedAudioTrack: options[0],
-          availableAudioTracks: options,
-        });
-      }
+  // Inform Electron desktop shell about active playback so auto-updater and background cache refresh never interrupt watching
+  useEffect(() => {
+    window.neliplayDesktop?.setPlaybackActive?.(Boolean(playerState));
+  }, [playerState]);
+
+  // Dual-audio check + lazy full-episode hydration (saves multi-MB catalog payloads for large user traffic)
+  const handleOpenPlay = useCallback(
+    async (item: MediaItem, episodeId?: string) => {
+      const startPlayback = async () => {
+        let playableItem = item;
+        if ((item.totalEpisodes || 0) > (item.episodes?.length || 0)) {
+          try {
+            const token = item.watchId || item.id;
+            const res = await fetch(`/api/catalog/item/${encodeURIComponent(token)}`);
+            if (res.ok) {
+              const payload = (await res.json()) as {
+                item?: Parameters<typeof hydrateMediaList>[0][0];
+              };
+              if (payload.item) {
+                const [hydrated] = hydrateMediaList([payload.item], CAST_DIRECTORY);
+                if (hydrated) playableItem = hydrated;
+              }
+            }
+          } catch {
+            // Fall back to existing preview episode list if offline/error
+          }
+        }
+
+        const existing = watchProgress.find(
+          (entry) =>
+            entry.mediaId === playableItem.id &&
+            (episodeId ? entry.episodeId === episodeId : true)
+        );
+        const resolvedEpId =
+          episodeId || existing?.episodeId || playableItem.episodes?.[0]?.id;
+        const initialTimeSec = existing ? existing.currentTimeSec : 0;
+
+        const options = resolveAudioOptionsForItem(playableItem, catalog);
+        if (options.length >= 2) {
+          setPendingAudioChoice({
+            item: playableItem,
+            episodeId: resolvedEpId,
+            initialTimeSec,
+            options,
+          });
+        } else {
+          setIsPlayerMinimized(false);
+          setPlayerState({
+            item: playableItem,
+            episodeId: resolvedEpId,
+            initialTimeSec,
+            selectedAudioTrack: options[0],
+            availableAudioTracks: options,
+          });
+        }
+      };
+
+      runWithAgeCheck(isAdultThemeItem(item), item.title, () => {
+        void startPlayback();
+      });
     },
-    [catalog, watchProgress]
+    [catalog, runWithAgeCheck, watchProgress]
   );
 
   const handleSaveProgress = useCallback(
@@ -1439,6 +1549,11 @@ export default function App() {
                     }
                     onClearContinueWatching={() => setWatchProgress([])}
                     onSelectChannel={handleSelectChannel}
+                    onRequestAgeVerify={() =>
+                      setAgeGatePrompt({
+                        onVerified: () => setToastMessage('Adult Theme (18+) unlocked'),
+                      })
+                    }
                   />
                 )}
 
@@ -1745,6 +1860,25 @@ export default function App() {
             />
           </Suspense>
         )}
+
+      <DesktopUpdateBanner isPlaybackActive={Boolean(playerState)} />
+
+      {ageGatePrompt && (
+        <AgeVerificationModal
+          language={language}
+          titleContext={ageGatePrompt.titleContext}
+          onVerified={() => {
+            const cb = ageGatePrompt.onVerified;
+            setAgeGatePrompt(null);
+            cb();
+          }}
+          onClose={() => {
+            const onCancel = ageGatePrompt.onCancel;
+            setAgeGatePrompt(null);
+            onCancel?.();
+          }}
+        />
+      )}
 
       <OfflineIndicator />
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}

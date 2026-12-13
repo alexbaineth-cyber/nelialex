@@ -53,31 +53,54 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
 
   useEffect(() => {
     setEnrichedItem(item);
-    if (!item.tmdbId) return;
-
     let cancelled = false;
-    fetch(`/api/tmdb/details/${item.kind}/${item.tmdbId}`)
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (cancelled || !data?.item) return;
-        setEnrichedItem({
-          ...item,
-          ...data.item,
-          country: item.country,
-          genres: item.genres,
-          contentId: item.contentId,
-          watchId: item.watchId,
-          shareId: item.shareId,
-          streamUrl: item.streamUrl,
-          bunnyLibraryId: item.bunnyLibraryId,
-          bunnyVideoId: item.bunnyVideoId,
-          audioTracks: item.audioTracks,
-          swahiliNarrated: item.swahiliNarrated,
+
+    const needsFullEpisodes =
+      (item.totalEpisodes || 0) > (item.episodes?.length || 0);
+
+    if (needsFullEpisodes) {
+      fetch(`/api/catalog/item/${encodeURIComponent(item.watchId || item.id)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { item?: MediaItem } | null) => {
+          if (cancelled || !data?.item?.episodes?.length) return;
+          setEnrichedItem((prev) => ({
+            ...prev,
+            episodes: data.item!.episodes,
+            totalEpisodes: data.item!.episodes!.length,
+            streamUrl: data.item!.streamUrl || prev.streamUrl,
+          }));
+        })
+        .catch(() => {
+          // Keep preview episode fallback if offline
         });
-      })
-      .catch(() => {
-        // Keep current item details
-      });
+    }
+
+    if (item.tmdbId) {
+      fetch(`/api/tmdb/details/${item.kind}/${item.tmdbId}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (cancelled || !data?.item) return;
+          setEnrichedItem((prev) => ({
+            ...prev,
+            ...data.item,
+            country: prev.country,
+            genres: prev.genres,
+            contentId: prev.contentId,
+            watchId: prev.watchId,
+            shareId: prev.shareId,
+            streamUrl: prev.streamUrl,
+            bunnyLibraryId: prev.bunnyLibraryId,
+            bunnyVideoId: prev.bunnyVideoId,
+            audioTracks: prev.audioTracks,
+            swahiliNarrated: prev.swahiliNarrated,
+            episodes: prev.episodes,
+            totalEpisodes: prev.totalEpisodes,
+          }));
+        })
+        .catch(() => {
+          // Keep current item details
+        });
+    }
 
     return () => {
       cancelled = true;
@@ -216,7 +239,15 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   <span aria-hidden="true">·</span>
                   <span>{enrichedItem.genres[0]}</span>
                   <span aria-hidden="true">·</span>
-                  <span>{enrichedItem.ageRating}</span>
+                  <span
+                    className={
+                      enrichedItem.ageRating === '18+'
+                        ? 'rounded border border-amber-500/45 bg-amber-500/15 px-1.5 py-0.5 text-[11px] font-bold text-amber-300'
+                        : undefined
+                    }
+                  >
+                    {enrichedItem.ageRating}
+                  </span>
                   {audioOptions.length > 1 && (
                     <>
                       <span aria-hidden="true">·</span>

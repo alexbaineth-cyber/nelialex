@@ -23,6 +23,7 @@ export interface SearchableMediaLike {
   originalSynopsis?: string;
   remarks?: string;
   cast?: { name: string }[];
+  ageRating?: string;
   featured?: boolean;
   popular?: boolean;
   rating?: number;
@@ -43,7 +44,7 @@ const GENRE_SYNONYM_GROUPS: string[][] = [
   ['sci-fi', 'scifi', 'sci', 'science fiction', 'cyberpunk', 'space', 'alien', 'future', 'robot', '科幻'],
   ['thriller', 'suspense', 'mystery', 'psychological', 'spy', 'noir', '惊悚', '悬疑'],
   ['war', 'military', 'army', 'soldier', 'battle', '战争'],
-  ['mature drama', 'mature', '0ccccs', 'relationship drama', '伦理片', '伦理'],
+  ['adult theme', 'adult theme 18', 'adult', '18+', '18', 'tv ma', 'nc 17', 'mature cinema', 'mature drama', 'mature', '0ccccs', 'relationship drama', '伦理片', '伦理'],
   ['short drama', 'short_drama', 'short', 'vertical', 'reel', 'mini', '短剧'],
   ['swahili', 'kiswahili', 'swahili narrated', 'tafsiri', 'dj'],
 ];
@@ -150,6 +151,12 @@ function boundedLevenshtein(a: string, b: string, maxDist = 1): number {
 export function matchesGenreFilter(item: SearchableMediaLike, genreFilter: string): boolean {
   const cleanFilter = normalizeSearchText(genreFilter);
   if (!cleanFilter || cleanFilter === 'all') return true;
+  if (
+    (cleanFilter.includes('adult') || cleanFilter.includes('18') || cleanFilter === 'mature drama') &&
+    (item.ageRating === '18+' || item.ageRating === 'NC-17' || item.providerOriginalCategory === '伦理片')
+  ) {
+    return true;
+  }
   const synonyms = expandGenreSynonyms(cleanFilter);
   const itemText = normalizeSearchText(
     [
@@ -157,6 +164,7 @@ export function matchesGenreFilter(item: SearchableMediaLike, genreFilter: strin
       item.categoryLabel || '',
       item.providerOriginalCategory || '',
       item.contentType || '',
+      item.ageRating || '',
     ].join(' ')
   );
   if (!itemText) return false;

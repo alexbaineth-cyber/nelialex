@@ -1,7 +1,8 @@
 import React from 'react';
-import { Bookmark, Check, Play, Star, X } from 'lucide-react';
+import { Bookmark, Check, Lock, Play, Star, X } from 'lucide-react';
 import { LanguageCode, MediaItem, WatchProgressEntry } from '../types/media';
 import { resolveAudioOptionsForItem } from '../data/catalog';
+import { isAdultThemeItem, useAgeVerification } from '../lib/ageVerification';
 import { PosterVisual } from './BrandMark';
 
 interface MediaCardProps {
@@ -68,6 +69,9 @@ export const MediaCard: React.FC<MediaCardProps> = ({
 
   const audioBadge = getVideoAudioBadge(item, catalog);
   const showAudioTag = audioBadge.tone === 'dub' || audioBadge.tone === 'sw';
+  const isAdult = isAdultThemeItem(item);
+  const { verified: isAgeVerified } = useAgeVerification();
+  const isLockedAdult = isAdult && !isAgeVerified;
 
   const handlePrimaryClick = () => {
     if (progress) {
@@ -100,9 +104,21 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             <PosterVisual
               item={item}
               variant="poster"
-              className="transition-transform duration-300 group-hover:scale-[1.03]"
+              className={`transition-transform duration-300 group-hover:scale-[1.03] ${
+                isLockedAdult ? 'blur-md scale-110 brightness-50' : ''
+              }`}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
+            {isLockedAdult && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 bg-black/35 px-2 text-center">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300">
+                  <Lock className="h-4 w-4" />
+                </span>
+                <span className="rounded bg-amber-600/95 px-1.5 py-0.5 text-[10px] font-extrabold text-white tracking-wide">
+                  18+
+                </span>
+              </div>
+            )}
           </button>
 
           {/* Subtle Audio Tag ONLY for Dual Audio / Swahili Narrated titles */}
@@ -115,6 +131,12 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               }`}
             >
               {audioBadge.tone === 'dub' ? 'Dual Audio' : 'Swahili'}
+            </span>
+          )}
+
+          {isAdult && !isLockedAdult && (
+            <span className="pointer-events-none absolute top-2 right-2 rounded-sm bg-amber-600/95 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-sm">
+              18+
             </span>
           )}
 

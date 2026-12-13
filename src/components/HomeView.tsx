@@ -7,8 +7,10 @@ import {
   ChevronRight,
   Film,
   Info,
+  Lock,
   Play,
   Radio,
+  ShieldCheck,
   Trash2,
   Volume2,
   VolumeX,
@@ -32,6 +34,11 @@ import {
 import { MediaCard } from './MediaCard';
 import { NeliBrandWordmark, PosterVisual } from './BrandMark';
 import { TrailerModal } from './TrailerModal';
+import {
+  ADULT_THEME_LABEL,
+  isAdultThemeItem,
+  useAgeVerification,
+} from '../lib/ageVerification';
 
 interface HomeViewProps {
   catalog: MediaItem[];
@@ -48,6 +55,7 @@ interface HomeViewProps {
   onRemoveContinueItem: (mediaId: string) => void;
   onClearContinueWatching: () => void;
   onSelectChannel: (channelId: string) => void;
+  onRequestAgeVerify?: () => void;
   tmdbSignal?: TmdbDiscoverySignal;
 }
 
@@ -241,15 +249,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onRemoveContinueItem,
   onClearContinueWatching,
   onSelectChannel,
+  onRequestAgeVerify,
   tmdbSignal,
 }) => {
   const t = UI_COPY[language];
+  const { verified: isAgeVerified } = useAgeVerification();
 
-  // Daily-rotated + TMDB latest-movie Hero Slider lineup
-  const featuredItems = useMemo(
-    () => getDailyHeroLineup(catalog, watchProgress, savedIds, 9, tmdbSignal),
-    [catalog, savedIds, tmdbSignal, watchProgress]
-  );
+  // Daily-rotated + TMDB latest-movie Hero Slider lineup (safe for all audiences by default)
+  const featuredItems = useMemo(() => {
+    const safePool = catalog.filter((m) => !isAdultThemeItem(m));
+    return getDailyHeroLineup(
+      safePool.length > 0 ? safePool : catalog,
+      watchProgress,
+      savedIds,
+      9,
+      tmdbSignal
+    );
+  }, [catalog, savedIds, tmdbSignal, watchProgress]);
 
   const HERO_SLIDE_DURATION_MS = 8500;
   const HERO_HOVER_TRAILER_DELAY_MS = 3000;
@@ -442,10 +458,17 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const recentlyAddedItems = useMemo(
     () =>
       catalog
-        .filter((item) => item.sourceProvider === 'hongniu' || item.isNew)
         .slice()
-        .sort((a, b) => (b.updatedAt || b.year) - (a.updatedAt || a.year))
-        .slice(0, 16),
+        .sort((a, b) => {
+          const ua = a.updatedAt || 0;
+          const ub = b.updatedAt || 0;
+          if (ub !== ua) return ub - ua;
+          const na = a.isNew ? 1 : 0;
+          const nb = b.isNew ? 1 : 0;
+          if (nb !== na) return nb - na;
+          return (b.year || 0) - (a.year || 0);
+        })
+        .slice(0, 20),
     [catalog]
   );
 
@@ -454,13 +477,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
   // Auto Categories dynamically generated from single Main Genre
   const autoCategories = useMemo(
     () =>
-      GENRE_OPTIONS.filter((g) => g !== 'All').map((genre) => ({
-        genre,
-        items: dailySeededShuffle(
-          catalog.filter((item) => item.genres[0] === genre),
-          `genre-${genre}`
-        ),
-      })),
+      GENRE_OPTIONS.filter((g) => g !== 'All' && g !== 'Mature Drama' && g !== ADULT_THEME_LABEL).map(
+        (genre) => ({
+          genre,
+          items: dailySeededShuffle(
+            catalog.filter((item) => item.genres[0] === genre),
+            `genre-${genre}`
+          ),
+        })
+      ),
+    [catalog]
+  );
+
+  const adultThemeItems = useMemo(
+    () => catalog.filter((item) => isAdultThemeItem(item)).slice(0, 20),
     [catalog]
   );
 
@@ -715,6 +745,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {genre}
             </button>
           ))}
+          {adultThemeItems.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onSelectGenre(ADULT_THEME_LABEL)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-amber-500/12 hover:bg-amber-500/20 border border-amber-500/35 px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-amber-200 hover:text-white whitespace-nowrap shrink-0 transition-colors"
+            >
+              {!isAgeVerified && <Lock className="h-3.5 w-3.5 text-amber-400" />}
+              <span>{ADULT_THEME_LABEL}</span>
+            </button>
+          )}
           <span aria-hidden="true" className="h-4 w-px bg-white/12 mx-1 shrink-0" />
           {countryHubs.map((country) => (
             <button
@@ -742,6 +782,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Cinema Poster Rails */}
       <div className="mx-auto max-w-[1440px] space-y-10 relative z-20">
+        {recentlyAddedItems.length > 0 && (
+          <HorizontalRail
+            title={
+              language === 'sw'
+                ? `${t.sections.recentlyAdded} · Mpya Kwenye App`
+                : `${t.sections.recentlyAdded} · What's New`
+            }
+            actionLabel={t.sections.seeAll}
+            onAction={() => onNavigate('movies')}
+          >
+            {recentlyAddedItems.map((item) => (
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
+                <MediaCard
+                  item={item}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(item.id)}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+              </div>
+            ))}
+          </HorizontalRail>
+        )}
+
         {continueItems.length > 0 && (
           <section className="group/rail relative">
             <div className="mb-3 flex items-center justify-between gap-4 px-4 sm:px-6 lg:px-10">
@@ -939,26 +1005,52 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </HorizontalRail>
         )}
 
-        {recentlyAddedItems.length > 0 && (
-          <HorizontalRail
-            title={t.sections.recentlyAdded}
-            actionLabel={t.sections.seeAll}
-            onAction={() => onNavigate('movies')}
-          >
-            {recentlyAddedItems.map((item) => (
-              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
-                <MediaCard
-                  item={item}
-                  catalog={catalog}
-                  language={language}
-                  isSaved={savedIds.includes(item.id)}
-                  onOpenDetails={onOpenDetails}
-                  onPlay={onPlay}
-                  onToggleSave={onToggleSave}
-                />
+        {adultThemeItems.length > 0 && (
+          <section className="space-y-3">
+            {!isAgeVerified && (
+              <div className="mx-4 sm:mx-6 lg:mx-10 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-100">
+                <div className="flex items-center gap-2">
+                  <Lock className="h-4 w-4 text-amber-400 shrink-0" />
+                  <span>
+                    {language === 'sw'
+                      ? 'Sehemu ya Adult Theme (18+) imefungwa kwa usalama. Thibitisha umri wako kufungua.'
+                      : 'Adult Theme (18+) mature cinema is locked for safety. Verify your age to unlock.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onRequestAgeVerify?.()}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-bold text-black transition-colors"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>{language === 'sw' ? 'Thibitisha 18+' : 'Verify 18+'}</span>
+                </button>
               </div>
-            ))}
-          </HorizontalRail>
+            )}
+            <HorizontalRail
+              title={
+                language === 'sw'
+                  ? 'Adult Theme (18+) · Filamu za Watu Wazima'
+                  : 'Adult Theme (18+) · Mature Cinema'
+              }
+              actionLabel={t.sections.seeAll}
+              onAction={() => onSelectGenre(ADULT_THEME_LABEL)}
+            >
+              {adultThemeItems.map((item) => (
+                <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
+                  <MediaCard
+                    item={item}
+                    catalog={catalog}
+                    language={language}
+                    isSaved={savedIds.includes(item.id)}
+                    onOpenDetails={onOpenDetails}
+                    onPlay={onPlay}
+                    onToggleSave={onToggleSave}
+                  />
+                </div>
+              ))}
+            </HorizontalRail>
+          </section>
         )}
 
         {/* Live TV Channels Rail */}

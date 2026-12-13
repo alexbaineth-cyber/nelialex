@@ -89,13 +89,46 @@ export interface ArtworkTheme {
 }
 
 export interface AudioTrackOption {
-  id: 'main' | 'sw';
+  id: string;
   label: string;
   languageName: string;
   streamUrl: string;
   bunnyLibraryId?: string;
   bunnyVideoId?: string;
   isSwahiliNarrated?: boolean;
+  versionLabel?: string;
+  audioLanguage?: string;
+  languageConfirmed?: boolean;
+  isOriginalAudio?: boolean;
+  isDubbed?: boolean;
+  subtitleLanguage?: string;
+  providerName?: string;
+  sourceStatus?: 'active' | 'unavailable' | 'checking';
+  episodes?: Episode[];
+}
+
+export interface PlaybackVersion {
+  versionId: string;
+  canonicalMovieId: string;
+  tmdbId?: number;
+  providerMovieId: string;
+  providerName: string;
+  watchId?: string;
+  shareId?: string;
+  streamUrl: string;
+  episodes?: Episode[];
+  audioLanguage: string;
+  languageConfirmed: boolean;
+  isOriginalAudio?: boolean;
+  isDubbed?: boolean;
+  isSwahiliNarrated?: boolean;
+  subtitleLanguage?: string;
+  versionLabel: string;
+  sourceStatus: 'active' | 'unavailable' | 'checking';
+  rightsStatus: 'verified' | 'provider_api' | 'restricted';
+  verifiedAt: number;
+  providerTitle?: string;
+  providerPoster?: string;
 }
 
 export interface MediaItem {
@@ -105,6 +138,7 @@ export interface MediaItem {
   sourceId?: string;
   watchId: string;
   shareId: string;
+  alternativeIds?: string[];
   tmdbId?: number;
   imdbId?: string;
   kind: MediaKind;
@@ -119,6 +153,8 @@ export interface MediaItem {
   country: string;
   genres: string[];
   language: string;
+  originalLanguage?: string;
+  languageConfirmed?: boolean;
   swahiliNarrated?: boolean;
   rating: number;
   votes: string;
@@ -129,6 +165,7 @@ export interface MediaItem {
   synopsisEn: string;
   originalSynopsis?: string;
   image?: string;
+  providerPoster?: string;
   backdropImage?: string;
   artworkTheme: ArtworkTheme;
   featured?: boolean;
@@ -142,6 +179,7 @@ export interface MediaItem {
   bunnyLibraryId?: string;
   bunnyVideoId?: string;
   audioTracks?: AudioTrackOption[];
+  playbackVersions?: PlaybackVersion[];
   cast: CastMember[];
   episodes?: Episode[];
   totalEpisodes?: number;

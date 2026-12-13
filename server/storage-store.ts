@@ -326,6 +326,8 @@ export interface TmdbCacheRecord {
   tmdbId: number | null;
   mediaType?: 'movie' | 'tv';
   title?: string;
+  originalTitle?: string;
+  originalLanguage?: string;
   overview?: string;
   poster?: string;
   backdrop?: string;
@@ -336,6 +338,7 @@ export interface TmdbCacheRecord {
   country?: string;
   year?: number;
   castIds?: string[];
+  querySignature?: string;
   matchedAt: number;
   status: 'matched' | 'unmatched';
 }

@@ -24,11 +24,44 @@ export interface ServerEpisodeRecord {
 }
 
 export interface ServerAudioTrackRecord {
-  id: 'main' | 'sw';
+  id: string;
   label: string;
   languageName: string;
   streamUrl: string;
   isSwahiliNarrated?: boolean;
+  versionLabel?: string;
+  audioLanguage?: string;
+  languageConfirmed?: boolean;
+  isOriginalAudio?: boolean;
+  isDubbed?: boolean;
+  subtitleLanguage?: string;
+  providerName?: string;
+  sourceStatus?: 'active' | 'unavailable' | 'checking';
+  episodes?: ServerEpisodeRecord[];
+}
+
+export interface ServerPlaybackVersionRecord {
+  versionId: string;
+  canonicalMovieId: string;
+  tmdbId?: number;
+  providerMovieId: string;
+  providerName: string;
+  watchId?: string;
+  shareId?: string;
+  streamUrl: string;
+  episodes?: ServerEpisodeRecord[];
+  audioLanguage: string;
+  languageConfirmed: boolean;
+  isOriginalAudio?: boolean;
+  isDubbed?: boolean;
+  isSwahiliNarrated?: boolean;
+  subtitleLanguage?: string;
+  versionLabel: string;
+  sourceStatus: 'active' | 'unavailable' | 'checking';
+  rightsStatus: 'verified' | 'provider_api' | 'restricted';
+  verifiedAt: number;
+  providerTitle?: string;
+  providerPoster?: string;
 }
 
 export interface ServerMediaRecord {
@@ -40,6 +73,7 @@ export interface ServerMediaRecord {
   sourceId?: string;
   watchId: string;
   shareId: string;
+  alternativeIds?: string[];
   kind: 'movie' | 'series';
   contentType?: ServerContentType;
   categoryLabel?: string;
@@ -50,6 +84,8 @@ export interface ServerMediaRecord {
   country: string;
   genres: string[];
   language: string;
+  originalLanguage?: string;
+  languageConfirmed?: boolean;
   swahiliNarrated?: boolean;
   rating: number;
   votes?: string;
@@ -57,6 +93,7 @@ export interface ServerMediaRecord {
   durationLabel?: string;
   ageRating?: string;
   image?: string;
+  providerPoster?: string;
   backdropImage?: string;
   artworkTheme?: Record<string, string>;
   featured?: boolean;
@@ -68,6 +105,7 @@ export interface ServerMediaRecord {
   streamPath?: string;
   sourceProvider?: string;
   audioTracks?: ServerAudioTrackRecord[];
+  playbackVersions?: ServerPlaybackVersionRecord[];
   synopsisEn: string;
   synopsisSw?: string;
   originalSynopsis?: string;

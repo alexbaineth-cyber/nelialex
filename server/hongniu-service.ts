@@ -19,11 +19,16 @@ import {
   mapChineseCountryToEnglish,
   mapChineseGenreToEnglish,
   mapChineseGenresList,
-  mapChineseLanguageToEnglish,
   normalizeEpisodeLabelToEnglish,
   runBackgroundTranslationPass,
   translateBatchWithGemini,
 } from './translation-service.ts';
+import {
+  hasExplicitDubbingTag,
+  isOfficialTmdbPosterUrl,
+  normalizeConfirmedLanguage,
+  stripVersionTagsFromTitle,
+} from './version-grouping.ts';
 
 const UPSTREAM_MIN_INTERVAL_MS = 220; // Fast paced continuous sync with single-flight throttling
 let lastUpstreamRequestAt = 0;
@@ -353,6 +358,7 @@ export function evaluateContentClassification(input: {
   explicitContentReviewStatus: 'approved' | 'manual_review' | 'rejected';
   catalogueEligibility: 'eligible' | 'review_required' | 'excluded';
   reviewReason: string;
+  suggestedAgeRating: '18+' | '16+' | '13+';
 } {
   const providerCategory = String(input.providerCategory || '').trim() || undefined;
   const synopsisCombined = [
@@ -386,6 +392,7 @@ export function evaluateContentClassification(input: {
       reviewReason: input.tmdbAdult
         ? 'TMDB adult flag & explicit metadata confirmed — excluded from public catalogue'
         : 'Explicit pornographic indicators detected in metadata/synopsis — excluded from public catalogue',
+      suggestedAgeRating: '18+',
     };
   }
 
@@ -405,8 +412,9 @@ export function evaluateContentClassification(input: {
         explicitContentReviewStatus: 'approved',
         catalogueEligibility: 'eligible',
         reviewReason: input.tmdbMatched
-          ? `Provider category "${providerCategory}" verified via TMDB/synopsis as non-explicit feature film`
-          : `Provider category "${providerCategory}" verified as non-explicit drama/romance/thriller via metadata`,
+          ? `Provider category "${providerCategory}" verified via TMDB/synopsis as non-explicit 18+ mature feature film`
+          : `Provider category "${providerCategory}" verified as non-explicit 18+ mature drama/romance/thriller`,
+        suggestedAgeRating: '18+',
       };
     }
 
@@ -417,8 +425,13 @@ export function evaluateContentClassification(input: {
       explicitContentReviewStatus: 'manual_review',
       catalogueEligibility: 'review_required',
       reviewReason: `Provider labeled "${providerCategory}" with sparse metadata & no TMDB match — queued for manual review`,
+      suggestedAgeRating: '18+',
     };
   }
+
+  const hasAdultThemeGenre = (input.genres || []).some((g) =>
+    /^(adult theme|mature drama|18\+)$/i.test(String(g).trim())
+  );
 
   return {
     providerOriginalCategory: providerCategory,
@@ -426,6 +439,7 @@ export function evaluateContentClassification(input: {
     explicitContentReviewStatus: 'approved',
     catalogueEligibility: 'eligible',
     reviewReason: 'Standard non-explicit catalogue record',
+    suggestedAgeRating: input.tmdbAdult || hasAdultThemeGenre ? '18+' : '13+',
   };
 }
 
@@ -452,7 +466,17 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
   const cleanSynopsis =
     rawSynopsis && rawSynopsis !== '暂无简介' ? rawSynopsis : '';
   const country = mapChineseCountryToEnglish(raw.vod_area);
-  const language = mapChineseLanguageToEnglish(raw.vod_lang);
+  const rawRemarks = stripHtmlTags(raw.vod_remarks) || undefined;
+  const langProbe = normalizeConfirmedLanguage(raw.vod_lang);
+  const dubProbe = hasExplicitDubbingTag({
+    title: raw.vod_sub || originalTitle,
+    originalTitle,
+    remarks: rawRemarks,
+  });
+  const language = langProbe.confirmed
+    ? langProbe.language
+    : dubProbe.dubbedLanguage || 'Language not confirmed';
+  const languageConfirmed = langProbe.confirmed || Boolean(dubProbe.dubbedLanguage);
   const rawTypeName = String(raw.type_name || '').trim();
   const rawVodClass = String(raw.vod_class || '').trim();
 
@@ -472,10 +496,10 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
   });
   const cachedTrans = translationCache[id];
 
-  let displayTitle = subHint || originalTitle;
+  let displayTitle = stripVersionTagsFromTitle(subHint || originalTitle) || subHint || originalTitle;
   let displaySynopsis =
     cleanSynopsis ||
-    `${subHint || originalTitle} (${yearNum}, ${country}) — Streaming on NeliPlay.`;
+    `${displayTitle} (${yearNum}, ${country}) — Streaming on NeliPlay.`;
   let translationStatus: ServerMediaRecord['translationStatus'] = containsChinese(displayTitle) ||
     containsChinese(cleanSynopsis)
       ? 'pending'
@@ -485,10 +509,17 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
   let categoryLabel = rawTypeName ? mapChineseGenreToEnglish(rawTypeName) : undefined;
 
   if (cachedTrans && cachedTrans.sourceHash === hash && cachedTrans.translatedTitle) {
-    displayTitle = cachedTrans.translatedTitle;
+    displayTitle = stripVersionTagsFromTitle(cachedTrans.translatedTitle) || cachedTrans.translatedTitle;
     if (cachedTrans.translatedSynopsis) displaySynopsis = cachedTrans.translatedSynopsis;
     if (cachedTrans.translatedGenres?.length) {
-      genres = Array.from(new Set([...cachedTrans.translatedGenres, ...genres])).slice(0, 4);
+      genres = Array.from(
+        new Set([
+          ...cachedTrans.translatedGenres.flatMap((g) => g.split(',').map((s) => s.trim())),
+          ...genres,
+        ])
+      )
+        .filter(Boolean)
+        .slice(0, 4);
     }
     if (cachedTrans.translatedCategory) categoryLabel = cachedTrans.translatedCategory;
     translationStatus = 'translated';
@@ -548,12 +579,13 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
     country,
     genres,
     language,
+    languageConfirmed,
     swahiliNarrated: false,
     rating,
     votes: '1.2k',
     durationMinutes: durationMin,
     durationLabel,
-    ageRating: '13+',
+    ageRating: policyEvaluation.suggestedAgeRating,
     image: poster,
     backdropImage: backdrop || poster,
     artworkTheme: {
@@ -754,18 +786,32 @@ function mergeHongniuBatchIntoStore(
         continue;
       }
 
-      const mergedGenres = Array.from(new Set([...(existing.genres || []), ...normalized.genres])).slice(0, 4);
+      const mergedGenres = Array.from(
+        new Set([...(existing.genres || []), ...normalized.genres].flatMap((g) => g.split(',').map((s) => s.trim())))
+      )
+        .filter(Boolean)
+        .slice(0, 4);
       const mergedAltTitles = Array.from(
         new Set([...(existing.alternativeTitles || []), ...(normalized.alternativeTitles || [])])
-      ).slice(0, 6);
+      ).slice(0, 8);
+      const keepTmdbPoster = isOfficialTmdbPosterUrl(existing.image);
+      const keepTmdbBackdrop = isOfficialTmdbPosterUrl(existing.backdropImage);
 
       store[normalized.id] = {
         ...normalized,
-        title: existing.translationStatus === 'translated' ? existing.title : normalized.title,
+        title:
+          existing.translationStatus === 'translated'
+            ? stripVersionTagsFromTitle(existing.title) || existing.title
+            : normalized.title,
         synopsisEn:
           existing.translationStatus === 'translated' ? existing.synopsisEn : normalized.synopsisEn,
         genres: mergedGenres.length > 0 ? mergedGenres : normalized.genres,
         alternativeTitles: mergedAltTitles.length > 0 ? mergedAltTitles : undefined,
+        image: keepTmdbPoster ? existing.image : normalized.image,
+        providerPoster: keepTmdbPoster ? normalized.image || existing.providerPoster : existing.providerPoster,
+        backdropImage: keepTmdbBackdrop ? existing.backdropImage : normalized.backdropImage,
+        originalLanguage: existing.originalLanguage || normalized.originalLanguage,
+        languageConfirmed: normalized.languageConfirmed ?? existing.languageConfirmed,
         translationStatus: existing.translationStatus || normalized.translationStatus,
         translationSource: existing.translationSource || normalized.translationSource,
         tmdbId: existing.tmdbId || normalized.tmdbId,
@@ -1105,29 +1151,73 @@ export function backfillExistingCatalogClassification(): number {
   const store = loadHongniuCatalogueStore();
   let updatedCount = 0;
   for (const item of Object.values(store)) {
-    if (
-      item.explicitContentReviewStatus &&
-      item.catalogueEligibility &&
-      item.verifiedContentType
-    ) {
-      continue;
+    let changed = false;
+
+    // 1. Split any legacy comma-joined genre strings cleanly
+    if (Array.isArray(item.genres) && item.genres.some((g) => g.includes(','))) {
+      item.genres = Array.from(
+        new Set(item.genres.flatMap((g) => g.split(',').map((s) => s.trim())).filter(Boolean))
+      ).slice(0, 4);
+      changed = true;
     }
-    const evalRes = evaluateContentClassification({
-      providerCategory: item.providerOriginalCategory || item.categoryLabel,
-      title: item.title,
-      originalTitle: item.originalTitle,
-      synopsisEn: item.synopsisEn,
-      originalSynopsis: item.originalSynopsis,
-      genres: item.genres,
-      verifiedContentType: item.contentType || (item.kind === 'series' ? 'series' : 'movie'),
-      tmdbMatched: Boolean(item.tmdbId),
-    });
-    item.providerOriginalCategory = evalRes.providerOriginalCategory;
-    item.verifiedContentType = evalRes.verifiedContentType;
-    item.explicitContentReviewStatus = evalRes.explicitContentReviewStatus;
-    item.catalogueEligibility = evalRes.catalogueEligibility;
-    item.reviewReason = evalRes.reviewReason;
-    updatedCount += 1;
+
+    // 2. Clean version/dubbing suffixes from stored title while preserving originalTitle & alternativeTitles
+    const strippedTitle = stripVersionTagsFromTitle(item.title);
+    if (strippedTitle && strippedTitle !== item.title) {
+      item.alternativeTitles = Array.from(
+        new Set([...(item.alternativeTitles || []), item.title])
+      ).slice(0, 8);
+      item.title = strippedTitle;
+      changed = true;
+    }
+
+    // 3. Re-evaluate language confirmation honestly without guessing 'International'
+    const langProbe = normalizeConfirmedLanguage(item.language);
+    const dubProbe = hasExplicitDubbingTag(item);
+    const resolvedLang = langProbe.confirmed
+      ? langProbe.language
+      : dubProbe.dubbedLanguage || 'Language not confirmed';
+    const resolvedConfirmed = langProbe.confirmed || Boolean(dubProbe.dubbedLanguage);
+    if (item.language !== resolvedLang || item.languageConfirmed !== resolvedConfirmed) {
+      item.language = resolvedLang;
+      item.languageConfirmed = resolvedConfirmed;
+      changed = true;
+    }
+
+    const needsMatureUpgrade =
+      item.ageRating !== '18+' &&
+      (item.providerOriginalCategory === '伦理片' ||
+        item.providerOriginalCategory === '伦理' ||
+        (item.genres || []).some((g) => /^(mature drama|adult theme|18\+)$/i.test(g)));
+
+    if (
+      !item.explicitContentReviewStatus ||
+      !item.catalogueEligibility ||
+      !item.verifiedContentType ||
+      needsMatureUpgrade
+    ) {
+      const evalRes = evaluateContentClassification({
+        providerCategory: item.providerOriginalCategory || item.categoryLabel,
+        title: item.title,
+        originalTitle: item.originalTitle,
+        synopsisEn: item.synopsisEn,
+        originalSynopsis: item.originalSynopsis,
+        genres: item.genres,
+        verifiedContentType: item.contentType || (item.kind === 'series' ? 'series' : 'movie'),
+        tmdbMatched: Boolean(item.tmdbId),
+      });
+      item.providerOriginalCategory = evalRes.providerOriginalCategory;
+      item.verifiedContentType = evalRes.verifiedContentType;
+      item.explicitContentReviewStatus = evalRes.explicitContentReviewStatus;
+      item.catalogueEligibility = evalRes.catalogueEligibility;
+      item.reviewReason = evalRes.reviewReason;
+      if (evalRes.suggestedAgeRating === '18+' || needsMatureUpgrade) {
+        item.ageRating = '18+';
+      }
+      changed = true;
+    }
+
+    if (changed) updatedCount += 1;
   }
   if (updatedCount > 0) {
     saveHongniuCatalogueStore(store);

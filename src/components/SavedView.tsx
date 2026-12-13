@@ -7,10 +7,14 @@ import {
   Download,
   Globe,
   History,
+  Info,
   Keyboard,
+  Lock,
   LogIn,
   LogOut,
+  RefreshCw,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Smartphone,
   Trash2,
@@ -31,6 +35,13 @@ import { DownloadTask, OfflineMediaRecord } from '../lib/offlineDownloads';
 import { MediaCard } from './MediaCard';
 import { PWAInstallButton } from './PWAInstallButton';
 import { DownloadQueuePanel } from './EpisodeDownloadModal';
+import { AgeVerificationModal } from './AgeVerificationModal';
+import {
+  lockAgeAccess,
+  setParentalPin,
+  useAgeVerification,
+} from '../lib/ageVerification';
+import { DesktopAppInfo, DesktopUpdateState } from '../types/desktop';
 
 type AccountTab = 'list' | 'history' | 'downloads' | 'settings';
 
@@ -110,6 +121,25 @@ export const SavedView: React.FC<SavedViewProps> = ({
 }) => {
   const t = UI_COPY[language].saved;
   const [activeTab, setActiveTab] = useState<AccountTab>('list');
+  const ageState = useAgeVerification();
+  const [showAgeModal, setShowAgeModal] = useState(false);
+  const [pinDraft, setPinDraft] = useState('');
+  const [pinMessage, setPinMessage] = useState<string | null>(null);
+  const [desktopInfo, setDesktopInfo] = useState<DesktopAppInfo | null>(null);
+  const [desktopUpdate, setDesktopUpdate] = useState<DesktopUpdateState | null>(null);
+  const [checkingUpdate, setCheckingUpdate] = useState(false);
+  const [updateNotice, setUpdateNotice] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    const bridge = window.neliplayDesktop;
+    if (!bridge?.isDesktop) return;
+    bridge.getAppInfo?.().then(setDesktopInfo).catch(() => {});
+    bridge.getUpdateState?.().then(setDesktopUpdate).catch(() => {});
+    const unsub = bridge.onUpdateStateChange?.((st) => setDesktopUpdate(st));
+    return () => {
+      unsub?.();
+    };
+  }, []);
 
   const savedMedia = catalog.filter((item) => savedIds.includes(item.id));
   const downloadedMedia = catalog.filter((item) => downloadedIds.includes(item.id));
@@ -704,8 +734,197 @@ export const SavedView: React.FC<SavedViewProps> = ({
                 <PWAInstallButton variant="card" />
               </div>
             </div>
+
+            {/* 18+ Adult Theme & Security Lock */}
+            <div className="pt-4 border-t border-white/8 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-amber-400" />
+                  <h3 className="text-sm font-bold text-white">
+                    {language === 'sw' ? 'Ulinzi wa Adult Theme (18+)' : 'Adult Theme (18+) & Age Security'}
+                  </h3>
+                </div>
+                <span
+                  className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
+                    ageState.verified
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-amber-500/20 text-amber-300'
+                  }`}
+                >
+                  {ageState.verified ? 'Verified 18+' : 'Locked'}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {ageState.verified ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      lockAgeAccess();
+                      setPinMessage(
+                        language === 'sw'
+                          ? 'Maudhui ya 18+ yamefungwa tena.'
+                          : '18+ Mature Cinema locked.'
+                      );
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                  >
+                    <Lock className="h-3.5 w-3.5 text-amber-400" />
+                    <span>{language === 'sw' ? 'Funga 18+ Sasa' : 'Lock 18+ Access'}</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setShowAgeModal(true)}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-amber-500 hover:bg-amber-400 px-3 py-1.5 text-xs font-bold text-black transition-colors"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>{language === 'sw' ? 'Thibitisha Umri (18+)' : 'Verify Age (18+)'}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={pinDraft}
+                  onChange={(e) => setPinDraft(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                  placeholder={
+                    ageState.pinCode
+                      ? 'Change 4-digit PIN'
+                      : 'Set 4-digit Security PIN'
+                  }
+                  className="flex-1 rounded-md border border-white/12 bg-[#1B1B22] px-3 py-1.5 text-xs text-white placeholder:text-zinc-500 focus:border-[#F41E83] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!/^\d{4}$/.test(pinDraft)) {
+                      setPinMessage('Enter 4 numeric digits.');
+                      return;
+                    }
+                    setParentalPin(pinDraft);
+                    setPinDraft('');
+                    setPinMessage('4-digit security PIN saved.');
+                  }}
+                  className="rounded-md bg-[#F41E83] hover:bg-[#e01977] px-3 py-1.5 text-xs font-bold text-white transition-colors"
+                >
+                  Save PIN
+                </button>
+                {ageState.pinCode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setParentalPin(null);
+                      setPinMessage('Security PIN cleared.');
+                    }}
+                    className="rounded-md bg-white/10 hover:bg-white/15 px-2.5 py-1.5 text-xs text-zinc-300 transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              {pinMessage && <p className="text-[11px] text-zinc-400">{pinMessage}</p>}
+            </div>
+
+            {/* Settings > About NeliPlay & Desktop Auto-Updates */}
+            <div className="pt-4 border-t border-white/8 space-y-3">
+              <div className="flex items-center gap-2">
+                <Info className="h-4 w-4 text-sky-400" />
+                <h3 className="text-sm font-bold text-white">About NeliPlay</h3>
+              </div>
+              <div className="rounded-lg bg-[#191920] border border-white/8 p-3.5 text-xs space-y-1.5">
+                <div className="flex items-center justify-between text-zinc-300">
+                  <span>Application</span>
+                  <span className="font-semibold text-white">
+                    {desktopInfo?.isDesktop ? desktopInfo.appName : 'NeliPlay Web App'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-zinc-300">
+                  <span>Current Version</span>
+                  <span className="font-mono-tabular font-semibold text-white">
+                    v{desktopUpdate?.currentVersion || desktopInfo?.version || '1.0.0'}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-zinc-300">
+                  <span>Live Sync Source</span>
+                  <span className="text-emerald-400 font-medium">neliplay.ai.studio</span>
+                </div>
+              </div>
+
+              {window.neliplayDesktop?.isDesktop && (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={checkingUpdate}
+                      onClick={async () => {
+                        setCheckingUpdate(true);
+                        setUpdateNotice(null);
+                        try {
+                          const res = await window.neliplayDesktop?.checkForUpdates?.();
+                          if (res) setDesktopUpdate(res);
+                        } catch {
+                          setUpdateNotice('Unable to check updates right now.');
+                        } finally {
+                          setCheckingUpdate(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/15 px-3 py-1.5 text-xs font-semibold text-white transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw className={`h-3.5 w-3.5 ${checkingUpdate ? 'animate-spin' : ''}`} />
+                      <span>Check for Desktop Updates</span>
+                    </button>
+
+                    {desktopUpdate?.status === 'downloaded' && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const res = await window.neliplayDesktop?.installUpdateNow?.();
+                          if (res?.reason) setUpdateNotice(res.reason);
+                        }}
+                        className="rounded-md bg-[#F41E83] hover:bg-[#e01977] px-3 py-1.5 text-xs font-bold text-white transition-colors"
+                      >
+                        Restart & Install v{desktopUpdate.availableVersion}
+                      </button>
+                    )}
+                  </div>
+
+                  {desktopUpdate && (
+                    <p className="text-[11px] text-zinc-400 leading-snug">
+                      {desktopUpdate.status === 'checking' && 'Checking HTTPS update server...'}
+                      {desktopUpdate.status === 'downloading' &&
+                        `Downloading v${desktopUpdate.availableVersion} (${desktopUpdate.progressPercent}%)...`}
+                      {desktopUpdate.status === 'downloaded' &&
+                        `Update v${desktopUpdate.availableVersion} downloaded and ready to install.`}
+                      {desktopUpdate.status === 'up-to-date' && 'You are running the latest desktop version.'}
+                      {(desktopUpdate.status === 'error' || desktopUpdate.status === 'unsupported') &&
+                        (desktopUpdate.error || 'Update status unavailable.')}
+                    </p>
+                  )}
+                  {updateNotice && <p className="text-[11px] text-amber-300">{updateNotice}</p>}
+                </div>
+              )}
+            </div>
           </div>
         </div>
+      )}
+
+      {showAgeModal && (
+        <AgeVerificationModal
+          language={language}
+          onVerified={() => {
+            setShowAgeModal(false);
+            setPinMessage(
+              language === 'sw'
+                ? 'Uthibitisho wa miaka 18+ umekamilika.'
+                : '18+ age verification completed.'
+            );
+          }}
+          onClose={() => setShowAgeModal(false)}
+        />
       )}
     </section>
   );

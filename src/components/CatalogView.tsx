@@ -73,16 +73,31 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return computeCatalogFilterOptions(scoped.length > 0 ? scoped : catalog);
   }, [catalog, contentType]);
 
+  const hasAdultItems = useMemo(
+    () =>
+      catalog.some(
+        (item) =>
+          item.ageRating === '18+' ||
+          item.providerOriginalCategory === '伦理片' ||
+          item.genres.some((g) => /^(adult theme|mature drama|18\+)$/i.test(g))
+      ),
+    [catalog]
+  );
+
   const dynamicFilterOptions = useMemo(() => {
     const base = serverFacets || localFilterOptions;
     const ensureSelected = (list: string[], val: string) =>
       val && val !== 'All' && !list.includes(val) ? [list[0], val, ...list.slice(1)] : list;
+    let genres = ensureSelected(base.genres, filters.genre);
+    if (hasAdultItems && !genres.includes('Adult Theme (18+)')) {
+      genres = [...genres, 'Adult Theme (18+)'];
+    }
     return {
       countries: ensureSelected(base.countries, filters.country),
-      genres: ensureSelected(base.genres, filters.genre),
+      genres,
       years: ensureSelected(base.years, filters.year),
     };
-  }, [filters.country, filters.genre, filters.year, localFilterOptions, serverFacets]);
+  }, [filters.country, filters.genre, filters.year, hasAdultItems, localFilterOptions, serverFacets]);
 
   // Local optimistic/offline slice matching current category + overlapping genres & partial keywords
   const localItems = useMemo(() => {

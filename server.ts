@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import dns from 'dns/promises';
 import net from 'net';
 import path from 'path';
+import zlib from 'zlib';
 import { Readable } from 'stream';
 import { fileURLToPath } from 'url';
 import type {
@@ -2209,61 +2210,114 @@ ${liveUrls}
     };
   }
 
-  // Initial rich catalog payload (abundant items across all categories + 0CCCCS + newest arrivals)
-  app.get('/api/catalog', (_req, res) => {
+  function toCatalogSummaryRecord(item: CatalogMediaRecord): CatalogMediaRecord {
+    const epTotal = item.episodes?.length || item.totalEpisodes;
+    if (!item.episodes || item.episodes.length <= 1) return item;
+    return {
+      ...item,
+      totalEpisodes: epTotal,
+      episodes: item.episodes.slice(0, 1),
+    };
+  }
+
+  let catalogResponseCache: {
+    key: string;
+    etag: string;
+    rawJson: Buffer;
+    gzipJson: Buffer;
+  } | null = null;
+
+  // Initial lightweight catalog payload (fast cached/gzipped preview for large concurrent traffic; full episodes hydrate on demand)
+  app.get('/api/catalog', (req, res) => {
     const data = loadCatalogData();
-    const counts = computeCatalogCounts(data.media);
+    const syncAt = loadHongniuSyncState().lastSyncedAt || 0;
+    const cacheKey = `${data.media.length}:${syncAt}:${data.liveChannels.length}`;
 
-    const protectedAndCustom = data.media.filter((m) => m.sourceProvider !== 'hongniu');
-    const hongniuItems = data.media
-      .filter((m) => m.sourceProvider === 'hongniu')
-      .slice()
-      .sort((a, b) => {
-        const ta = a.translationStatus === 'translated' ? 1 : 0;
-        const tb = b.translationStatus === 'translated' ? 1 : 0;
-        if (ta !== tb) return tb - ta;
-        const tmdbA = a.tmdbId ? 1 : 0;
-        const tmdbB = b.tmdbId ? 1 : 0;
-        if (tmdbA !== tmdbB) return tmdbB - tmdbA;
-        if ((b.year || 0) !== (a.year || 0)) return (b.year || 0) - (a.year || 0);
-        return (b.updatedAt || 0) - (a.updatedAt || 0);
+    if (!catalogResponseCache || catalogResponseCache.key !== cacheKey) {
+      const counts = computeCatalogCounts(data.media);
+
+      const protectedAndCustom = data.media.filter((m) => m.sourceProvider !== 'hongniu');
+      const hongniuItems = data.media
+        .filter((m) => m.sourceProvider === 'hongniu')
+        .slice()
+        .sort((a, b) => {
+          const ta = a.translationStatus === 'translated' ? 1 : 0;
+          const tb = b.translationStatus === 'translated' ? 1 : 0;
+          if (ta !== tb) return tb - ta;
+          const tmdbA = a.tmdbId ? 1 : 0;
+          const tmdbB = b.tmdbId ? 1 : 0;
+          if (tmdbA !== tmdbB) return tmdbB - tmdbA;
+          if ((b.year || 0) !== (a.year || 0)) return (b.year || 0) - (a.year || 0);
+          return (b.updatedAt || 0) - (a.updatedAt || 0);
+        });
+
+      const pickTop = (type: ServerContentType, cap: number) =>
+        hongniuItems.filter((m) => m.contentType === type).slice(0, cap);
+
+      const newestArrivals = data.media
+        .filter((m) => m.sourceProvider === 'hongniu')
+        .slice()
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+        .slice(0, 40);
+
+      const balancedPreview = [
+        ...protectedAndCustom,
+        ...newestArrivals,
+        ...pickTop('short_drama', 48),
+        ...pickTop('anime', 40),
+        ...pickTop('series', 48),
+        ...pickTop('movie', 64),
+      ];
+
+      const seen = new Set<string>();
+      const media = balancedPreview
+        .filter((m) => {
+          if (seen.has(m.id)) return false;
+          seen.add(m.id);
+          return true;
+        })
+        .map(toCatalogSummaryRecord);
+
+      const jsonStr = JSON.stringify({
+        streamDomains: data.streamDomains || {},
+        cast: data.cast || {},
+        media,
+        liveChannels: data.liveChannels,
+        counts,
+        totalCatalogCount: data.media.length,
+        syncedAt: syncAt || Date.now(),
       });
+      const rawJson = Buffer.from(jsonStr, 'utf8');
+      const gzipJson = zlib.gzipSync(rawJson, { level: 6 });
+      const hash = crypto.createHash('sha1').update(cacheKey).digest('hex').slice(0, 12);
+      catalogResponseCache = {
+        key: cacheKey,
+        etag: `W/"cat-${hash}"`,
+        rawJson,
+        gzipJson,
+      };
+    }
 
-    const pickTop = (type: ServerContentType, cap: number) =>
-      hongniuItems.filter((m) => m.contentType === type).slice(0, cap);
-
-    // Also include newest continuous-synced arrivals (by updatedAt) so new Hongniu releases appear right away
-    const newestArrivals = data.media
-      .filter((m) => m.sourceProvider === 'hongniu')
-      .slice()
-      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-      .slice(0, 80);
-
-    const balancedPreview = [
-      ...protectedAndCustom,
-      ...newestArrivals,
-      ...pickTop('short_drama', 180),
-      ...pickTop('anime', 140),
-      ...pickTop('series', 160),
-      ...pickTop('movie', 250),
-    ];
-
-    const seen = new Set<string>();
-    const media = balancedPreview.filter((m) => {
-      if (seen.has(m.id)) return false;
-      seen.add(m.id);
-      return true;
+    res.set({
+      'Cache-Control': 'public, max-age=30, stale-while-revalidate=60',
+      ETag: catalogResponseCache.etag,
+      Vary: 'Accept-Encoding',
+      'Content-Type': 'application/json; charset=utf-8',
     });
 
-    res.json({
-      streamDomains: data.streamDomains || {},
-      cast: data.cast || {},
-      media,
-      liveChannels: data.liveChannels,
-      counts,
-      totalCatalogCount: data.media.length,
-      syncedAt: loadHongniuSyncState().lastSyncedAt || Date.now(),
-    });
+    if (req.headers['if-none-match'] === catalogResponseCache.etag) {
+      res.status(304).end();
+      return;
+    }
+
+    const acceptEncoding = String(req.headers['accept-encoding'] || '');
+    if (acceptEncoding.includes('gzip')) {
+      res.set('Content-Encoding', 'gzip');
+      res.status(200).send(catalogResponseCache.gzipJson);
+      return;
+    }
+
+    res.status(200).send(catalogResponseCache.rawJson);
   });
 
   // Backend paginated browse & overlapping search endpoint across full catalogue
@@ -2297,6 +2351,13 @@ ${liveUrls}
       }
       for (const g of item.genres || []) {
         if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
+      }
+      if (
+        item.ageRating === '18+' ||
+        item.providerOriginalCategory === '伦理片' ||
+        (item.genres || []).some((g) => /^(mature drama|adult theme)$/i.test(g))
+      ) {
+        genreCounts['Adult Theme (18+)'] = (genreCounts['Adult Theme (18+)'] || 0) + 1;
       }
       if (item.year) {
         const y = String(item.year);
@@ -2362,8 +2423,9 @@ ${liveUrls}
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
     const start = (safePage - 1) * limit;
-    const items = ordered.slice(start, start + limit);
+    const items = ordered.slice(start, start + limit).map(toCatalogSummaryRecord);
 
+    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
     res.json({
       items,
       page: safePage,

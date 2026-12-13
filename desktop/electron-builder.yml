@@ -13,7 +13,12 @@ files:
   - build/**/*
   - package.json
   - "!release/**"
-  - "!node_modules/**"
+  - "!node_modules/.cache/**"
+
+publish:
+  provider: generic
+  url: https://neliplay.ai.studio/releases/win/
+  channel: latest
 
 protocols:
   - name: NeliPlay
@@ -22,6 +27,7 @@ protocols:
 
 win:
   icon: build/icon.ico
+  verifyUpdateCodeSignature: false
   target:
     - target: nsis
       arch:
