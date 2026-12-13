@@ -112,6 +112,7 @@ export interface MediaItem {
   categoryLabel?: string;
   title: string;
   originalTitle?: string;
+  alternativeTitles?: string[];
   subtitleSw?: string;
   subtitleEn?: string;
   year: number;
@@ -153,6 +154,11 @@ export interface MediaItem {
   rightsVerified?: boolean;
   rightsStatus?: 'verified' | 'provider_api' | 'restricted';
   visibility?: 'public' | 'hidden';
+  providerOriginalCategory?: string;
+  verifiedContentType?: ContentCategory;
+  explicitContentReviewStatus?: 'approved' | 'manual_review' | 'rejected';
+  catalogueEligibility?: 'eligible' | 'review_required' | 'excluded';
+  reviewReason?: string;
   adConfig?: AdSkipConfig;
   updatedAt?: number;
   subtitles: SubtitleCue[];

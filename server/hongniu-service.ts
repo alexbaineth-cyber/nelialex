@@ -18,13 +18,14 @@ import {
   containsChinese,
   mapChineseCountryToEnglish,
   mapChineseGenreToEnglish,
+  mapChineseGenresList,
   mapChineseLanguageToEnglish,
   normalizeEpisodeLabelToEnglish,
   runBackgroundTranslationPass,
   translateBatchWithGemini,
 } from './translation-service.ts';
 
-const UPSTREAM_MIN_INTERVAL_MS = 1080; // Respect >= 1 second provider recommendation
+const UPSTREAM_MIN_INTERVAL_MS = 220; // Fast paced continuous sync with single-flight throttling
 let lastUpstreamRequestAt = 0;
 
 async function throttleHongniuRequest(): Promise<void> {
@@ -40,6 +41,7 @@ export interface RawHongniuVod {
   type_id?: number | string;
   type_id_1?: number | string;
   type_name?: string;
+  vod_class?: string;
   vod_name?: string;
   vod_sub?: string;
   vod_en?: string;
@@ -135,7 +137,7 @@ function parseHongniuXmlResponse(xmlText: string): ParsedHongniuPage | null {
   return { page, pagecount, limit, total, list };
 }
 
-async function fetchHongniuEndpointPage(
+export async function fetchHongniuEndpointPage(
   endpointBase: string,
   params: Record<string, string | number>,
   timeoutMs = 9500
@@ -326,6 +328,107 @@ export function parseHongniuPlaySources(
   };
 }
 
+const EXPLICIT_PORNOGRAPHY_RE =
+  /(pornograph|hardcore\s*porn|\bxxx\b|\bnsfw\b|onlyfans\s*leak|jav\s*uncensored|av女优|无码破解|无码中出|做爱实录|群交|淫乱|成人av|色情直播|三级艳情色|丝袜诱惑|偷拍自拍)/i;
+
+const NON_EXPLICIT_DRAMA_SIGNAL_RE =
+  /(romance|romantic|relationship|family|marriage|crime|thriller|mystery|detective|drama|police|war|history|biography|comedy|action|suspense|affair|love|story|plot|festival|award|爱情|剧情|悬疑|犯罪|家庭|婚姻|动作|喜剧|战争|历史|情感|文艺|社会|故事)/i;
+
+export function evaluateContentClassification(input: {
+  providerCategory?: string;
+  vodClass?: string;
+  title?: string;
+  originalTitle?: string;
+  synopsisEn?: string;
+  originalSynopsis?: string;
+  genres?: string[];
+  verifiedContentType: ServerContentType;
+  tmdbAdult?: boolean;
+  tmdbMatched?: boolean;
+  tmdbGenres?: string[];
+  tmdbOverview?: string;
+}): {
+  providerOriginalCategory?: string;
+  verifiedContentType: ServerContentType;
+  explicitContentReviewStatus: 'approved' | 'manual_review' | 'rejected';
+  catalogueEligibility: 'eligible' | 'review_required' | 'excluded';
+  reviewReason: string;
+} {
+  const providerCategory = String(input.providerCategory || '').trim() || undefined;
+  const synopsisCombined = [
+    input.tmdbOverview || '',
+    input.synopsisEn || '',
+    input.originalSynopsis || '',
+  ]
+    .join(' ')
+    .trim();
+
+  const allText = [
+    input.title || '',
+    input.originalTitle || '',
+    synopsisCombined,
+    input.vodClass || '',
+    ...(input.genres || []),
+    ...(input.tmdbGenres || []),
+  ].join(' ');
+
+  const isSensitiveSourceCategory =
+    Boolean(providerCategory) &&
+    /^(伦理片|伦理|erotic|adult|情色|福利片|擦边短剧)$/i.test(providerCategory || '');
+
+  // 1. Genuine explicit pornographic material -> excluded
+  if (EXPLICIT_PORNOGRAPHY_RE.test(allText) || (input.tmdbAdult === true && !NON_EXPLICIT_DRAMA_SIGNAL_RE.test(synopsisCombined))) {
+    return {
+      providerOriginalCategory: providerCategory,
+      verifiedContentType: input.verifiedContentType,
+      explicitContentReviewStatus: 'rejected',
+      catalogueEligibility: 'excluded',
+      reviewReason: input.tmdbAdult
+        ? 'TMDB adult flag & explicit metadata confirmed — excluded from public catalogue'
+        : 'Explicit pornographic indicators detected in metadata/synopsis — excluded from public catalogue',
+    };
+  }
+
+  // 2. TMDB confirmed non-adult OR rich non-explicit synopsis/genre signals -> eligible
+  const hasMeaningfulSynopsis =
+    synopsisCombined.length >= 28 && !synopsisCombined.includes('Streaming on NeliPlay');
+  const hasNonExplicitSignals =
+    NON_EXPLICIT_DRAMA_SIGNAL_RE.test(allText) ||
+    (input.tmdbMatched === true && input.tmdbAdult !== true) ||
+    (hasMeaningfulSynopsis && !EXPLICIT_PORNOGRAPHY_RE.test(allText));
+
+  if (isSensitiveSourceCategory) {
+    if (hasNonExplicitSignals) {
+      return {
+        providerOriginalCategory: providerCategory,
+        verifiedContentType: input.verifiedContentType,
+        explicitContentReviewStatus: 'approved',
+        catalogueEligibility: 'eligible',
+        reviewReason: input.tmdbMatched
+          ? `Provider category "${providerCategory}" verified via TMDB/synopsis as non-explicit feature film`
+          : `Provider category "${providerCategory}" verified as non-explicit drama/romance/thriller via metadata`,
+      };
+    }
+
+    // Uncertain: broad/sensitive provider tag without TMDB confirmation or meaningful synopsis -> manual_review
+    return {
+      providerOriginalCategory: providerCategory,
+      verifiedContentType: input.verifiedContentType,
+      explicitContentReviewStatus: 'manual_review',
+      catalogueEligibility: 'review_required',
+      reviewReason: `Provider labeled "${providerCategory}" with sparse metadata & no TMDB match — queued for manual review`,
+    };
+  }
+
+  return {
+    providerOriginalCategory: providerCategory,
+    verifiedContentType: input.verifiedContentType,
+    explicitContentReviewStatus: 'approved',
+    catalogueEligibility: 'eligible',
+    reviewReason: 'Standard non-explicit catalogue record',
+  };
+}
+
 export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | null {
   const vodId = String(raw.vod_id || '').trim();
   const originalTitle = String(raw.vod_name || '').trim();
@@ -351,12 +454,13 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
   const country = mapChineseCountryToEnglish(raw.vod_area);
   const language = mapChineseLanguageToEnglish(raw.vod_lang);
   const rawTypeName = String(raw.type_name || '').trim();
-  const primaryGenre = mapChineseGenreToEnglish(rawTypeName);
+  const rawVodClass = String(raw.vod_class || '').trim();
 
-  const subHint = String(raw.vod_sub || '')
-    .split(/[\/,]/)
+  const rawSubs = String(raw.vod_sub || '')
+    .split(/[\/,、|]/)
     .map((s) => s.trim())
-    .find((s) => s && !containsChinese(s) && /[a-zA-Z]{2,}/.test(s));
+    .filter(Boolean);
+  const subHint = rawSubs.find((s) => s && !containsChinese(s) && /[a-zA-Z]{2,}/.test(s));
 
   const translationCache = loadTranslationCache();
   const hash = computeTranslationSourceHash({
@@ -377,17 +481,45 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
       ? 'pending'
       : 'not_needed';
   let translationSource: ServerMediaRecord['translationSource'] = 'none';
-  let genres = [primaryGenre];
+  let genres = mapChineseGenresList(rawVodClass, rawTypeName);
   let categoryLabel = rawTypeName ? mapChineseGenreToEnglish(rawTypeName) : undefined;
 
   if (cachedTrans && cachedTrans.sourceHash === hash && cachedTrans.translatedTitle) {
     displayTitle = cachedTrans.translatedTitle;
     if (cachedTrans.translatedSynopsis) displaySynopsis = cachedTrans.translatedSynopsis;
-    if (cachedTrans.translatedGenres?.length) genres = cachedTrans.translatedGenres;
+    if (cachedTrans.translatedGenres?.length) {
+      genres = Array.from(new Set([...cachedTrans.translatedGenres, ...genres])).slice(0, 4);
+    }
     if (cachedTrans.translatedCategory) categoryLabel = cachedTrans.translatedCategory;
     translationStatus = 'translated';
     translationSource = cachedTrans.provider;
   }
+
+  const alternativeTitles = Array.from(
+    new Set(
+      [
+        originalTitle,
+        ...rawSubs,
+        typeof raw.vod_en === 'string' && raw.vod_en.trim().length > 2 && !/^hn\d+$/i.test(raw.vod_en.trim())
+          ? raw.vod_en.trim()
+          : '',
+        cachedTrans?.translatedTitle || '',
+      ]
+        .map((s) => s.trim())
+        .filter((s) => s && s !== displayTitle)
+    )
+  ).slice(0, 6);
+
+  const policyEvaluation = evaluateContentClassification({
+    providerCategory: rawTypeName || undefined,
+    vodClass: rawVodClass || undefined,
+    title: displayTitle,
+    originalTitle,
+    synopsisEn: displaySynopsis,
+    originalSynopsis: cleanSynopsis,
+    genres,
+    verifiedContentType: classification.contentType,
+  });
 
   const epCount = episodes?.length || Number(raw.vod_total || 1) || 1;
   const durationMin = classification.contentType === 'short_drama' ? 3 : classification.kind === 'series' ? 42 : 98;
@@ -411,6 +543,7 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
     categoryLabel,
     title: displayTitle,
     originalTitle,
+    alternativeTitles: alternativeTitles.length > 0 ? alternativeTitles : undefined,
     year: yearNum >= 1950 && yearNum <= 2030 ? yearNum : 2025,
     country,
     genres,
@@ -449,6 +582,11 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
     rightsVerified: false,
     rightsStatus: 'provider_api',
     visibility: 'public',
+    providerOriginalCategory: policyEvaluation.providerOriginalCategory,
+    verifiedContentType: policyEvaluation.verifiedContentType,
+    explicitContentReviewStatus: policyEvaluation.explicitContentReviewStatus,
+    catalogueEligibility: policyEvaluation.catalogueEligibility,
+    reviewReason: policyEvaluation.reviewReason,
     adConfig: {
       hasEmbeddedAd: false,
       adDurationSeconds: 0,
@@ -596,22 +734,38 @@ function mergeHongniuBatchIntoStore(
 
     const existing = store[normalized.id];
     if (existing) {
-      // Preserve existing translated English metadata, admin settings, IDs, and ad config
+      // Preserve existing translated English metadata, admin settings, classification reviews, IDs, and ad config
       const streamUnchanged = existing.streamUrl === normalized.streamUrl;
       const episodeCountChanged =
         (existing.episodes?.length || 0) !== (normalized.episodes?.length || 0);
       const remarksChanged = existing.remarks !== normalized.remarks;
+      const genresChanged =
+        normalized.genres.length > (existing.genres?.length || 0) ||
+        !existing.providerOriginalCategory;
 
-      if (streamUnchanged && !episodeCountChanged && !remarksChanged && existing.vodTime === normalized.vodTime) {
+      if (
+        streamUnchanged &&
+        !episodeCountChanged &&
+        !remarksChanged &&
+        !genresChanged &&
+        existing.vodTime === normalized.vodTime
+      ) {
         skipped += 1;
         continue;
       }
+
+      const mergedGenres = Array.from(new Set([...(existing.genres || []), ...normalized.genres])).slice(0, 4);
+      const mergedAltTitles = Array.from(
+        new Set([...(existing.alternativeTitles || []), ...(normalized.alternativeTitles || [])])
+      ).slice(0, 6);
 
       store[normalized.id] = {
         ...normalized,
         title: existing.translationStatus === 'translated' ? existing.title : normalized.title,
         synopsisEn:
           existing.translationStatus === 'translated' ? existing.synopsisEn : normalized.synopsisEn,
+        genres: mergedGenres.length > 0 ? mergedGenres : normalized.genres,
+        alternativeTitles: mergedAltTitles.length > 0 ? mergedAltTitles : undefined,
         translationStatus: existing.translationStatus || normalized.translationStatus,
         translationSource: existing.translationSource || normalized.translationSource,
         tmdbId: existing.tmdbId || normalized.tmdbId,
@@ -619,6 +773,12 @@ function mergeHongniuBatchIntoStore(
         rightsVerified: existing.rightsVerified ?? normalized.rightsVerified,
         rightsStatus: existing.rightsStatus || normalized.rightsStatus,
         visibility: existing.visibility || normalized.visibility,
+        providerOriginalCategory: existing.providerOriginalCategory || normalized.providerOriginalCategory,
+        verifiedContentType: existing.verifiedContentType || normalized.verifiedContentType,
+        explicitContentReviewStatus:
+          existing.explicitContentReviewStatus || normalized.explicitContentReviewStatus,
+        catalogueEligibility: existing.catalogueEligibility || normalized.catalogueEligibility,
+        reviewReason: existing.reviewReason || normalized.reviewReason,
         adConfig: existing.adConfig || normalized.adConfig,
       };
       updated += 1;
@@ -661,10 +821,12 @@ export async function syncHongniuPages(options: {
 
     try {
       if (options.mode === 'bootstrap') {
-        // Fetch balanced priority slices across Short Dramas, Anime, Series, and Movies + pg=1..2
+        // Fetch balanced priority slices across Short Dramas, Anime, Series, Movies, and 0CCCCS (t=21)
         const queries: Record<string, string | number>[] = [
           { ac: 'videolist', pg: 1 },
           { ac: 'videolist', pg: 2 },
+          { ac: 'videolist', t: 21, pg: 1 }, // https://hongniuzy.com/index.php/vod/type/id/0CCCCS.html?ac=detail
+          { ac: 'videolist', t: 21, pg: 2 }, // https://hongniuzy.com/index.php/vod/type/id/0CCCCS/page/2.html?ac=detail
           { ac: 'videolist', t: 44, pg: 1 }, // Modern Short Dramas
           { ac: 'videolist', t: 46, pg: 1 }, // Romance Short Dramas
           { ac: 'videolist', t: 43, pg: 1 }, // Costume Short Dramas
@@ -681,6 +843,15 @@ export async function syncHongniuPages(options: {
             if (!q.t && pageData.total > 0) {
               state.totalRemoteRecords = pageData.total;
               state.totalRemotePages = pageData.pagecount;
+            }
+            if (q.t === 21) {
+              state.categoryCursors = state.categoryCursors || {};
+              state.categoryCursors['0CCCCS_t21'] = {
+                nextPage: Math.min(pageData.pagecount || 2, 3),
+                pagecount: pageData.pagecount || 1,
+                total: pageData.total || 0,
+                lastSyncedAt: Date.now(),
+              };
             }
             const res = mergeHongniuBatchIntoStore(pageData.list, store);
             totalImported += res.imported;
@@ -712,7 +883,7 @@ export async function syncHongniuPages(options: {
         }
         state.failedPages = stillFailed;
       } else {
-        // Full / incremental / manual page range using provider pagecount
+        // Full / incremental / manual page range using provider pagecount (no artificial cap)
         const firstParams: Record<string, string | number> = {
           ac: 'videolist',
           pg: options.startPage || (options.mode === 'full' ? Math.max(1, state.lastProcessedPage + 1) : 1),
@@ -727,7 +898,7 @@ export async function syncHongniuPages(options: {
         }
 
         const startPg = Number(firstParams.pg);
-        const maxPagesCap = options.maxPages || (options.mode === 'incremental' ? firstPage.pagecount : 25);
+        const maxPagesCap = options.maxPages || (options.mode === 'incremental' ? firstPage.pagecount : 40);
         const endPg = Math.min(firstPage.pagecount || startPg, startPg + maxPagesCap - 1);
         totalPagesTarget = Math.max(1, endPg - startPg + 1);
 
@@ -756,7 +927,6 @@ export async function syncHongniuPages(options: {
             if (options.mode !== 'incremental') {
               state.lastProcessedPage = Math.max(state.lastProcessedPage, pg);
             }
-            // Checkpoint periodically
             if (pagesProcessed % 5 === 0) {
               saveHongniuCatalogueStore(store);
               saveHongniuSyncState(state);
@@ -770,7 +940,6 @@ export async function syncHongniuPages(options: {
         }
       }
 
-      // Save newly imported Hongniu records immediately so catalog endpoints never block on translation
       saveHongniuCatalogueStore(store);
 
       // Auto-translate a compact initial slice cleanly with Gemini 4 Hydrogen
@@ -806,8 +975,7 @@ export async function syncHongniuPages(options: {
       });
       saveHongniuSyncState(state);
 
-      // Fire background translation pass for any remaining untranslated records
-      void runBackgroundTranslationPass({ limit: 25, tmdbFetch: options.tmdbFetch || null });
+      void runBackgroundTranslationPass({ limit: 35, tmdbFetch: options.tmdbFetch || null });
       return state;
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sync failed';
@@ -839,13 +1007,143 @@ export async function syncHongniuPages(options: {
   return activeSyncPromise;
 }
 
+let continuousTickRunning = false;
+let continuousStepIndex = 0;
+let continuousErrorCooldownUntil = 0;
+
+export async function runContinuousHongniuTick(
+  tmdbFetch: ((path: string) => Promise<unknown>) | null
+): Promise<void> {
+  const st = loadHongniuSyncState();
+  if (st.continuousSyncEnabled === false || st.scheduledSyncEnabled === false) return;
+  if (activeSyncPromise || continuousTickRunning) return;
+  if (Date.now() < continuousErrorCooldownUntil) return;
+
+  continuousTickRunning = true;
+  try {
+    const store = loadHongniuCatalogueStore();
+    st.categoryCursors = st.categoryCursors || {};
+    const step = continuousStepIndex % 4;
+    continuousStepIndex += 1;
+
+    let queryParams: Record<string, string | number>;
+    if (step === 0) {
+      // Pull newest releases added in the last 24h on page 1 every cycle
+      queryParams = { ac: 'videolist', h: 24, pg: 1 };
+    } else if (step === 1) {
+      // Walk all pages of https://hongniuzy.com/index.php/vod/type/id/0CCCCS.html?ac=detail (API t=21)
+      const cursor = st.categoryCursors['0CCCCS_t21'] || {
+        nextPage: 1,
+        pagecount: 228,
+        total: 0,
+        lastSyncedAt: 0,
+      };
+      queryParams = { ac: 'videolist', t: 21, pg: cursor.nextPage || 1 };
+    } else if (step === 2) {
+      // Walk full Hongniu global pages forward continuously
+      const maxPages = st.totalRemotePages > 0 ? st.totalRemotePages : 9999;
+      const nextGlobalPage =
+        st.lastProcessedPage >= maxPages ? 1 : Math.max(1, st.lastProcessedPage + 1);
+      queryParams = { ac: 'videolist', pg: nextGlobalPage };
+    } else {
+      // Refresh latest global page 1 for any immediate new arrivals across movies/series/anime/short_drama
+      queryParams = { ac: 'videolist', pg: 1 };
+    }
+
+    const pageData = await fetchWithFailover(queryParams, st);
+    const mergeRes = mergeHongniuBatchIntoStore(pageData.list, store);
+
+    if (queryParams.t === 21) {
+      const prevCursor = st.categoryCursors['0CCCCS_t21'] || {
+        nextPage: 1,
+        pagecount: pageData.pagecount || 1,
+        total: pageData.total || 0,
+        lastSyncedAt: 0,
+      };
+      const totalCategoryPages = Math.max(1, pageData.pagecount || prevCursor.pagecount || 1);
+      const nextCatPage = (Number(queryParams.pg) % totalCategoryPages) + 1;
+      st.categoryCursors['0CCCCS_t21'] = {
+        nextPage: nextCatPage,
+        pagecount: totalCategoryPages,
+        total: pageData.total || prevCursor.total,
+        lastSyncedAt: Date.now(),
+      };
+    } else if (!queryParams.h && Number(queryParams.pg) >= 1) {
+      if (pageData.total > 0) st.totalRemoteRecords = pageData.total;
+      if (pageData.pagecount > 0) st.totalRemotePages = pageData.pagecount;
+      if (step === 2) {
+        st.lastProcessedPage = Number(queryParams.pg);
+      }
+    }
+
+    st.importedCount = Object.keys(store).length;
+    st.updatedCount += mergeRes.updated;
+    st.skippedCount += mergeRes.skipped;
+    st.lastSyncedAt = Date.now();
+    st.lastError = null;
+
+    if (mergeRes.imported > 0 || mergeRes.updated > 0) {
+      saveHongniuCatalogueStore(store);
+      saveHongniuSyncState(st);
+    } else {
+      saveHongniuSyncState(st);
+    }
+
+    if (mergeRes.touchedRecords.length > 0 && tmdbFetch) {
+      // Translate newly ingested slice asynchronously without blocking 1-second loop
+      void runBackgroundTranslationPass({ limit: 20, tmdbFetch });
+    }
+  } catch (err) {
+    st.lastError = err instanceof Error ? err.message : 'Continuous sync error';
+    continuousErrorCooldownUntil = Date.now() + 4000;
+  } finally {
+    continuousTickRunning = false;
+  }
+}
+
+export function backfillExistingCatalogClassification(): number {
+  const store = loadHongniuCatalogueStore();
+  let updatedCount = 0;
+  for (const item of Object.values(store)) {
+    if (
+      item.explicitContentReviewStatus &&
+      item.catalogueEligibility &&
+      item.verifiedContentType
+    ) {
+      continue;
+    }
+    const evalRes = evaluateContentClassification({
+      providerCategory: item.providerOriginalCategory || item.categoryLabel,
+      title: item.title,
+      originalTitle: item.originalTitle,
+      synopsisEn: item.synopsisEn,
+      originalSynopsis: item.originalSynopsis,
+      genres: item.genres,
+      verifiedContentType: item.contentType || (item.kind === 'series' ? 'series' : 'movie'),
+      tmdbMatched: Boolean(item.tmdbId),
+    });
+    item.providerOriginalCategory = evalRes.providerOriginalCategory;
+    item.verifiedContentType = evalRes.verifiedContentType;
+    item.explicitContentReviewStatus = evalRes.explicitContentReviewStatus;
+    item.catalogueEligibility = evalRes.catalogueEligibility;
+    item.reviewReason = evalRes.reviewReason;
+    updatedCount += 1;
+  }
+  if (updatedCount > 0) {
+    saveHongniuCatalogueStore(store);
+  }
+  return updatedCount;
+}
+
 export function initializeHongniuStartup(tmdbFetch: ((path: string) => Promise<unknown>) | null): void {
   const bootState = loadHongniuSyncState();
   if (bootState.isSyncing) {
     bootState.isSyncing = false;
     bootState.activeSyncMode = null;
-    saveHongniuSyncState(bootState);
+    saveHongniuSyncState(bootState, true);
   }
+
+  backfillExistingCatalogClassification();
 
   const existing = loadHongniuCatalogueStore();
   const count = Object.keys(existing).length;
@@ -853,39 +1151,21 @@ export function initializeHongniuStartup(tmdbFetch: ((path: string) => Promise<u
     // Non-blocking initial bootstrap after server listens
     setTimeout(() => {
       void syncHongniuPages({ mode: 'bootstrap', tmdbFetch });
-    }, 1200);
+    }, 1000);
   } else {
     // Resume translating any untranslated or transient-failed records immediately
     setTimeout(() => {
       void runBackgroundTranslationPass({ limit: 60, retryFailed: true, tmdbFetch });
-    }, 2000);
-    // Also auto-pull latest new releases within 18 seconds of server boot
-    setTimeout(() => {
-      const st = loadHongniuSyncState();
-      if (st.scheduledSyncEnabled && !st.isSyncing) {
-        void syncHongniuPages({ mode: 'incremental', hours: 24, maxPages: 5, tmdbFetch });
-      }
-    }, 18000);
+    }, 1800);
   }
 
-  // Fast paced background translation worker (40 items every 25s using primary + Flash Lite fallback)
+  // Fast paced background translation worker (40 items every 12s using primary + Flash Lite fallback)
   setInterval(() => {
     void runBackgroundTranslationPass({ limit: 40, tmdbFetch });
-  }, 25 * 1000);
+  }, 12 * 1000);
 
-  // Automatic incremental auto-pull of newly added Hongniu movies/episodes every 15 minutes
+  // Continuous 1-second guarded Hongniu live ingestion & 0CCCCS/t=21 category sync without tiny caps
   setInterval(() => {
-    const st = loadHongniuSyncState();
-    if (st.scheduledSyncEnabled && !st.isSyncing) {
-      void syncHongniuPages({ mode: 'incremental', hours: 24, maxPages: 5, tmdbFetch });
-    }
-  }, 15 * 60 * 1000);
-
-  // Automatic progressive deep-catalog expansion every 30 minutes (pulls next 3 pages)
-  setInterval(() => {
-    const st = loadHongniuSyncState();
-    if (st.scheduledSyncEnabled && !st.isSyncing && st.lastProcessedPage < (st.totalRemotePages || 99999)) {
-      void syncHongniuPages({ mode: 'full', maxPages: 3, tmdbFetch });
-    }
-  }, 30 * 60 * 1000);
+    void runContinuousHongniuTick(tmdbFetch);
+  }, 1000);
 }

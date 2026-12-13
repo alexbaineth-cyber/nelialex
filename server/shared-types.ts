@@ -45,6 +45,7 @@ export interface ServerMediaRecord {
   categoryLabel?: string;
   title: string;
   originalTitle?: string;
+  alternativeTitles?: string[];
   year: number;
   country: string;
   genres: string[];
@@ -82,6 +83,11 @@ export interface ServerMediaRecord {
   rightsVerified?: boolean;
   rightsStatus?: 'verified' | 'provider_api' | 'restricted';
   visibility?: 'public' | 'hidden';
+  providerOriginalCategory?: string;
+  verifiedContentType?: ServerContentType;
+  explicitContentReviewStatus?: 'approved' | 'manual_review' | 'rejected';
+  catalogueEligibility?: 'eligible' | 'review_required' | 'excluded';
+  reviewReason?: string;
   adConfig?: ServerAdConfig;
   vodTime?: string;
   updatedAt?: number;
@@ -177,6 +183,9 @@ export interface AdminItemOverride {
   visibility?: 'public' | 'hidden';
   rightsVerified?: boolean;
   rightsStatus?: 'verified' | 'provider_api' | 'restricted';
+  explicitContentReviewStatus?: 'approved' | 'manual_review' | 'rejected';
+  catalogueEligibility?: 'eligible' | 'review_required' | 'excluded';
+  reviewReason?: string;
   videoAspectRatio?: '16:9' | '9:16' | 'auto';
   adConfig?: ServerAdConfig;
   updatedAt: number;

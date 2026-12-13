@@ -34,10 +34,19 @@ import {
   runBackgroundTranslationPass,
 } from './server/translation-service.ts';
 import {
+  evaluateContentClassification,
+  fetchHongniuEndpointPage,
   initializeHongniuStartup,
+  normalizeHongniuVod,
   runDomainHealthChecks,
   syncHongniuPages,
 } from './server/hongniu-service.ts';
+import {
+  getCrossLingualChineseTerms,
+  matchesGenreFilter,
+  normalizeSearchText,
+  scoreMediaSearchMatch,
+} from './src/lib/searchMatch.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -506,6 +515,10 @@ function applyAdminOverrideToItem(
     rightsVerified:
       typeof override.rightsVerified === 'boolean' ? override.rightsVerified : item.rightsVerified,
     rightsStatus: override.rightsStatus || item.rightsStatus,
+    explicitContentReviewStatus:
+      override.explicitContentReviewStatus || item.explicitContentReviewStatus,
+    catalogueEligibility: override.catalogueEligibility || item.catalogueEligibility,
+    reviewReason: override.reviewReason ?? item.reviewReason,
     videoAspectRatio: override.videoAspectRatio || item.videoAspectRatio,
     adConfig: override.adConfig || item.adConfig,
   };
@@ -514,6 +527,23 @@ function applyAdminOverrideToItem(
     next.translationSource = 'manual';
   }
   return next;
+}
+
+function isMediaEligibleForPublicCatalog(item: CatalogMediaRecord): boolean {
+  if (item.visibility === 'hidden') return false;
+  if (
+    item.catalogueEligibility === 'excluded' ||
+    item.catalogueEligibility === 'review_required'
+  ) {
+    return false;
+  }
+  if (
+    item.explicitContentReviewStatus === 'rejected' ||
+    item.explicitContentReviewStatus === 'manual_review'
+  ) {
+    return false;
+  }
+  return true;
 }
 
 function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFilePayload {
@@ -529,9 +559,13 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
 
   // Protected embedded Swahili & base catalog: never alter IDs, URLs, watchIds, shareIds, or labels
   const baseMedia: CatalogMediaRecord[] = base.media.map((m) => {
+    const cType = m.contentType || (m.kind === 'series' ? 'series' : 'movie');
     const protectedItem: CatalogMediaRecord = {
       ...m,
-      contentType: m.contentType || (m.kind === 'series' ? 'series' : 'movie'),
+      contentType: cType,
+      verifiedContentType: cType,
+      explicitContentReviewStatus: m.explicitContentReviewStatus || 'approved',
+      catalogueEligibility: m.catalogueEligibility || 'eligible',
       streamUrl: resolveStreamWithDomains(m, mergedDomains),
       sourceProvider: m.sourceProvider || (m.swahiliNarrated ? 'neliplay-swahili' : 'neliplay-core'),
       translationStatus: m.translationStatus || 'not_needed',
@@ -555,18 +589,22 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
         normalizeCustomEntryToMedia(cm as unknown as Record<string, unknown>, idx, 'A', mergedDomains)
       )
       .filter((m): m is CatalogMediaRecord => Boolean(m))
-      .map((m) =>
-        applyAdminOverrideToItem(
+      .map((m) => {
+        const cType = m.contentType || (m.kind === 'series' ? 'series' : 'movie');
+        return applyAdminOverrideToItem(
           {
             ...m,
-            contentType: m.contentType || (m.kind === 'series' ? 'series' : 'movie'),
+            contentType: cType,
+            verifiedContentType: cType,
+            explicitContentReviewStatus: 'approved',
+            catalogueEligibility: 'eligible',
             rightsVerified: true,
             rightsStatus: 'verified',
             visibility: 'public',
           },
           overrides[m.id]
-        )
-      )
+        );
+      })
   );
 
   const hongniuMedia = Object.values(hongniuStore)
@@ -581,7 +619,7 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
   const combined: CatalogMediaRecord[] = [];
   for (const item of [...baseMedia, ...customMedia, ...hongniuMedia]) {
     if (seenIds.has(item.id)) continue;
-    if (!options.includeHidden && item.visibility === 'hidden') continue;
+    if (!options.includeHidden && !isMediaEligibleForPublicCatalog(item)) continue;
     if (isSportsMedia(item)) continue;
     seenIds.add(item.id);
     combined.push(item);
@@ -2171,7 +2209,7 @@ ${liveUrls}
     };
   }
 
-  // Homepage / lightweight initial catalog (never sends thousands of Hongniu rows at once)
+  // Initial rich catalog payload (abundant items across all categories + 0CCCCS + newest arrivals)
   app.get('/api/catalog', (_req, res) => {
     const data = loadCatalogData();
     const counts = computeCatalogCounts(data.media);
@@ -2191,16 +2229,23 @@ ${liveUrls}
         return (b.updatedAt || 0) - (a.updatedAt || 0);
       });
 
-    // Curated balanced preview across movies, series, anime, and short dramas for fast initial paint
     const pickTop = (type: ServerContentType, cap: number) =>
       hongniuItems.filter((m) => m.contentType === type).slice(0, cap);
 
+    // Also include newest continuous-synced arrivals (by updatedAt) so new Hongniu releases appear right away
+    const newestArrivals = data.media
+      .filter((m) => m.sourceProvider === 'hongniu')
+      .slice()
+      .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+      .slice(0, 80);
+
     const balancedPreview = [
       ...protectedAndCustom,
-      ...pickTop('short_drama', 36),
-      ...pickTop('anime', 36),
-      ...pickTop('series', 36),
-      ...pickTop('movie', 48),
+      ...newestArrivals,
+      ...pickTop('short_drama', 180),
+      ...pickTop('anime', 140),
+      ...pickTop('series', 160),
+      ...pickTop('movie', 250),
     ];
 
     const seen = new Set<string>();
@@ -2221,17 +2266,17 @@ ${liveUrls}
     });
   });
 
-  // Backend paginated browse & search endpoint across full catalogue (base + custom + Hongniu)
+  // Backend paginated browse & overlapping search endpoint across full catalogue
   app.get('/api/catalog/browse', (req, res) => {
     const data = loadCatalogData();
     const page = Math.max(1, Number(req.query.page || 1) || 1);
-    const limit = Math.min(60, Math.max(6, Number(req.query.limit || 24) || 24));
+    const limit = Math.min(200, Math.max(6, Number(req.query.limit || 36) || 36));
     const contentType = String(req.query.contentType || 'all').trim().toLowerCase();
     const genre = String(req.query.genre || 'All').trim();
     const country = String(req.query.country || 'All').trim();
     const year = String(req.query.year || 'All').trim();
     const audio = String(req.query.audio || 'all').trim().toLowerCase();
-    const q = String(req.query.q || '').trim().toLowerCase();
+    const q = String(req.query.q || '').trim();
 
     const categoryItems = data.media.filter((item) => {
       const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
@@ -2250,9 +2295,8 @@ ${liveUrls}
       if (item.country) {
         countryCounts[item.country] = (countryCounts[item.country] || 0) + 1;
       }
-      const primaryGenre = item.genres[0];
-      if (primaryGenre) {
-        genreCounts[primaryGenre] = (genreCounts[primaryGenre] || 0) + 1;
+      for (const g of item.genres || []) {
+        if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
       }
       if (item.year) {
         const y = String(item.year);
@@ -2279,8 +2323,10 @@ ${liveUrls}
       ],
     };
 
-    const filtered = categoryItems.filter((item) => {
-      if (genre !== 'All' && !item.genres.some((g) => g.toLowerCase() === genre.toLowerCase())) {
+    const castDir = (data.cast || {}) as Record<string, { name?: string }>;
+
+    const baseFiltered = categoryItems.filter((item) => {
+      if (genre !== 'All' && !matchesGenreFilter(item, genre)) {
         return false;
       }
       if (country !== 'All' && item.country.toLowerCase() !== country.toLowerCase()) {
@@ -2291,26 +2337,32 @@ ${liveUrls}
       }
       if (audio === 'swahili' && !item.swahiliNarrated) return false;
       if (audio === 'original' && item.swahiliNarrated) return false;
-
-      if (q) {
-        const matches =
-          item.title.toLowerCase().includes(q) ||
-          (item.originalTitle || '').toLowerCase().includes(q) ||
-          item.contentId.toLowerCase().includes(q) ||
-          item.watchId.toLowerCase().includes(q) ||
-          item.country.toLowerCase().includes(q) ||
-          item.genres.some((g) => g.toLowerCase().includes(q)) ||
-          (item.synopsisEn || '').toLowerCase().includes(q);
-        if (!matches) return false;
-      }
       return true;
     });
 
-    const total = filtered.length;
+    let ordered: CatalogMediaRecord[];
+    if (q) {
+      ordered = baseFiltered
+        .map((item) => {
+          const castObjs = (item.castIds || [])
+            .map((cid) => castDir[cid]?.name)
+            .filter((n): n is string => Boolean(n))
+            .map((name) => ({ name }));
+          const score = scoreMediaSearchMatch({ ...item, cast: castObjs }, q);
+          return { item, score };
+        })
+        .filter((entry) => entry.score > 0)
+        .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0))
+        .map((entry) => entry.item);
+    } else {
+      ordered = baseFiltered;
+    }
+
+    const total = ordered.length;
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
     const start = (safePage - 1) * limit;
-    const items = filtered.slice(start, start + limit);
+    const items = ordered.slice(start, start + limit);
 
     res.json({
       items,
@@ -2578,10 +2630,12 @@ ${liveUrls}
     const translationStats = getTranslationStatusSnapshot();
     const telemetry = loadTelemetryStore();
 
-    // Duplicate & incomplete metadata detection
+    // Duplicate, incomplete & content classification diagnostics
     const seenTitleYear = new Map<string, string[]>();
     const duplicateIds: string[] = [];
     const incompleteIds: string[] = [];
+    const manualReviewIds: string[] = [];
+    const excludedIds: string[] = [];
     for (const m of allCatalog.media) {
       const key = `${m.title.trim().toLowerCase()}::${m.year}`;
       const list = seenTitleYear.get(key) || [];
@@ -2590,6 +2644,12 @@ ${liveUrls}
       if (list.length > 1) duplicateIds.push(m.id);
       if (!m.image || !m.synopsisEn || !m.streamUrl || containsChinese(m.title)) {
         incompleteIds.push(m.id);
+      }
+      if (m.explicitContentReviewStatus === 'manual_review' || m.catalogueEligibility === 'review_required') {
+        manualReviewIds.push(m.id);
+      }
+      if (m.explicitContentReviewStatus === 'rejected' || m.catalogueEligibility === 'excluded') {
+        excludedIds.push(m.id);
       }
     }
 
@@ -2604,6 +2664,8 @@ ${liveUrls}
 
     const dupSet = new Set(duplicateIds);
     const incSet = new Set(incompleteIds);
+    const revSet = new Set(manualReviewIds);
+    const excSet = new Set(excludedIds);
 
     const filtered = allCatalog.media.filter((m) => {
       const cType = m.contentType || m.kind;
@@ -2616,10 +2678,13 @@ ${liveUrls}
       if (filterDiagnostic === 'duplicates' && !dupSet.has(m.id)) return false;
       if (filterDiagnostic === 'incomplete' && !incSet.has(m.id)) return false;
       if (filterDiagnostic === 'embedded_ad' && !m.adConfig?.hasEmbeddedAd) return false;
+      if (filterDiagnostic === 'manual_review' && !revSet.has(m.id)) return false;
+      if (filterDiagnostic === 'excluded' && !excSet.has(m.id)) return false;
       if (q) {
         const hit =
           m.title.toLowerCase().includes(q) ||
           (m.originalTitle || '').toLowerCase().includes(q) ||
+          (m.alternativeTitles || []).some((alt) => alt.toLowerCase().includes(q)) ||
           m.contentId.toLowerCase().includes(q) ||
           m.watchId.toLowerCase().includes(q) ||
           m.id.toLowerCase().includes(q);
@@ -2645,6 +2710,8 @@ ${liveUrls}
         duplicateCount: duplicateIds.length,
         incompleteCount: incompleteIds.length,
         embeddedAdCount: allCatalog.media.filter((m) => m.adConfig?.hasEmbeddedAd).length,
+        manualReviewCount: manualReviewIds.length,
+        excludedCount: excludedIds.length,
       },
       items: {
         list: filtered.slice(start, start + limit),
@@ -2722,6 +2789,9 @@ ${liveUrls}
       visibility?: 'public' | 'hidden';
       rightsVerified?: boolean;
       rightsStatus?: 'verified' | 'provider_api' | 'restricted';
+      explicitContentReviewStatus?: 'approved' | 'manual_review' | 'rejected';
+      catalogueEligibility?: 'eligible' | 'review_required' | 'excluded';
+      reviewReason?: string;
       videoAspectRatio?: '16:9' | '9:16' | 'auto';
       adConfig?: Partial<ServerAdConfig>;
     };
@@ -2738,27 +2808,27 @@ ${liveUrls}
       updatedAt: Date.now(),
     };
 
+    const hnStore = loadHongniuCatalogueStore();
+    const hnTarget = hnStore[id];
+
     if (typeof body.title === 'string' && body.title.trim()) {
       nextOverride.title = body.title.trim().slice(0, 180);
       const tCache = loadTranslationCache();
-      const hnStore = loadHongniuCatalogueStore();
-      const target = hnStore[id];
-      if (target) {
+      if (hnTarget) {
         tCache[id] = {
-          sourceHash: computeTranslationSourceHash(target),
-          originalTitle: target.originalTitle || target.title,
+          sourceHash: computeTranslationSourceHash(hnTarget),
+          originalTitle: hnTarget.originalTitle || hnTarget.title,
           translatedTitle: nextOverride.title,
-          originalSynopsis: target.originalSynopsis,
-          translatedSynopsis: body.synopsisEn?.trim() || target.synopsisEn,
+          originalSynopsis: hnTarget.originalSynopsis,
+          translatedSynopsis: body.synopsisEn?.trim() || hnTarget.synopsisEn,
           provider: 'manual',
           updatedAt: Date.now(),
         };
         saveTranslationCache(tCache);
-        target.title = nextOverride.title;
-        if (body.synopsisEn?.trim()) target.synopsisEn = body.synopsisEn.trim();
-        target.translationStatus = 'translated';
-        target.translationSource = 'manual';
-        saveHongniuCatalogueStore(hnStore);
+        hnTarget.title = nextOverride.title;
+        if (body.synopsisEn?.trim()) hnTarget.synopsisEn = body.synopsisEn.trim();
+        hnTarget.translationStatus = 'translated';
+        hnTarget.translationSource = 'manual';
       }
     }
     if (typeof body.synopsisEn === 'string' && body.synopsisEn.trim()) {
@@ -2780,6 +2850,31 @@ ${liveUrls}
       nextOverride.rightsStatus = body.rightsVerified ? 'verified' : 'restricted';
     }
     if (body.rightsStatus) nextOverride.rightsStatus = body.rightsStatus;
+    if (
+      body.explicitContentReviewStatus === 'approved' ||
+      body.explicitContentReviewStatus === 'manual_review' ||
+      body.explicitContentReviewStatus === 'rejected'
+    ) {
+      nextOverride.explicitContentReviewStatus = body.explicitContentReviewStatus;
+      nextOverride.catalogueEligibility =
+        body.catalogueEligibility ||
+        (body.explicitContentReviewStatus === 'approved'
+          ? 'eligible'
+          : body.explicitContentReviewStatus === 'manual_review'
+          ? 'review_required'
+          : 'excluded');
+      nextOverride.reviewReason =
+        body.reviewReason?.trim() ||
+        `Manually marked ${body.explicitContentReviewStatus} by ${authCtx.adminEmail}`;
+      if (hnTarget) {
+        hnTarget.explicitContentReviewStatus = nextOverride.explicitContentReviewStatus;
+        hnTarget.catalogueEligibility = nextOverride.catalogueEligibility;
+        hnTarget.reviewReason = nextOverride.reviewReason;
+      }
+    }
+    if (hnTarget) {
+      saveHongniuCatalogueStore(hnStore);
+    }
     if (body.videoAspectRatio) nextOverride.videoAspectRatio = body.videoAspectRatio;
     if (body.adConfig && typeof body.adConfig === 'object') {
       const prevAd = existing.adConfig || {
@@ -3331,6 +3426,778 @@ ${liveUrls}
         apkSizeBytes: null,
         hasDirectApk: false,
       } satisfies GitHubReleasePayload);
+    }
+  });
+
+  // --- PART 1: Fast Partial-Keyword Multi-Provider Progressive Search (/api/search) ---
+  interface CachedSearchResponse {
+    expiresAt: number;
+    items: CatalogMediaRecord[];
+    providers: Record<
+      string,
+      { status: 'ok' | 'empty' | 'timeout' | 'error' | 'unconfigured'; count: number; latencyMs: number; message?: string }
+    >;
+  }
+
+  const unifiedSearchCache = new Map<string, CachedSearchResponse>();
+
+  function runLocalCatalogSearch(
+    q: string,
+    contentType: string,
+    genre: string
+  ): CatalogMediaRecord[] {
+    const data = loadCatalogData();
+    const castDir = (data.cast || {}) as Record<string, { name?: string }>;
+    const scoped = data.media.filter((item) => {
+      const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
+      if (contentType === 'movie' && cType !== 'movie') return false;
+      if (contentType === 'series' && cType !== 'series') return false;
+      if (contentType === 'anime' && cType !== 'anime') return false;
+      if (contentType === 'short_drama' && cType !== 'short_drama') return false;
+      if (contentType === 'swahili' && !item.swahiliNarrated) return false;
+      if (genre !== 'All' && !matchesGenreFilter(item, genre)) return false;
+      return true;
+    });
+
+    if (!q) return scoped.slice(0, 120);
+
+    return scoped
+      .map((item) => {
+        const castObjs = (item.castIds || [])
+          .map((cid) => castDir[cid]?.name)
+          .filter((n): n is string => Boolean(n))
+          .map((name) => ({ name }));
+        return { item, score: scoreMediaSearchMatch({ ...item, cast: castObjs }, q) };
+      })
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0))
+      .map((entry) => entry.item);
+  }
+
+  async function queryTmdbSearchProvider(
+    q: string,
+    contentType: string,
+    signal: AbortSignal
+  ): Promise<{
+    items: CatalogMediaRecord[];
+    chineseHints: string[];
+    status: 'ok' | 'empty' | 'timeout' | 'error' | 'unconfigured';
+    message?: string;
+  }> {
+    const auth = getTmdbAuth();
+    if (!auth) {
+      return { items: [], chineseHints: [], status: 'unconfigured', message: 'TMDB key not configured' };
+    }
+    const controller = new AbortController();
+    const onParentAbort = () => controller.abort();
+    signal.addEventListener('abort', onParentAbort, { once: true });
+    const timer = setTimeout(() => controller.abort(), 3200);
+
+    try {
+      const fetchTmdb = async (endpoint: string) => {
+        const sep = endpoint.includes('?') ? '&' : '?';
+        const url = auth.querySuffix
+          ? `${TMDB_BASE}${endpoint}${sep}${auth.querySuffix}`
+          : `${TMDB_BASE}${endpoint}`;
+        const r = await fetch(url, { headers: auth.headers, signal: controller.signal });
+        if (!r.ok) throw new Error(`TMDB HTTP ${r.status}`);
+        return r.json();
+      };
+
+      // Fetch English & Chinese localized TMDB search in parallel so partial English terms (e.g. "spi" -> "蜘蛛侠") discover Hongniu streams too!
+      const [enData, zhData] = await Promise.all([
+        fetchTmdb(`/search/multi?query=${encodeURIComponent(q)}&include_adult=false&language=en-US&page=1`) as Promise<{
+          results?: (TmdbRawItem & { original_title?: string; original_name?: string })[];
+        }>,
+        fetchTmdb(`/search/multi?query=${encodeURIComponent(q)}&include_adult=false&language=zh-CN&page=1`).catch(
+          () => ({ results: [] })
+        ) as Promise<{
+          results?: (TmdbRawItem & { original_title?: string; original_name?: string })[];
+        }>,
+      ]);
+
+      const chineseHints = new Set<string>();
+      for (const r of zhData.results || []) {
+        const t = (r.title || r.name || '').trim();
+        if (t && containsChinese(t)) {
+          // Extract concise core Chinese title (before colon/subtitle) for Hongniu wd= lookup
+          chineseHints.add(t.split(/[:：]/)[0].trim());
+        }
+      }
+
+      const formatted = (enData.results || [])
+        .filter((r) => !r.adult && (r.media_type === 'movie' || r.media_type === 'tv') && (r.poster_path || r.backdrop_path))
+        .slice(0, 18)
+        .map((r) => {
+          const summary = formatTmdbSummary(r);
+          const zhMatch = (zhData.results || []).find((z) => z.id === r.id);
+          const altTitles = Array.from(
+            new Set(
+              [r.original_title, r.original_name, zhMatch?.title, zhMatch?.name]
+                .filter((s): s is string => Boolean(s && s.trim()))
+                .map((s) => s.trim())
+            )
+          );
+          const rec: CatalogMediaRecord = {
+            ...summary,
+            contentType: summary.kind === 'series' ? 'series' : 'movie',
+            originalTitle: zhMatch?.title || zhMatch?.name || r.original_title || r.original_name,
+            alternativeTitles: altTitles.length > 0 ? altTitles : undefined,
+            genres: summary.genres,
+            sourceProvider: 'tmdb',
+            synopsisEn: summary.synopsisEn,
+            explicitContentReviewStatus: 'approved',
+            catalogueEligibility: 'eligible',
+          };
+          return rec;
+        })
+        .filter((item) => {
+          if (contentType === 'movie' && item.kind !== 'movie') return false;
+          if (contentType === 'series' && item.kind !== 'series') return false;
+          if (contentType === 'short_drama' || contentType === 'swahili') return false;
+          return true;
+        });
+
+      return {
+        items: formatted,
+        chineseHints: Array.from(chineseHints).slice(0, 3),
+        status: formatted.length > 0 ? 'ok' : 'empty',
+      };
+    } catch (err) {
+      const isAbort = (err as Error)?.name === 'AbortError' || controller.signal.aborted;
+      return {
+        items: [],
+        chineseHints: [],
+        status: isAbort ? 'timeout' : 'error',
+        message: isAbort ? 'TMDB search timed out' : err instanceof Error ? err.message : 'TMDB search failed',
+      };
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onParentAbort);
+    }
+  }
+
+  async function queryHongniuLiveSearchProvider(
+    terms: string[],
+    contentType: string,
+    genre: string,
+    signal: AbortSignal
+  ): Promise<{
+    items: CatalogMediaRecord[];
+    status: 'ok' | 'empty' | 'timeout' | 'error';
+    message?: string;
+  }> {
+    const cleanTerms = Array.from(new Set(terms.map((t) => t.trim()).filter((t) => t.length >= 2))).slice(0, 3);
+    if (cleanTerms.length === 0) return { items: [], status: 'empty' };
+
+    const st = loadHongniuSyncState();
+    const endpoint = st.activeEndpoint || 'https://www.hongniuzy2.com/api.php/provide/vod/from/hnm3u8/at/josn/';
+    const store = loadHongniuCatalogueStore();
+    const overrides = loadAdminOverrides();
+
+    const controller = new AbortController();
+    const onParentAbort = () => controller.abort();
+    signal.addEventListener('abort', onParentAbort, { once: true });
+    const timer = setTimeout(() => controller.abort(), 3600);
+
+    try {
+      const resultsById = new Map<string, CatalogMediaRecord>();
+      let addedToStore = 0;
+
+      await Promise.all(
+        cleanTerms.map(async (wd) => {
+          const url = new URL(endpoint);
+          url.searchParams.set('ac', 'detail');
+          url.searchParams.set('wd', wd);
+          const res = await fetch(url.href, {
+            signal: controller.signal,
+            headers: { 'User-Agent': 'NeliPlaySearch/2.0', Accept: 'application/json, */*' },
+          });
+          if (!res.ok) throw new Error(`Hongniu HTTP ${res.status}`);
+          const data = (await res.json()) as { list?: Parameters<typeof normalizeHongniuVod>[0][] };
+          for (const raw of Array.isArray(data.list) ? data.list : []) {
+            const norm = normalizeHongniuVod(raw);
+            if (!norm) continue;
+            const merged = applyAdminOverrideToItem(norm, overrides[norm.id]);
+            if (!isMediaEligibleForPublicCatalog(merged)) continue;
+            if (!store[norm.id]) {
+              store[norm.id] = norm;
+              addedToStore += 1;
+            }
+            const cType = merged.contentType || (merged.kind === 'series' ? 'series' : 'movie');
+            if (contentType === 'movie' && cType !== 'movie') continue;
+            if (contentType === 'series' && cType !== 'series') continue;
+            if (contentType === 'anime' && cType !== 'anime') continue;
+            if (contentType === 'short_drama' && cType !== 'short_drama') continue;
+            if (contentType === 'swahili' && !merged.swahiliNarrated) continue;
+            if (genre !== 'All' && !matchesGenreFilter(merged, genre)) continue;
+            resultsById.set(merged.id, merged);
+          }
+        })
+      );
+
+      if (addedToStore > 0) {
+        saveHongniuCatalogueStore(store);
+      }
+      const items = Array.from(resultsById.values());
+      return { items, status: items.length > 0 ? 'ok' : 'empty' };
+    } catch (err) {
+      const isAbort = (err as Error)?.name === 'AbortError' || controller.signal.aborted;
+      return {
+        items: [],
+        status: isAbort ? 'timeout' : 'error',
+        message: isAbort ? 'Provider search timed out' : err instanceof Error ? err.message : 'Provider error',
+      };
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', onParentAbort);
+    }
+  }
+
+  function mergeAndRankSearchResults(
+    q: string,
+    lists: CatalogMediaRecord[][]
+  ): CatalogMediaRecord[] {
+    const byKey = new Map<string, CatalogMediaRecord>();
+    const seenTmdb = new Map<number, string>();
+    const seenIds = new Set<string>();
+
+    for (const list of lists) {
+      for (const item of list) {
+        if (seenIds.has(item.id)) continue;
+        // Prefer playable local/Hongniu stream over TMDB-only metadata card when same TMDB ID exists
+        if (item.tmdbId && seenTmdb.has(item.tmdbId)) {
+          const existingKey = seenTmdb.get(item.tmdbId)!;
+          const existing = byKey.get(existingKey);
+          if (existing && !existing.streamUrl && item.streamUrl) {
+            byKey.set(existingKey, {
+              ...item,
+              alternativeTitles: Array.from(
+                new Set([...(item.alternativeTitles || []), ...(existing.alternativeTitles || [])])
+              ),
+            });
+          }
+          continue;
+        }
+        const titleKey = `${normalizeSearchText(item.title)}::${item.year}`;
+        const dupByTitle = byKey.get(titleKey);
+        if (dupByTitle) {
+          if (!dupByTitle.streamUrl && item.streamUrl) {
+            byKey.set(titleKey, {
+              ...item,
+              tmdbId: item.tmdbId || dupByTitle.tmdbId,
+              image: item.image || dupByTitle.image,
+              backdropImage: item.backdropImage || dupByTitle.backdropImage,
+              alternativeTitles: Array.from(
+                new Set([...(item.alternativeTitles || []), ...(dupByTitle.alternativeTitles || [])])
+              ),
+            });
+          }
+          continue;
+        }
+        seenIds.add(item.id);
+        if (item.tmdbId) seenTmdb.set(item.tmdbId, titleKey);
+        byKey.set(titleKey, item);
+      }
+    }
+
+    const all = Array.from(byKey.values());
+    if (!q) return all;
+
+    return all
+      .map((item) => ({
+        item,
+        score:
+          scoreMediaSearchMatch(item, q) +
+          (item.streamUrl ? 65 : 0) +
+          (item.swahiliNarrated ? 12 : 0),
+      }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0))
+      .map((entry) => entry.item);
+  }
+
+  app.get('/api/search', async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const contentType = String(req.query.contentType || 'all').trim().toLowerCase();
+    const genre = String(req.query.genre || 'All').trim();
+    const page = Math.max(1, Number(req.query.page || 1) || 1);
+    const limit = Math.min(80, Math.max(6, Number(req.query.limit || 30) || 30));
+    const streamMode = String(req.query.stream || '') === '1';
+
+    if (q.length > 0 && q.length < 2) {
+      res.status(400).json({ error: 'Enter at least 2 characters to search', items: [], total: 0 });
+      return;
+    }
+
+    const cacheKey = `${q.toLowerCase()}::${contentType}::${genre.toLowerCase()}`;
+    const cached = unifiedSearchCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      const start = (page - 1) * limit;
+      const sliced = cached.items.slice(start, start + limit);
+      if (streamMode) {
+        res.writeHead(200, {
+          'Content-Type': 'application/x-ndjson; charset=utf-8',
+          'Cache-Control': 'no-cache',
+        });
+        res.write(
+          `${JSON.stringify({
+            type: 'done',
+            cached: true,
+            items: sliced,
+            total: cached.items.length,
+            page,
+            limit,
+            hasMore: start + limit < cached.items.length,
+            providers: cached.providers,
+          })}\n`
+        );
+        res.end();
+        return;
+      }
+      res.json({
+        cached: true,
+        items: sliced,
+        total: cached.items.length,
+        page,
+        limit,
+        hasMore: start + limit < cached.items.length,
+        providers: cached.providers,
+      });
+      return;
+    }
+
+    const reqAbort = new AbortController();
+    req.on('close', () => {
+      if (!res.writableFinished) reqAbort.abort();
+    });
+
+    const providerStatuses: CachedSearchResponse['providers'] = {};
+
+    if (streamMode) {
+      res.writeHead(200, {
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-cache',
+      });
+    }
+
+    // 1. Instant local+full-Hongniu index scan
+    const localStart = Date.now();
+    const localHits = runLocalCatalogSearch(q, contentType, genre);
+    providerStatuses.catalog = {
+      status: localHits.length > 0 ? 'ok' : 'empty',
+      count: localHits.length,
+      latencyMs: Date.now() - localStart,
+    };
+
+    if (streamMode && !reqAbort.signal.aborted) {
+      const initialSlice = localHits.slice(0, limit);
+      res.write(
+        `${JSON.stringify({
+          type: 'provider',
+          provider: 'catalog',
+          status: providerStatuses.catalog.status,
+          items: initialSlice,
+          totalSoFar: localHits.length,
+          latencyMs: providerStatuses.catalog.latencyMs,
+        })}\n`
+      );
+    }
+
+    // 2. Parallel external providers (TMDB & Live Hongniu API with cross-lingual Chinese alias fallback)
+    let tmdbHits: CatalogMediaRecord[] = [];
+    let hongniuLiveHits: CatalogMediaRecord[] = [];
+
+    if (q.length >= 2 && !reqAbort.signal.aborted) {
+      const tmdbStart = Date.now();
+      const hnStart = Date.now();
+      const crossChinese = getCrossLingualChineseTerms(q);
+
+      const tmdbPromise = queryTmdbSearchProvider(q, contentType, reqAbort.signal).then((r) => {
+        providerStatuses.tmdb = {
+          status: r.status,
+          count: r.items.length,
+          latencyMs: Date.now() - tmdbStart,
+          message: r.message,
+        };
+        tmdbHits = r.items;
+        if (streamMode && !reqAbort.signal.aborted) {
+          res.write(
+            `${JSON.stringify({
+              type: 'provider',
+              provider: 'tmdb',
+              status: r.status,
+              message: r.message,
+              items: mergeAndRankSearchResults(q, [localHits, tmdbHits, hongniuLiveHits]).slice(0, limit),
+              latencyMs: providerStatuses.tmdb.latencyMs,
+            })}\n`
+          );
+        }
+        return r;
+      });
+
+      const hongniuDirectPromise = queryHongniuLiveSearchProvider(
+        [q, ...crossChinese],
+        contentType,
+        genre,
+        reqAbort.signal
+      );
+
+      const [tmdbOutcome, hnDirectOutcome] = await Promise.all([tmdbPromise, hongniuDirectPromise]);
+      hongniuLiveHits = hnDirectOutcome.items;
+
+      // If TMDB revealed Chinese titles not yet queried on Hongniu, fetch them swiftly!
+      const extraChinese = tmdbOutcome.chineseHints.filter((h) => !crossChinese.includes(h));
+      let hnExtraStatus = hnDirectOutcome.status;
+      let hnExtraMsg = hnDirectOutcome.message;
+      if (extraChinese.length > 0 && !reqAbort.signal.aborted) {
+        const extraRes = await queryHongniuLiveSearchProvider(
+          extraChinese,
+          contentType,
+          genre,
+          reqAbort.signal
+        );
+        hongniuLiveHits = [...hongniuLiveHits, ...extraRes.items];
+        if (extraRes.items.length > 0) hnExtraStatus = 'ok';
+        else if (hnExtraStatus === 'empty') {
+          hnExtraStatus = extraRes.status;
+          hnExtraMsg = extraRes.message;
+        }
+      }
+
+      providerStatuses.hongniu = {
+        status: hongniuLiveHits.length > 0 ? 'ok' : hnExtraStatus,
+        count: hongniuLiveHits.length,
+        latencyMs: Date.now() - hnStart,
+        message: hnExtraMsg,
+      };
+    }
+
+    if (reqAbort.signal.aborted) return;
+
+    const mergedAll = mergeAndRankSearchResults(q, [localHits, hongniuLiveHits, tmdbHits]);
+    if (unifiedSearchCache.size >= 250) unifiedSearchCache.clear();
+    unifiedSearchCache.set(cacheKey, {
+      expiresAt: Date.now() + 3 * 60 * 1000,
+      items: mergedAll,
+      providers: providerStatuses,
+    });
+
+    const start = (page - 1) * limit;
+    const paged = mergedAll.slice(start, start + limit);
+
+    if (streamMode) {
+      res.write(
+        `${JSON.stringify({
+          type: 'done',
+          cached: false,
+          items: paged,
+          total: mergedAll.length,
+          page,
+          limit,
+          hasMore: start + limit < mergedAll.length,
+          providers: providerStatuses,
+        })}\n`
+      );
+      res.end();
+      return;
+    }
+
+    res.json({
+      cached: false,
+      items: paged,
+      total: mergedAll.length,
+      page,
+      limit,
+      hasMore: start + limit < mergedAll.length,
+      providers: providerStatuses,
+    });
+  });
+
+  // --- PART 3: Modular Server-Side Ollama AI Adapter & Grounded NeliPlay Movie Assistant ---
+  function getOllamaConfig(): { baseUrl: string; configuredModel: string } {
+    const rawUrl = process.env.OLLAMA_BASE_URL?.trim() || 'http://127.0.0.1:11434';
+    const cleanUrl = rawUrl.replace(/\/+$/, '');
+    const model = process.env.OLLAMA_MODEL?.trim() || 'qwen2.5:1.5b';
+    return { baseUrl: cleanUrl, configuredModel: model };
+  }
+
+  async function probeOllamaStatus(): Promise<{
+    connected: boolean;
+    model: string | null;
+    availableModels: string[];
+    reason: string;
+  }> {
+    const { baseUrl, configuredModel } = getOllamaConfig();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1600);
+    try {
+      const resp = await fetch(`${baseUrl}/api/tags`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (!resp.ok) {
+        return {
+          connected: false,
+          model: null,
+          availableModels: [],
+          reason: `Ollama responded with HTTP ${resp.status}`,
+        };
+      }
+      const data = (await resp.json()) as { models?: { name?: string }[] };
+      const models = (data.models || [])
+        .map((m) => String(m.name || '').trim())
+        .filter(Boolean);
+      const selectedModel = models.includes(configuredModel)
+        ? configuredModel
+        : models[0] || configuredModel;
+      return {
+        connected: true,
+        model: selectedModel,
+        availableModels: models,
+        reason:
+          models.length > 0
+            ? `Connected to Ollama (${selectedModel})`
+            : 'Ollama daemon is running, waiting for a pulled model',
+      };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Connection refused';
+      return {
+        connected: false,
+        model: null,
+        availableModels: [],
+        reason: msg.includes('abort')
+          ? 'Ollama service did not respond within timeout'
+          : 'Local Ollama runtime is not running on this host (container environment has 4GB RAM, 2 CPU, no GPU). Configure OLLAMA_BASE_URL to connect an external/desktop Ollama server.',
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  app.get('/api/ai/status', async (_req, res) => {
+    const status = await probeOllamaStatus();
+    res.json(status);
+  });
+
+  function findGroundedCatalogForAssistant(message: string): CatalogMediaRecord[] {
+    const { media } = loadCatalogData();
+    const lower = message.toLowerCase();
+
+    // Detect explicit language/category intents
+    const wantsSwahili = /\b(swahili|kiswahili|tafsiri|dj)\b/i.test(lower);
+    const wantsChinese = /\b(chinese|china|mandarin|cantonese|kichina|china)\b/i.test(lower);
+    const wantsShortDrama = /\b(short\s*drama|fupi|vertical|9:16|reel)\b/i.test(lower);
+    const wantsAnime = /\b(anime|donghua|cartoon|katuni)\b/i.test(lower);
+    const wantsSeries = /\b(series|tamthilia|episodes?|season)\b/i.test(lower);
+    const wantsNew = /\b(new|latest|2026|2025|mpya|hivi karibuni)\b/i.test(lower);
+
+    // Strip common conversational & already-parsed intent words to isolate topic/title/genre keywords
+    const stopWords = new Set([
+      'recommend', 'recommendations', 'show', 'me', 'some', 'find', 'search', 'looking', 'for',
+      'any', 'movies', 'movie', 'films', 'film', 'available', 'watch', 'on', 'neliplay', 'versions',
+      'do', 'you', 'have', 'which', 'what', 'are', 'the', 'best', 'top', 'in', 'with', 'please',
+      'nataka', 'filamu', 'za', 'naomba', 'tafuta', 'mpya', 'zenye', 'kuhusu', 'zipi', 'zipo',
+      'hapa', 'kwenye', 'nipe', 'pata', 'language', 'speaking',
+      'chinese', 'china', 'mandarin', 'cantonese', 'kichina',
+      'swahili', 'kiswahili', 'tafsiri',
+      'short', 'drama', 'dramas', 'anime', 'series', 'new', 'latest', '2026', '2025',
+    ]);
+    const extractedWords = normalizeSearchText(message)
+      .split(' ')
+      .filter((w) => w.length >= 2 && !stopWords.has(w));
+    const searchQuery = extractedWords.join(' ').trim();
+
+    let candidates = media.filter((item) => {
+      if (wantsSwahili && !item.swahiliNarrated) return false;
+      if (wantsChinese) {
+        const isZh =
+          item.country === 'China' ||
+          item.country === 'Hong Kong' ||
+          item.country === 'Taiwan' ||
+          item.language === 'Mandarin' ||
+          item.language === 'Cantonese' ||
+          /[\u4e00-\u9fff]/.test(item.originalTitle || '');
+        if (!isZh) return false;
+      }
+      if (wantsShortDrama && item.contentType !== 'short_drama') return false;
+      if (wantsAnime && item.contentType !== 'anime') return false;
+      if (wantsSeries && item.kind !== 'series') return false;
+      return true;
+    });
+
+    if (candidates.length === 0) candidates = media;
+
+    if (searchQuery) {
+      const scored = candidates
+        .map((item) => ({ item, score: scoreMediaSearchMatch(item, searchQuery) }))
+        .filter((e) => e.score > 0)
+        .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0));
+      if (scored.length > 0) {
+        return scored.slice(0, 8).map((e) => e.item);
+      }
+    }
+
+    return candidates
+      .slice()
+      .sort((a, b) => {
+        if (wantsNew && b.year !== a.year) return b.year - a.year;
+        const aFeat = a.featured || a.popular ? 1 : 0;
+        const bFeat = b.featured || b.popular ? 1 : 0;
+        if (aFeat !== bFeat) return bFeat - aFeat;
+        return (b.rating || 0) - (a.rating || 0);
+      })
+      .slice(0, 8);
+  }
+
+  app.post('/api/ai/chat', async (req, res) => {
+    const body = req.body as {
+      message?: string;
+      language?: string;
+      history?: { role?: string; content?: string }[];
+    };
+    const userMessage = String(body?.message || '').trim().slice(0, 600);
+    if (!userMessage) {
+      res.status(400).json({ error: 'Message is required' });
+      return;
+    }
+
+    const isSwahili =
+      body?.language === 'sw' ||
+      /\b(nipe|tafuta|filamu|tamthilia|habari|samahani|mpya|kiswahili|zipi|za)\b/i.test(userMessage);
+
+    // Always ground recommendations strictly from verified NeliPlay catalogue records
+    const matched = findGroundedCatalogForAssistant(userMessage);
+    const cards = matched.slice(0, 6).map((item) => ({
+      id: item.id,
+      contentId: item.contentId,
+      watchId: item.watchId,
+      shareId: item.shareId,
+      title: item.title,
+      originalTitle: item.originalTitle || null,
+      year: item.year,
+      country: item.country,
+      language: item.swahiliNarrated ? 'Swahili Narrated' : item.language,
+      swahiliNarrated: Boolean(item.swahiliNarrated),
+      contentType: item.contentType || item.kind,
+      genres: item.genres.slice(0, 3),
+      episodesCount: item.episodes?.length || null,
+      image: item.image || item.backdropImage || null,
+      rating: item.rating,
+    }));
+
+    const ollamaStatus = await probeOllamaStatus();
+
+    if (!ollamaStatus.connected || !ollamaStatus.model) {
+      const honestReply =
+        cards.length > 0
+          ? isSwahili
+            ? `Huduma ya Ollama AI haipo hewani kwenye seva hii kwa sasa (${ollamaStatus.reason}). Hata hivyo, nimekupatia majina ${cards.length} halisi kutoka kwenye orodha ya NeliPlay hapa chini:`
+            : `Ollama AI is currently offline on this host (${ollamaStatus.reason}). Here are ${cards.length} verified matching titles directly from NeliPlay's catalogue index:`
+          : isSwahili
+          ? `Huduma ya Ollama AI haipo hewani kwenye seva hii kwa sasa (${ollamaStatus.reason}), na hakuna kichwa kilicholingana moja kwa moja kwenye orodha ya NeliPlay.`
+          : `Ollama AI is currently offline on this host (${ollamaStatus.reason}), and no matching titles were found in NeliPlay's catalogue for "${userMessage}".`;
+
+      res.json({
+        ok: true,
+        ollamaConnected: false,
+        model: null,
+        offlineNotice: ollamaStatus.reason,
+        reply: honestReply,
+        recommendations: cards,
+      });
+      return;
+    }
+
+    // Ollama is live -> send strictly grounded catalog context
+    const { baseUrl } = getOllamaConfig();
+    const systemPrompt = [
+      'You are NeliPlay AI, the helpful movie discovery assistant for the NeliPlay streaming platform.',
+      isSwahili
+        ? 'Reply naturally in Swahili (concise, warm, accurate).'
+        : 'Reply concisely and helpfully in English (or match the user language).',
+      'STRICT GROUNDING RULES:',
+      '- Recommend ONLY titles present in the JSON CATALOGUE CONTEXT below.',
+      '- NEVER invent movies, actors, episodes, release years, or external URLs not listed below.',
+      '- Mention title, year, language/Swahili narration if present, and why it fits their request.',
+      '- If the catalogue context is empty, honestly say no exact match is currently in the NeliPlay catalog and suggest checking Search.',
+      '',
+      `CATALOGUE CONTEXT (${cards.length} verified NeliPlay records):`,
+      JSON.stringify(
+        cards.map((c) => ({
+          title: c.title,
+          originalTitle: c.originalTitle,
+          year: c.year,
+          type: c.contentType,
+          genres: c.genres,
+          language: c.language,
+          country: c.country,
+          episodes: c.episodesCount,
+        }))
+      ),
+    ].join('\n');
+
+    const safeHistory = Array.isArray(body?.history)
+      ? body.history
+          .slice(-4)
+          .filter((h) => h && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string')
+          .map((h) => ({
+            role: h.role as 'user' | 'assistant',
+            content: String(h.content).slice(0, 400),
+          }))
+      : [];
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 14000);
+    try {
+      const chatRes = await fetch(`${baseUrl}/api/chat`, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: ollamaStatus.model,
+          stream: false,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            ...safeHistory,
+            { role: 'user', content: userMessage },
+          ],
+          options: { temperature: 0.3, num_predict: 260 },
+        }),
+      });
+      if (!chatRes.ok) {
+        throw new Error(`Ollama returned HTTP ${chatRes.status}`);
+      }
+      const chatData = (await chatRes.json()) as { message?: { content?: string } };
+      const replyText = (chatData.message?.content || '').trim();
+      if (!replyText) throw new Error('Empty response from Ollama');
+
+      res.json({
+        ok: true,
+        ollamaConnected: true,
+        model: ollamaStatus.model,
+        reply: replyText,
+        recommendations: cards,
+      });
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'Ollama inference failed';
+      res.json({
+        ok: true,
+        ollamaConnected: false,
+        model: null,
+        offlineNotice: reason,
+        reply:
+          cards.length > 0
+            ? isSwahili
+              ? `Ollama AI imeshindwa kujibu kwa wakati (${reason}). Hapa chini ni majina ${cards.length} kutoka NeliPlay:`
+              : `Ollama AI could not respond (${reason}). Here are ${cards.length} matching titles from NeliPlay's catalogue:`
+            : isSwahili
+            ? `Ollama AI haipatikani (${reason}).`
+            : `Ollama AI is unavailable (${reason}).`,
+        recommendations: cards,
+      });
+    } finally {
+      clearTimeout(timer);
     }
   });
 

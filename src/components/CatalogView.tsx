@@ -17,6 +17,7 @@ import {
   resolveAudioOptionsForItem,
 } from '../data/catalog';
 import { MediaCard } from './MediaCard';
+import { matchesGenreFilter, scoreMediaSearchMatch } from '../lib/searchMatch';
 
 interface CatalogViewProps {
   contentType: Extract<ContentCategory, 'movie' | 'series' | 'anime' | 'short_drama'>;
@@ -30,7 +31,7 @@ interface CatalogViewProps {
   onToggleSave: (mediaId: string) => void;
 }
 
-const PAGE_SIZE = 24;
+const PAGE_SIZE = 48;
 
 export const CatalogView: React.FC<CatalogViewProps> = ({
   contentType,
@@ -55,7 +56,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [loadingMore, setLoadingMore] = useState<boolean>(false);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 240);
+    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 280);
     return () => window.clearTimeout(timer);
   }, [query]);
 
@@ -83,10 +84,9 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     };
   }, [filters.country, filters.genre, filters.year, localFilterOptions, serverFacets]);
 
-  // Local optimistic/offline slice matching current category + filters
+  // Local optimistic/offline slice matching current category + overlapping genres & partial keywords
   const localItems = useMemo(() => {
-    const normalizedQuery = debouncedQuery.toLowerCase();
-    return catalog.filter((item) => {
+    const baseFiltered = catalog.filter((item) => {
       const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
       if (cType !== contentType) return false;
       if (
@@ -95,7 +95,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       ) {
         return false;
       }
-      if (filters.genre !== 'All' && !item.genres.includes(filters.genre)) {
+      if (filters.genre !== 'All' && !matchesGenreFilter(item, filters.genre)) {
         return false;
       }
       if (filters.year !== 'All' && String(item.year) !== filters.year) {
@@ -109,20 +109,16 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         if (filters.audio === 'original' && !hasMain) return false;
         if (filters.audio === 'dual' && !(hasMain && hasSw)) return false;
       }
-
-      if (!normalizedQuery) return true;
-      return (
-        item.title.toLowerCase().includes(normalizedQuery) ||
-        (item.originalTitle || '').toLowerCase().includes(normalizedQuery) ||
-        item.country.toLowerCase().includes(normalizedQuery) ||
-        String(item.year).includes(normalizedQuery) ||
-        item.contentId.toLowerCase().includes(normalizedQuery) ||
-        item.watchId.toLowerCase().includes(normalizedQuery) ||
-        item.shareId.toLowerCase().includes(normalizedQuery) ||
-        item.genres.some((g) => g.toLowerCase().includes(normalizedQuery)) ||
-        item.cast.some((c) => c.name.toLowerCase().includes(normalizedQuery))
-      );
+      return true;
     });
+
+    if (!debouncedQuery) return baseFiltered;
+
+    return baseFiltered
+      .map((item) => ({ item, score: scoreMediaSearchMatch(item, debouncedQuery) }))
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score || b.item.year - a.item.year)
+      .map((entry) => entry.item);
   }, [
     catalog,
     contentType,

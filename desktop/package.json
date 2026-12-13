@@ -1,0 +1,16 @@
+{
+  "name": "neliplay-desktop",
+  "description": "NeliPlay Desktop — Movies, Series, Swahili Narrated & Live TV",
+  "private": true,
+  "version": "1.0.0",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "prepare-assets": "node prepare.cjs",
+    "desktop:win": "node prepare.cjs && electron-builder --win nsis portable --config electron-builder.yml",
+    "desktop:win:portable": "node prepare.cjs && electron-builder --win portable --config electron-builder.yml"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  }
+}

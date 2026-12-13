@@ -86,6 +86,9 @@ const AppDownloadModal = lazy(() =>
 const ShareTitleModal = lazy(() =>
   import('./components/ShareTitleModal').then((m) => ({ default: m.ShareTitleModal }))
 );
+const FloatingNeliAI = lazy(() =>
+  import('./components/FloatingNeliAI').then((m) => ({ default: m.FloatingNeliAI }))
+);
 
 const STORAGE_KEYS = {
   saved: 'neliplay_saved_ids_v2',
@@ -679,7 +682,7 @@ export default function App() {
       if (navigator.onLine) {
         refreshLiveCatalog();
       }
-    }, 3 * 60 * 1000);
+    }, 60 * 1000);
     return () => window.clearInterval(refreshTimer);
   }, [refreshLiveCatalog]);
 
@@ -1313,6 +1316,38 @@ export default function App() {
     }
   }, []);
 
+  const handleSelectAiRecommendation = useCallback(
+    async (card: { id: string; watchId?: string; contentId?: string }) => {
+      const localMatch = enrichedCatalog.find(
+        (m) =>
+          m.id === card.id ||
+          (card.watchId && m.watchId === card.watchId) ||
+          (card.contentId && m.contentId === card.contentId)
+      );
+      if (localMatch) {
+        handleOpenDetails(localMatch);
+        return;
+      }
+      const token = card.watchId || card.id;
+      try {
+        const res = await fetch(`/api/catalog/item/${encodeURIComponent(token)}`);
+        if (!res.ok) return;
+        const payload = (await res.json()) as {
+          item?: Parameters<typeof hydrateMediaList>[0][0];
+        };
+        if (payload.item) {
+          const [hydrated] = hydrateMediaList([payload.item], CAST_DIRECTORY);
+          if (hydrated) {
+            handleOpenDetails(hydrated);
+          }
+        }
+      } catch {
+        setToastMessage('Unable to load title details right now.');
+      }
+    },
+    [enrichedCatalog, handleOpenDetails]
+  );
+
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
 
@@ -1690,6 +1725,26 @@ export default function App() {
           />
         </Suspense>
       )}
+
+      {isOnline &&
+        !resolvingDeepLink &&
+        !(playerState && !isPlayerMinimized) &&
+        !pendingAudioChoice &&
+        !showAppDownload &&
+        !shareModalItem &&
+        activePage !== 'admin' && (
+          <Suspense fallback={null}>
+            <FloatingNeliAI
+              language={language}
+              avoidBottomRight={Boolean(
+                (playerState && isPlayerMinimized) ||
+                  (showRecommendation && !detailsItem && !playerState && activePage === 'home') ||
+                  Boolean(toastMessage)
+              )}
+              onSelectRecommendation={handleSelectAiRecommendation}
+            />
+          </Suspense>
+        )}
 
       <OfflineIndicator />
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}

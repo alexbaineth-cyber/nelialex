@@ -1,0 +1,50 @@
+appId: com.neliplay.desktop
+productName: NeliPlay Desktop
+copyright: Copyright © NeliPlay
+asar: true
+
+directories:
+  output: ../release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - build/**/*
+  - package.json
+  - "!release/**"
+  - "!node_modules/**"
+
+protocols:
+  - name: NeliPlay
+    schemes:
+      - neliplay
+
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+
+nsis:
+  artifactName: NeliPlay-Setup.exe
+  oneClick: false
+  perMachine: false
+  allowElevation: true
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: NeliPlay
+  runAfterFinish: true
+  deleteAppDataOnUninstall: false
+  uninstallDisplayName: NeliPlay Desktop
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+
+portable:
+  artifactName: NeliPlay-Portable.exe

@@ -403,6 +403,11 @@ export async function translateBatchWithGemini(
         item.translationStatus = 'translated';
         item.translationSource = 'tmdb';
         item.translationError = undefined;
+        if (item.explicitContentReviewStatus === 'manual_review') {
+          item.explicitContentReviewStatus = 'approved';
+          item.catalogueEligibility = 'eligible';
+          item.reviewReason = 'Confirmed non-explicit feature film via TMDB match';
+        }
 
         translationCache[item.id] = {
           sourceHash: hash,

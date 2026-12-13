@@ -287,12 +287,39 @@ export function saveHongniuSyncState(state: HongniuSyncState, immediate = false)
   }
 }
 
+let cachedTranslationCache: Record<string, TranslationCacheEntry> | null = null;
+let translationFlushTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function loadTranslationCache(): Record<string, TranslationCacheEntry> {
-  return readJsonSafe<Record<string, TranslationCacheEntry>>('translation-cache.json', {});
+  if (cachedTranslationCache) return cachedTranslationCache;
+  cachedTranslationCache = readJsonSafe<Record<string, TranslationCacheEntry>>(
+    'translation-cache.json',
+    {}
+  );
+  return cachedTranslationCache;
 }
 
-export function saveTranslationCache(cache: Record<string, TranslationCacheEntry>): void {
-  writeJsonSafe('translation-cache.json', cache);
+export function saveTranslationCache(
+  cache: Record<string, TranslationCacheEntry>,
+  immediate = false
+): void {
+  cachedTranslationCache = cache;
+  if (immediate) {
+    if (translationFlushTimer) {
+      clearTimeout(translationFlushTimer);
+      translationFlushTimer = null;
+    }
+    writeJsonSafe('translation-cache.json', cache);
+    return;
+  }
+  if (!translationFlushTimer) {
+    translationFlushTimer = setTimeout(() => {
+      translationFlushTimer = null;
+      if (cachedTranslationCache) {
+        writeJsonSafe('translation-cache.json', cachedTranslationCache);
+      }
+    }, 3000);
+  }
 }
 
 export interface TmdbCacheRecord {
@@ -313,12 +340,33 @@ export interface TmdbCacheRecord {
   status: 'matched' | 'unmatched';
 }
 
+let cachedTmdbCache: Record<string, TmdbCacheRecord> | null = null;
+let tmdbFlushTimer: ReturnType<typeof setTimeout> | null = null;
+
 export function loadTmdbCache(): Record<string, TmdbCacheRecord> {
-  return readJsonSafe<Record<string, TmdbCacheRecord>>('tmdb-cache.json', {});
+  if (cachedTmdbCache) return cachedTmdbCache;
+  cachedTmdbCache = readJsonSafe<Record<string, TmdbCacheRecord>>('tmdb-cache.json', {});
+  return cachedTmdbCache;
 }
 
-export function saveTmdbCache(cache: Record<string, TmdbCacheRecord>): void {
-  writeJsonSafe('tmdb-cache.json', cache);
+export function saveTmdbCache(cache: Record<string, TmdbCacheRecord>, immediate = false): void {
+  cachedTmdbCache = cache;
+  if (immediate) {
+    if (tmdbFlushTimer) {
+      clearTimeout(tmdbFlushTimer);
+      tmdbFlushTimer = null;
+    }
+    writeJsonSafe('tmdb-cache.json', cache);
+    return;
+  }
+  if (!tmdbFlushTimer) {
+    tmdbFlushTimer = setTimeout(() => {
+      tmdbFlushTimer = null;
+      if (cachedTmdbCache) {
+        writeJsonSafe('tmdb-cache.json', cachedTmdbCache);
+      }
+    }, 3000);
+  }
 }
 
 export function loadAdminOverrides(): Record<string, AdminItemOverride> {

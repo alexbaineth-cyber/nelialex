@@ -127,6 +127,8 @@ interface DashboardPayload {
     duplicateCount: number;
     incompleteCount: number;
     embeddedAdCount: number;
+    manualReviewCount?: number;
+    excludedCount?: number;
   };
   items: {
     list: MediaItem[];
@@ -206,6 +208,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [editAspect, setEditAspect] = useState<'auto' | '16:9' | '9:16'>('auto');
   const [editVisibility, setEditVisibility] = useState<'public' | 'hidden'>('public');
   const [editRightsVerified, setEditRightsVerified] = useState(true);
+  const [editReviewStatus, setEditReviewStatus] = useState<'approved' | 'manual_review' | 'rejected'>('approved');
   const [editAdConfig, setEditAdConfig] = useState<AdSkipConfig>({
     hasEmbeddedAd: false,
     adDurationSeconds: 330,
@@ -337,6 +340,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     setEditAspect(item.videoAspectRatio || 'auto');
     setEditVisibility(item.visibility || 'public');
     setEditRightsVerified(Boolean(item.rightsVerified));
+    setEditReviewStatus(item.explicitContentReviewStatus || 'approved');
     setEditAdConfig(
       item.adConfig || {
         hasEmbeddedAd: false,
@@ -361,6 +365,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         videoAspectRatio: editAspect,
         visibility: editVisibility,
         rightsVerified: editRightsVerified,
+        explicitContentReviewStatus: editReviewStatus,
         adConfig: editAdConfig,
       },
       'override',
@@ -783,6 +788,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   <option value="incomplete">Incomplete / Untranslated</option>
                   <option value="duplicates">Potential Duplicates</option>
                   <option value="embedded_ad">Skip-Ad Enabled</option>
+                  <option value="manual_review">
+                    Manual Review ({dashboard.diagnostics.manualReviewCount || 0})
+                  </option>
+                  <option value="excluded">
+                    Excluded / Explicit ({dashboard.diagnostics.excludedCount || 0})
+                  </option>
                 </select>
               </div>
 
@@ -1581,6 +1592,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   />
                   <span>Rights Verified</span>
                 </label>
+
+                <select
+                  aria-label="Content Policy Status"
+                  value={editReviewStatus}
+                  onChange={(e) =>
+                    setEditReviewStatus(e.target.value as 'approved' | 'manual_review' | 'rejected')
+                  }
+                  className="rounded-lg border border-white/15 bg-[#0A0A0F] px-2.5 py-1.5 text-xs text-white"
+                >
+                  <option value="approved">Policy: Approved (Eligible)</option>
+                  <option value="manual_review">Policy: Manual Review</option>
+                  <option value="rejected">Policy: Excluded (Explicit)</option>
+                </select>
               </div>
 
               {/* Per-Movie Embedded Ad Skip Configuration */}
