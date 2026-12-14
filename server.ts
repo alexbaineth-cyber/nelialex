@@ -875,6 +875,7 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
   let desc = '';
   let imgUrl = `${origin}/assets/aistudio/238be2bf-f63f-41b4-a382-befa1d4309ba_1850ae2d.jpg`;
   let canonicalUrl = `${origin}${reqPath === '/' ? '/' : reqPath}`;
+  let appDeepLinkUrl = '';
   let jsonLdPayload: Record<string, unknown> | null = null;
 
   // 1. Live TV Channel Watch Page (/live/:watchId)
@@ -892,6 +893,7 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
       desc = `Stream ${ch.name} (${ch.categoryEn}) live in HD on NeliPlay. ${ch.descriptionEn}`;
       imgUrl = ch.previewImage.startsWith('http') ? ch.previewImage : `${origin}${ch.previewImage}`;
       canonicalUrl = `${origin}/live/${ch.watchId}`;
+      appDeepLinkUrl = `neliplay://live/${encodeURIComponent(ch.watchId)}`;
       jsonLdPayload = {
         '@context': 'https://schema.org',
         '@type': 'BroadcastService',
@@ -1010,6 +1012,7 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
           imgUrl = socialArt.startsWith('http') ? socialArt : `${origin}${socialArt}`;
         }
         canonicalUrl = `${origin}/watch/${item.watchId}`;
+        appDeepLinkUrl = `neliplay://watch/${encodeURIComponent(item.watchId)}`;
         jsonLdPayload = {
           '@context': 'https://schema.org',
           '@type': item.kind === 'series' ? 'TVSeries' : 'Movie',
@@ -1067,6 +1070,19 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
       /<meta\s+name="twitter:image"\s+content="[^"]*"\s*\/?>/i,
       `<meta name="twitter:image" content="${escapeHtml(imgUrl)}" />`
     );
+
+  if (appDeepLinkUrl) {
+    const androidPkg = process.env.ANDROID_APP_PACKAGE?.trim() || 'com.neliplay.app';
+    const appLinkMeta = [
+      `<meta property="al:android:url" content="${escapeHtml(appDeepLinkUrl)}" />`,
+      `<meta property="al:android:package" content="${escapeHtml(androidPkg)}" />`,
+      `<meta property="al:android:app_name" content="NeliPlay" />`,
+      `<meta property="al:ios:url" content="${escapeHtml(appDeepLinkUrl)}" />`,
+      `<meta property="al:ios:app_name" content="NeliPlay" />`,
+      `<meta property="al:web:url" content="${escapeHtml(canonicalUrl)}" />`,
+    ].join('\n    ');
+    out = out.replace('</head>', `    ${appLinkMeta}\n  </head>`);
+  }
 
   if (jsonLdPayload) {
     out = out.replace(
@@ -1231,7 +1247,7 @@ async function startServer() {
     );
     const rawFingerprints = (process.env.ANDROID_SHA256_FINGERPRINT || '')
       .split(',')
-      .map((s) => s.trim())
+      .map((s) => s.trim().toUpperCase())
       .filter(Boolean);
     const fingerprints =
       rawFingerprints.length > 0
@@ -1239,7 +1255,11 @@ async function startServer() {
         : ['REPLACE_WITH_YOUR_RELEASE_SHA256_CERT_FINGERPRINT'];
     res
       .status(200)
-      .set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+      .set({
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600',
+        'Access-Control-Allow-Origin': '*',
+      })
       .json(
         packageNames.map((packageName) => ({
           relation: ['delegate_permission/common.handle_all_urls'],
@@ -1257,7 +1277,11 @@ async function startServer() {
     const bundleId = process.env.APPLE_BUNDLE_ID?.trim() || 'com.neliplay.app';
     res
       .status(200)
-      .set({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' })
+      .set({
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600',
+        'Access-Control-Allow-Origin': '*',
+      })
       .json({
         applinks: {
           apps: [],
@@ -4747,6 +4771,10 @@ ${liveUrls}
         orientation: 'any',
         start_url: '/',
         scope: '/',
+        handle_links: 'preferred',
+        launch_handler: {
+          client_mode: ['focus-existing', 'auto'],
+        },
         icons: [
           { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -31,6 +31,10 @@ export default defineConfig(() => {
           orientation: 'any',
           start_url: '/',
           scope: '/',
+          handle_links: 'preferred',
+          launch_handler: {
+            client_mode: ['focus-existing', 'auto'],
+          },
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -51,12 +55,14 @@ export default defineConfig(() => {
               purpose: 'maskable',
             },
           ],
-        },
+        } as Record<string, unknown>,
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'pwa-*.png', 'apple-touch-icon.png'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           navigateFallbackDenylist: [
             /^\/api\//,
+            /^\/\.well-known\//,
+            /^\/google.*\.html$/,
             /^\/sitemap\.xml$/,
             /^\/robots\.txt$/,
             /^\/data\.txt$/,

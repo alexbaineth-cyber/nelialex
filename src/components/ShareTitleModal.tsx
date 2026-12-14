@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { LanguageCode, MediaItem } from '../types/media';
 import { PosterVisual } from './BrandMark';
+import { getBestAppLaunchHref } from '../lib/deepLink';
 
 interface ShareTitleModalProps {
   item: MediaItem;
@@ -34,7 +35,11 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
       ? `${window.location.origin}/watch/${encodeURIComponent(item.watchId)}?s=${encodeURIComponent(item.shareId)}`
       : `/watch/${item.watchId}`;
 
-  const appDeepLink = `neliplay://watch/${encodeURIComponent(item.watchId)}`;
+  const appDeepLink = getBestAppLaunchHref({
+    kind: 'watch',
+    token: item.watchId,
+    shareId: item.shareId,
+  });
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

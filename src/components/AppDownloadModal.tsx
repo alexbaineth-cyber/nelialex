@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { LanguageCode, MediaItem } from '../types/media';
 import { PWAInstallButton } from './PWAInstallButton';
+import { getBestAppLaunchHref } from '../lib/deepLink';
 
 interface AppDownloadModalProps {
   item?: MediaItem;
@@ -66,7 +67,13 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
   });
 
   const watchUrl = item ? `${window.location.origin}/watch/${encodeURIComponent(item.watchId)}` : '';
-  const appDeepLink = item ? `neliplay://watch/${encodeURIComponent(item.watchId)}` : '';
+  const appDeepLink = item
+    ? getBestAppLaunchHref({
+        kind: 'watch',
+        token: item.watchId,
+        shareId: item.shareId,
+      })
+    : '';
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {

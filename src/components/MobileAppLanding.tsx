@@ -14,9 +14,15 @@ import {
   WifiOff,
   Zap,
 } from 'lucide-react';
-import { LanguageCode, MediaItem } from '../types/media';
+import { LanguageCode, LiveChannel, MediaItem } from '../types/media';
 import { NeliBrandWordmark, NeliLogoMark, PosterVisual } from './BrandMark';
 import { PWAInstallButton } from './PWAInstallButton';
+import {
+  DeepLinkTarget,
+  attemptAutoLaunchNeliPlayApp,
+  getBestAppLaunchHref,
+  parseCurrentDeepLinkTarget,
+} from '../lib/deepLink';
 
 interface GitHubLatestRelease {
   tagName: string | null;
@@ -34,6 +40,8 @@ interface MobileAppLandingProps {
   catalog: MediaItem[];
   language: LanguageCode;
   deepLinkItem?: MediaItem | null;
+  deepLinkChannel?: LiveChannel | null;
+  resolvingDeepLink?: boolean;
   onChangeLanguage: (lang: LanguageCode) => void;
   onVisitWebsite?: () => void;
 }
@@ -50,6 +58,8 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
   catalog,
   language,
   deepLinkItem,
+  deepLinkChannel,
+  resolvingDeepLink = false,
   onChangeLanguage,
   onVisitWebsite,
 }) => {
@@ -85,6 +95,34 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
       cancelled = true;
     };
   }, []);
+
+  const activeDeepLinkTarget = useMemo<DeepLinkTarget | null>(() => {
+    if (deepLinkChannel) {
+      return {
+        kind: 'live',
+        token: deepLinkChannel.watchId || deepLinkChannel.id,
+        shareId: deepLinkChannel.shareId,
+      };
+    }
+    if (deepLinkItem) {
+      return {
+        kind: 'watch',
+        token: deepLinkItem.watchId || deepLinkItem.id,
+        shareId: deepLinkItem.shareId,
+      };
+    }
+    return parseCurrentDeepLinkTarget();
+  }, [deepLinkChannel, deepLinkItem]);
+
+  useEffect(() => {
+    if (!activeDeepLinkTarget || resolvingDeepLink) return;
+    attemptAutoLaunchNeliPlayApp(activeDeepLinkTarget);
+  }, [activeDeepLinkTarget, resolvingDeepLink]);
+
+  const appLaunchHref = useMemo(() => {
+    if (!activeDeepLinkTarget) return 'neliplay://';
+    return getBestAppLaunchHref(activeDeepLinkTarget);
+  }, [activeDeepLinkTarget]);
 
   const qrTargetUrl = releaseInfo.apkDownloadUrl || GITHUB_LATEST_URL;
 
@@ -236,6 +274,89 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
       </header>
 
       <main className="mx-auto w-full max-w-lg flex-1 px-4 pt-5 pb-8 space-y-6">
+        {/* Resolving Shared Link Banner */}
+        {resolvingDeepLink && !deepLinkItem && !deepLinkChannel && (
+          <section
+            aria-live="polite"
+            className="rounded-xl border border-white/12 bg-[#111117] p-4 shadow-2xl flex items-center gap-3"
+          >
+            <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#F41E83] border-t-transparent shrink-0" />
+            <div className="min-w-0">
+              <p className="font-display text-sm font-bold text-white">
+                {isSw ? 'Inafungua link kwenye NeliPlay...' : 'Opening shared link on NeliPlay...'}
+              </p>
+              <p className="text-xs text-zinc-400">
+                {isSw
+                  ? 'Tunahakikisha kama una App ya NeliPlay kwenye simu yako.'
+                  : 'Checking for installed NeliPlay App on your device.'}
+              </p>
+            </div>
+          </section>
+        )}
+
+        {/* Shared Live Channel Spotlight */}
+        {deepLinkChannel && (
+          <section
+            aria-label={deepLinkChannel.name}
+            className="rounded-xl border border-white/12 bg-[#111117] p-4 shadow-2xl space-y-4"
+          >
+            <div className="flex gap-3.5 items-center">
+              <div className="w-24 aspect-video shrink-0 overflow-hidden rounded-lg bg-[#181820] ring-1 ring-white/12 shadow-lg">
+                <img
+                  src={deepLinkChannel.previewImage}
+                  alt={deepLinkChannel.name}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F41E83]">
+                  {isSw ? 'Umetumiwa Chaneli ya Live TV' : 'Shared Live TV Channel'}
+                </p>
+                <h2 className="font-display text-lg font-bold tracking-tight text-white leading-snug line-clamp-1">
+                  {deepLinkChannel.name}
+                </h2>
+                <p className="text-xs text-zinc-400 line-clamp-2">
+                  {isSw ? deepLinkChannel.descriptionSw : deepLinkChannel.descriptionEn}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 pt-0.5">
+              <a
+                href={appLaunchHref}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white shadow-lg transition-colors min-h-[46px]"
+              >
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                <span>{isSw ? 'Fungua Ndani ya NeliPlay App' : 'Open Directly in NeliPlay App'}</span>
+              </a>
+
+              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
+                {onVisitWebsite && (
+                  <button
+                    type="button"
+                    onClick={onVisitWebsite}
+                    className="flex items-center justify-center gap-1.5 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-3 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
+                  >
+                    <Tv className="h-3.5 w-3.5 shrink-0" />
+                    <span>{isSw ? 'Tazama Kwenye Simu' : 'Watch Live Here'}</span>
+                  </button>
+                )}
+
+                <a
+                  href={releaseInfo.apkDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={releaseInfo.apkName || undefined}
+                  className="flex items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/8 hover:bg-white/14 px-3 py-2.5 text-xs font-semibold text-white min-h-[42px] transition-colors"
+                >
+                  <Download className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
+                  <span>{isSw ? 'Pakua App (APK)' : 'Download APK'}</span>
+                </a>
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Shared Title Poster Spotlight (shown when visitor opens a WhatsApp / Facebook / QR link) */}
         {deepLinkItem && (
           <section
@@ -266,25 +387,25 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
 
             <div className="space-y-2 pt-0.5">
               <a
-                href={releaseInfo.apkDownloadUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                download={releaseInfo.apkName || undefined}
+                href={appLaunchHref}
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white shadow-lg transition-colors min-h-[46px]"
               >
-                <Download className="h-4 w-4 shrink-0" />
+                <ExternalLink className="h-4 w-4 shrink-0" />
                 <span>
-                  {isSw ? 'Pakua NeliPlay App Kutazama' : 'Download NeliPlay App'}
+                  {isSw ? 'Fungua Moja kwa Moja Ndani ya App' : 'Open Directly in NeliPlay App'}
                 </span>
               </a>
 
               <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
                 <a
-                  href={`neliplay://watch/${encodeURIComponent(deepLinkItem.watchId)}`}
+                  href={releaseInfo.apkDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  download={releaseInfo.apkName || undefined}
                   className="flex items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/8 hover:bg-white/14 px-3 py-2.5 text-xs font-semibold text-white min-h-[42px] transition-colors"
                 >
-                  <ExternalLink className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
-                  <span>{isSw ? 'Fungua ndani ya App' : 'Open in App'}</span>
+                  <Download className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
+                  <span>{isSw ? 'Pakua NeliPlay App' : 'Download APK'}</span>
                 </a>
 
                 {onVisitWebsite ? (
@@ -294,7 +415,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
                     className="flex items-center justify-center gap-1.5 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-3 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
                   >
                     <Globe className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isSw ? 'Tembelea Tovuti' : 'Visit Website'}</span>
+                    <span>{isSw ? 'Tazama Hapa' : 'Watch on Web'}</span>
                   </button>
                 ) : (
                   <button

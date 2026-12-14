@@ -72,6 +72,7 @@ import {
   useAgeVerification,
 } from './lib/ageVerification';
 import { MobileAppLanding } from './components/MobileAppLanding';
+import { isInstalledAppContext } from './lib/deepLink';
 
 const CatalogView = lazy(() =>
   import('./components/CatalogView').then((m) => ({ default: m.CatalogView }))
@@ -609,6 +610,7 @@ export default function App() {
   const [showAppDownload, setShowAppDownload] = useState(false);
   const [shareModalItem, setShareModalItem] = useState<MediaItem | null>(null);
   const [allowMobileWeb, setAllowMobileWeb] = useState(false);
+  const [isInstalledApp, setIsInstalledApp] = useState(() => isInstalledAppContext());
   const { verified: isAgeVerified } = useAgeVerification();
   const [ageGatePrompt, setAgeGatePrompt] = useState<{
     titleContext?: string;
@@ -624,7 +626,18 @@ export default function App() {
     const onChange = (e: MediaQueryListEvent) => setIsMobileViewport(e.matches);
     setIsMobileViewport(mql.matches);
     mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
+
+    const standaloneMql = window.matchMedia('(display-mode: standalone)');
+    const syncAppContext = () => setIsInstalledApp(isInstalledAppContext());
+    syncAppContext();
+    standaloneMql.addEventListener('change', syncAppContext);
+    window.addEventListener('appinstalled', syncAppContext);
+
+    return () => {
+      mql.removeEventListener('change', onChange);
+      standaloneMql.removeEventListener('change', syncAppContext);
+      window.removeEventListener('appinstalled', syncAppContext);
+    };
   }, []);
 
   useEffect(() => {
@@ -924,6 +937,60 @@ export default function App() {
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
+  }, [catalog]);
+
+  // Support Chromium PWA Launch Handler (links tapped in WhatsApp open inside running PWA window)
+  useEffect(() => {
+    const win = window as unknown as {
+      launchQueue?: {
+        setConsumer: (cb: (params: { targetURL?: string }) => void) => void;
+      };
+    };
+    if (!win.launchQueue?.setConsumer) return;
+
+    win.launchQueue.setConsumer((launchParams) => {
+      if (!launchParams?.targetURL) return;
+      try {
+        const parsed = new URL(launchParams.targetURL, window.location.origin);
+        if (parsed.origin !== window.location.origin) return;
+        const targetPath = `${parsed.pathname}${parsed.search}${parsed.hash}`;
+        window.history.replaceState({}, '', targetPath);
+        setIsInstalledApp(true);
+
+        const next = resolveInitialRoute(catalog, LIVE_CHANNELS);
+        setActivePage(next.page);
+        setDetailsItem(next.item);
+        setActiveWatchChannel(next.liveChannel);
+        setCatalogFilters(next.filters);
+
+        if (!next.item && !next.liveChannel && next.hasWatchToken && next.candidateTokens.length > 0) {
+          setResolvingDeepLink(true);
+          void (async () => {
+            try {
+              for (const tok of next.candidateTokens) {
+                const res = await fetch(`/api/catalog/item/${encodeURIComponent(tok)}`);
+                if (!res.ok) continue;
+                const data = (await res.json()) as {
+                  item?: Parameters<typeof hydrateMediaList>[0][0];
+                };
+                if (data.item) {
+                  const [hydrated] = hydrateMediaList([data.item], CAST_DIRECTORY);
+                  if (hydrated) {
+                    setDetailsItem(hydrated);
+                    setActivePage('home');
+                    break;
+                  }
+                }
+              }
+            } finally {
+              setResolvingDeepLink(false);
+            }
+          })();
+        }
+      } catch {
+        // Ignore invalid targetURL
+      }
+    });
   }, [catalog]);
 
   // Firebase Auth listener + redirect sign-in completion
@@ -1471,12 +1538,14 @@ export default function App() {
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
 
-  if (isMobileViewport && !allowMobileWeb) {
+  if (isMobileViewport && !allowMobileWeb && !isInstalledApp) {
     return (
       <MobileAppLanding
         catalog={enrichedCatalog}
         language={language}
         deepLinkItem={detailsItem}
+        deepLinkChannel={activeWatchChannel}
+        resolvingDeepLink={resolvingDeepLink}
         onChangeLanguage={handleSelectLanguage}
         onVisitWebsite={() => setAllowMobileWeb(true)}
       />
