@@ -33,6 +33,11 @@ import {
   signOutUser,
 } from './lib/firebase';
 import { slugifyCategory, updateDocumentSeo } from './lib/seo';
+import {
+  trackContentDetailsView,
+  trackLiveChannelWatch,
+  trackPageView,
+} from './lib/analytics';
 import { TmdbDiscoverySignal, getRecommendedMovies } from './lib/recommendations';
 import {
   DownloadTask,
@@ -503,7 +508,7 @@ function resolveInitialRoute(
     };
   }
 
-  if (path === '/admin') {
+  if (path === '/123/admin') {
     return { page: 'admin', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
   if (path === '/my-list' || path === '/saved') {
@@ -903,6 +908,9 @@ export default function App() {
       activeLiveChannel: activeWatchChannel,
       filters: catalogFilters,
     });
+    const currentPath =
+      typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/';
+    trackPageView(currentPath, typeof document !== 'undefined' ? document.title : 'NeliPlay');
   }, [activePage, activeWatchChannel, catalogFilters, detailsItem]);
 
   // Support browser back/forward navigation
@@ -1045,7 +1053,7 @@ export default function App() {
       live: '/live',
       search: '/search',
       saved: '/my-list',
-      admin: '/admin',
+      admin: '/123/admin',
     };
     pushPath(pathMap[page]);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1150,6 +1158,7 @@ export default function App() {
         setActiveWatchChannel(null);
         setDetailsItem(item);
         pushPath(`/watch/${item.watchId}`);
+        trackContentDetailsView(item);
         window.scrollTo({ top: 0, behavior: 'smooth' });
       });
     },
@@ -1168,7 +1177,7 @@ export default function App() {
       live: '/live',
       search: '/search',
       saved: '/my-list',
-      admin: '/admin',
+      admin: '/123/admin',
     };
     pushPath(pathMap[activePage]);
   }, [activePage]);
@@ -1407,6 +1416,7 @@ export default function App() {
     setActiveWatchChannel(target);
     setActivePage('live');
     pushPath(`/live/${target.watchId}`);
+    trackLiveChannelWatch(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -1554,6 +1564,7 @@ export default function App() {
                         onVerified: () => setToastMessage('Adult Theme (18+) unlocked'),
                       })
                     }
+                    isGlobalPlayerOpen={Boolean(playerState)}
                   />
                 )}
 

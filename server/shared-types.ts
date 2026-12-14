@@ -104,6 +104,8 @@ export interface ServerMediaRecord {
   streamDomainKey?: string;
   streamPath?: string;
   sourceProvider?: string;
+  bunnyLibraryId?: string;
+  bunnyVideoId?: string;
   audioTracks?: ServerAudioTrackRecord[];
   playbackVersions?: ServerPlaybackVersionRecord[];
   synopsisEn: string;
@@ -234,6 +236,9 @@ export interface MeasuredTelemetryStore {
   downloadErrors: number;
   totalPlays: number;
   viewCountsById: Record<string, number>;
+  totalPageViews?: number;
+  pageViewsByPath?: Record<string, number>;
+  recentVisitors?: Record<string, number>;
   recentEvents: {
     type: 'play' | 'playback_error' | 'download_success' | 'download_error';
     mediaId: string;

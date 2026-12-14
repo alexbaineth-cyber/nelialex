@@ -34,6 +34,7 @@ import {
   VideoQualityPref,
 } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
+import { trackContentWatchStart } from '../lib/analytics';
 import {
   getAdaptiveHlsConfig,
   getNavigatorConnection,
@@ -251,23 +252,35 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     selectedAudioTrack || availableAudioTracks[0]
   );
 
+  const versionEpisodes = useMemo(
+    () =>
+      activeTrack?.episodes && activeTrack.episodes.length > 0
+        ? activeTrack.episodes
+        : item.episodes || [],
+    [activeTrack?.episodes, item.episodes]
+  );
+
   const [activeEpisodeId, setActiveEpisodeId] = useState<string | undefined>(
-    episodeId || item.episodes?.[0]?.id
+    episodeId || versionEpisodes[0]?.id
   );
 
   const activeEpisodeIndex = useMemo(() => {
-    if (!item.episodes || item.episodes.length === 0) return -1;
-    const idx = item.episodes.findIndex((ep) => ep.id === activeEpisodeId);
+    if (versionEpisodes.length === 0) return -1;
+    const idx = versionEpisodes.findIndex((ep) => ep.id === activeEpisodeId);
     return idx >= 0 ? idx : 0;
-  }, [activeEpisodeId, item.episodes]);
+  }, [activeEpisodeId, versionEpisodes]);
 
   const activeEpisode = useMemo(
-    () => (activeEpisodeIndex >= 0 && item.episodes ? item.episodes[activeEpisodeIndex] : undefined),
-    [activeEpisodeIndex, item.episodes]
+    () => (activeEpisodeIndex >= 0 ? versionEpisodes[activeEpisodeIndex] : undefined),
+    [activeEpisodeIndex, versionEpisodes]
   );
 
   const hasPrevEpisode = activeEpisodeIndex > 0;
-  const hasNextEpisode = Boolean(item.episodes && activeEpisodeIndex >= 0 && activeEpisodeIndex < item.episodes.length - 1);
+  const hasNextEpisode = Boolean(
+    versionEpisodes.length > 0 &&
+      activeEpisodeIndex >= 0 &&
+      activeEpisodeIndex < versionEpisodes.length - 1
+  );
 
   const [autoNextEnabled, setAutoNextEnabled] = useState<boolean>(autoplayNext);
   const [offlineBlobUrl, setOfflineBlobUrl] = useState<string | null>(null);
@@ -417,6 +430,12 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     if (playReportedRef.current !== key) {
       playReportedRef.current = key;
       reportTelemetry('play');
+      const matchedEp = item.episodes?.find((ep) => ep.id === activeEpisodeId);
+      trackContentWatchStart(
+        item,
+        matchedEp?.titleEn || matchedEp?.titleSw,
+        activeTrack?.versionLabel || activeTrack?.languageName || item.language
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, activeEpisodeId]);
@@ -479,8 +498,8 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   };
 
   const switchEpisodeByIndex = (nextIdx: number) => {
-    if (!item.episodes || nextIdx < 0 || nextIdx >= item.episodes.length) return;
-    const ep = item.episodes[nextIdx];
+    if (nextIdx < 0 || nextIdx >= versionEpisodes.length) return;
+    const ep = versionEpisodes[nextIdx];
     pendingSeekSecRef.current = 0;
     setActiveEpisodeId(ep.id);
     setCurrentTime(0);
@@ -495,9 +514,11 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     setUseHlsSiblingFallback(false);
     hlsRecoverAttemptsRef.current = 0;
     setHlsLevels([]);
-    setIsBuffering(resolvedStream?.kind === 'hls' || resolvedStream?.kind === 'video');
+    const isMediaStream = resolvedStream?.kind === 'hls' || resolvedStream?.kind === 'video';
+    setIsBuffering(Boolean(isMediaStream));
+    if (!resolvedStream) setIsPlaying(false);
     setBufferPercent(4);
-  }, [resolvedStream?.preferProxy, resolvedStream?.rawUrl, resolvedStream?.url, resolvedStream?.kind]);
+  }, [resolvedStream]);
 
   // Smooth progressive feedback (1% -> 95%) while waiting for network packets so user sees active loading
   useEffect(() => {
@@ -1695,12 +1716,12 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 </p>
               </div>
 
-              {item.episodes && item.episodes.length > 0 && (
+              {versionEpisodes.length > 0 && (
                 <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs text-zinc-300">
                   <span>
                     {activeEpisode
-                      ? `Ep ${activeEpisode.number} / ${item.episodes.length}`
-                      : `${item.episodes.length} Episodes`}
+                      ? `Ep ${activeEpisode.number} / ${versionEpisodes.length}`
+                      : `${versionEpisodes.length} Episodes`}
                   </span>
                   <label className="inline-flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -1833,8 +1854,22 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   className="h-full w-full object-contain bg-black"
                 />
               ) : (
-                <div className="relative h-full w-full bg-black">
+                <div className="relative h-full w-full bg-black flex items-center justify-center">
                   <PosterVisual item={item} variant="poster" priority />
+                  {!resolvedStream && (
+                    <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 bg-black/80 px-5 text-center backdrop-blur-sm">
+                      <p className="font-display text-sm font-bold text-white">
+                        {language === 'sw' ? 'Chanzo cha video hakipatikani kwa sasa' : 'Streaming source unavailable'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={onClose}
+                        className="rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-2 text-xs font-bold text-white transition-colors"
+                      >
+                        {t.close}
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1847,9 +1882,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             >
               <div className="flex items-center justify-between gap-2">
                 <p className="font-display text-xs font-bold uppercase tracking-wider text-zinc-300">
-                  {item.episodes && item.episodes.length > 0 ? t.episodes : 'Now Playing'}
+                  {versionEpisodes.length > 0 ? t.episodes : 'Now Playing'}
                 </p>
-                {item.episodes && item.episodes.length > 1 && (
+                {versionEpisodes.length > 1 && (
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -1873,10 +1908,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 )}
               </div>
 
-              {item.episodes && item.episodes.length > 0 ? (
+              {versionEpisodes.length > 0 ? (
                 <div className="overflow-y-auto space-y-1.5 pr-1 max-h-[60vh]">
-                  {item.episodes.map((ep, idx) => {
-                    const isCurrent = ep.id === activeEpisodeId;
+                  {versionEpisodes.map((ep, idx) => {
+                    const isCurrent = ep.id === activeEpisode?.id;
                     return (
                       <button
                         key={ep.id}
@@ -2027,6 +2062,27 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               <PosterVisual item={item} variant="backdrop" priority />
             </div>
             <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-black/55" />
+            {!resolvedStream && !isMinimized && (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 px-6 text-center">
+                <p className="font-display text-base sm:text-lg font-bold text-white">
+                  {language === 'sw'
+                    ? 'Chanzo cha video hakipatikani kwa sasa'
+                    : 'Streaming source unavailable for this title'}
+                </p>
+                <p className="max-w-md text-xs sm:text-sm text-zinc-300">
+                  {language === 'sw'
+                    ? 'Tafadhali jaribu toleo jingine la lugha au rudi kwenye orodha kuchagua filamu nyingine.'
+                    : 'Try another available audio version or return to the catalogue to choose another title.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-5 py-2.5 text-xs sm:text-sm font-bold text-white transition-colors"
+                >
+                  {t.close}
+                </button>
+              </div>
+            )}
           </>
         )
         )}
@@ -2190,7 +2246,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                       <RotateCw className="h-3.5 w-3.5" />
                     </button>
 
-                    {item.episodes && item.episodes.length > 1 && (
+                    {versionEpisodes.length > 1 && (
                       <>
                         <button
                           type="button"
@@ -2283,18 +2339,27 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                         type="button"
                         onClick={() => {
                           const idx = availableAudioTracks.findIndex(
-                            (tr) => tr.id === activeTrack?.id
+                            (tr) => tr.streamUrl === activeTrack?.streamUrl && tr.id === activeTrack?.id
                           );
                           const nextTrack =
-                            availableAudioTracks[(idx + 1) % availableAudioTracks.length];
-                          if (nextTrack) setActiveTrack(nextTrack);
+                            availableAudioTracks[(Math.max(0, idx) + 1) % availableAudioTracks.length];
+                          if (nextTrack) {
+                            setActiveTrack(nextTrack);
+                            if (nextTrack.episodes && nextTrack.episodes.length > 0) {
+                              const currNum = activeEpisode?.number;
+                              const matching =
+                                (currNum ? nextTrack.episodes.find((e) => e.number === currNum) : undefined) ||
+                                nextTrack.episodes[0];
+                              if (matching) setActiveEpisodeId(matching.id);
+                            }
+                          }
                         }}
                         aria-label="Switch audio track"
                         title="Switch Audio"
                         className="inline-flex items-center gap-1 rounded bg-white/10 hover:bg-white/20 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 transition-colors"
                       >
                         <Languages className="h-2.5 w-2.5" />
-                        <span>{activeTrack?.isSwahiliNarrated ? 'SW' : 'Main'}</span>
+                        <span>{activeTrack?.isSwahiliNarrated ? 'SW' : activeTrack?.audioLanguage || 'Audio'}</span>
                       </button>
                     )}
                   </div>
@@ -2415,7 +2480,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         )}
 
         {/* Dead-Center NeliPlay Logo Medallion & 1%–100% Buffering Progress Ring */}
-        {!isMinimized && resolvedStream?.kind !== 'iframe' && !isCastingRemote && !isAirPlayActive && (
+        {!isMinimized && resolvedStream && resolvedStream.kind !== 'iframe' && !isCastingRemote && !isAirPlayActive && (
           <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
             {isBuffering && !videoError ? (
               <div className="scale-75 sm:scale-100 flex flex-col items-center gap-3 rounded-2xl bg-black/75 px-6 py-5 backdrop-blur-md border border-white/15 shadow-2xl">
@@ -2689,21 +2754,28 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             <div className="space-y-3">
               <p className="font-display text-sm font-bold text-white">{t.audioVersion}</p>
               <div className="space-y-1">
-                {availableAudioTracks.map((track) => (
+                {availableAudioTracks.map((track, idx) => (
                   <button
-                    key={track.id}
+                    key={`${track.id}-${idx}`}
                     type="button"
                     onClick={() => {
                       setActiveTrack(track);
+                      if (track.episodes && track.episodes.length > 0) {
+                        const currNum = activeEpisode?.number;
+                        const matching =
+                          (currNum ? track.episodes.find((e) => e.number === currNum) : undefined) ||
+                          track.episodes[0];
+                        if (matching) setActiveEpisodeId(matching.id);
+                      }
                       setOpenMenu('none');
                     }}
                     className={`flex w-full items-center justify-between rounded-md px-3 py-2 text-xs sm:text-sm transition-colors ${
-                      activeTrack?.id === track.id
+                      activeTrack?.streamUrl === track.streamUrl && activeTrack?.id === track.id
                         ? 'bg-[#F41E83] text-white font-semibold'
                         : 'text-zinc-300 hover:bg-white/10'
                     }`}
                   >
-                    <span>{track.label}</span>
+                    <span>{track.versionLabel || track.label}</span>
                   </button>
                 ))}
               </div>
@@ -2837,11 +2909,11 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             </div>
           )}
 
-          {openMenu === 'episodes' && item.episodes && (
+          {openMenu === 'episodes' && versionEpisodes.length > 0 && (
             <div className="space-y-2 max-h-64 overflow-y-auto">
               <p className="font-display text-sm font-bold text-white">{t.episodes}</p>
-              {item.episodes.map((ep) => {
-                const active = ep.id === activeEpisodeId;
+              {versionEpisodes.map((ep) => {
+                const active = ep.id === activeEpisode?.id;
                 return (
                   <button
                     key={ep.id}
@@ -2997,12 +3069,12 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 >
                   <Languages className="h-4 w-4" />
                   <span className="hidden sm:inline">
-                    {activeTrack?.isSwahiliNarrated ? 'SW' : 'Main'}
+                    {activeTrack?.isSwahiliNarrated ? 'SW' : activeTrack?.audioLanguage || 'Audio'}
                   </span>
                 </button>
               )}
 
-              {item.episodes && item.episodes.length > 0 && (
+              {versionEpisodes.length > 0 && (
                 <>
                   {hasPrevEpisode && (
                     <button

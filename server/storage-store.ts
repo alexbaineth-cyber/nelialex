@@ -386,6 +386,9 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
     downloadErrors: 0,
     totalPlays: 0,
     viewCountsById: {},
+    totalPageViews: 0,
+    pageViewsByPath: {},
+    recentVisitors: {},
     recentEvents: [],
   };
   const saved = readJsonSafe<Partial<MeasuredTelemetryStore>>('telemetry.json', defaults);
@@ -397,13 +400,29 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
       saved.viewCountsById && typeof saved.viewCountsById === 'object'
         ? saved.viewCountsById
         : {},
+    totalPageViews: Number(saved.totalPageViews || 0),
+    pageViewsByPath:
+      saved.pageViewsByPath && typeof saved.pageViewsByPath === 'object'
+        ? saved.pageViewsByPath
+        : {},
+    recentVisitors:
+      saved.recentVisitors && typeof saved.recentVisitors === 'object'
+        ? saved.recentVisitors
+        : {},
     recentEvents: Array.isArray(saved.recentEvents) ? saved.recentEvents.slice(0, 100) : [],
   };
 }
 
 export function saveTelemetryStore(store: MeasuredTelemetryStore): void {
+  const visitorEntries = Object.entries(store.recentVisitors || {});
+  const trimmedVisitors =
+    visitorEntries.length > 2000
+      ? Object.fromEntries(visitorEntries.sort((a, b) => b[1] - a[1]).slice(0, 2000))
+      : store.recentVisitors || {};
+
   writeJsonSafe('telemetry.json', {
     ...store,
+    recentVisitors: trimmedVisitors,
     recentEvents: store.recentEvents.slice(0, 100),
   });
 }

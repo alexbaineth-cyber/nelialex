@@ -39,6 +39,7 @@ import {
   isAdultThemeItem,
   useAgeVerification,
 } from '../lib/ageVerification';
+import { trackTrailerView } from '../lib/analytics';
 
 interface HomeViewProps {
   catalog: MediaItem[];
@@ -57,6 +58,7 @@ interface HomeViewProps {
   onSelectChannel: (channelId: string) => void;
   onRequestAgeVerify?: () => void;
   tmdbSignal?: TmdbDiscoverySignal;
+  isGlobalPlayerOpen?: boolean;
 }
 
 function formatCompactSliderTitle(rawTitle: string, maxChars = 32): string {
@@ -251,6 +253,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onSelectChannel,
   onRequestAgeVerify,
   tmdbSignal,
+  isGlobalPlayerOpen = false,
 }) => {
   const t = UI_COPY[language];
   const { verified: isAgeVerified } = useAgeVerification();
@@ -267,94 +270,175 @@ export const HomeView: React.FC<HomeViewProps> = ({
     );
   }, [catalog, savedIds, tmdbSignal, watchProgress]);
 
-  const HERO_SLIDE_DURATION_MS = 8500;
-  const HERO_HOVER_TRAILER_DELAY_MS = 3000;
+  const STANDARD_TRAILER_SLIDE_MS = 60_000;
+  const SHORT_TRAILER_SLIDE_MS = 30_000;
   const [heroIndex, setHeroIndex] = useState(0);
-  const [isHeroHovered, setIsHeroHovered] = useState(false);
   const [trailerItem, setTrailerItem] = useState<MediaItem | null>(null);
   const [previewYoutubeKeys, setPreviewYoutubeKeys] = useState<string[]>([]);
   const [previewKeyIdx, setPreviewKeyIdx] = useState(0);
   const [previewIframeReady, setPreviewIframeReady] = useState(false);
   const [previewMuted, setPreviewMuted] = useState(true);
-  const trailerPreviewCacheRef = useRef<Map<string, string[]>>(new Map());
+  const [slideDurationMs, setSlideDurationMs] = useState(STANDARD_TRAILER_SLIDE_MS);
+  const [slideElapsedMs, setSlideElapsedMs] = useState(0);
+  const trailerPreviewCacheRef = useRef<
+    Map<string, { youtubeKeys: string[]; videoType: string | null; videoName: string | null }>
+  >(new Map());
   const previewIframeRef = useRef<HTMLIFrameElement | null>(null);
-  const isHeroPaused = isHeroHovered || Boolean(trailerItem);
+  const isHeroPaused = Boolean(trailerItem) || isGlobalPlayerOpen;
 
   useEffect(() => {
     setHeroIndex((prev) => (prev >= featuredItems.length ? 0 : prev));
   }, [featuredItems.length]);
 
-  useEffect(() => {
-    if (featuredItems.length <= 1 || isHeroPaused) return undefined;
-    const timer = window.setTimeout(() => {
-      setHeroIndex((prev) => (prev + 1) % featuredItems.length);
-    }, HERO_SLIDE_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [featuredItems.length, heroIndex, isHeroPaused]);
-
   const activeHero = featuredItems[heroIndex] || catalog[0];
   const isHeroSaved = savedIds.includes(activeHero.id);
   const activePreviewYoutubeKey = previewYoutubeKeys[previewKeyIdx] || null;
+  const slideProgressPct = Math.min(100, Math.max(0, (slideElapsedMs / Math.max(1, slideDurationMs)) * 100));
 
-  // After 3 seconds of hovering over the active hero banner, auto-load a muted background trailer preview
+  const inferDurationFromMeta = (meta: {
+    youtubeKeys: string[];
+    videoType: string | null;
+    videoName: string | null;
+  } | null) => {
+    if (!meta || meta.youtubeKeys.length === 0) return SHORT_TRAILER_SLIDE_MS;
+    const typeLower = (meta.videoType || '').toLowerCase();
+    const nameLower = (meta.videoName || '').toLowerCase();
+    if (
+      typeLower === 'teaser' ||
+      typeLower === 'clip' ||
+      typeLower === 'featurette' ||
+      /\b(teaser|tv spot|short|30s|clip|preview)\b/.test(nameLower)
+    ) {
+      return SHORT_TRAILER_SLIDE_MS;
+    }
+    return STANDARD_TRAILER_SLIDE_MS;
+  };
+
+  // Bottom progress bar timer: trailer stays active until the bottom bar reaches 100%, then stops and advances to next movie
+  useEffect(() => {
+    setSlideElapsedMs(0);
+    setSlideDurationMs(STANDARD_TRAILER_SLIDE_MS);
+  }, [heroIndex, activeHero?.id]);
+
+  useEffect(() => {
+    if (featuredItems.length <= 1 || isHeroPaused) return undefined;
+    let lastTick = Date.now();
+    const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) {
+        lastTick = Date.now();
+        return;
+      }
+      const now = Date.now();
+      const delta = Math.min(500, Math.max(0, now - lastTick));
+      lastTick = now;
+      setSlideElapsedMs((prev) => {
+        const next = prev + delta;
+        if (next >= slideDurationMs) {
+          return slideDurationMs;
+        }
+        return next;
+      });
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [featuredItems.length, isHeroPaused, slideDurationMs]);
+
+  useEffect(() => {
+    if (featuredItems.length <= 1 || isHeroPaused) return;
+    if (slideElapsedMs >= slideDurationMs) {
+      setPreviewIframeReady(false);
+      setPreviewYoutubeKeys([]);
+      setSlideElapsedMs(0);
+      setHeroIndex((prev) => (prev + 1) % featuredItems.length);
+    }
+  }, [featuredItems.length, isHeroPaused, slideDurationMs, slideElapsedMs]);
+
+  // Automatically fetch & start the hero trailer immediately for each active slide (and pre-warm the next slide)
   useEffect(() => {
     setPreviewYoutubeKeys([]);
     setPreviewKeyIdx(0);
     setPreviewIframeReady(false);
     setPreviewMuted(true);
 
-    if (!isHeroHovered || Boolean(trailerItem) || !activeHero) {
+    if (Boolean(trailerItem) || isGlobalPlayerOpen || !activeHero) {
       return undefined;
     }
 
     let cancelled = false;
     const cacheKey = `${activeHero.kind}:${activeHero.tmdbId || activeHero.id}:${activeHero.year}`;
 
-    const timer = window.setTimeout(() => {
-      const cachedKeys = trailerPreviewCacheRef.current.get(cacheKey);
-      if (cachedKeys) {
-        if (!cancelled && cachedKeys.length > 0) {
-          setPreviewYoutubeKeys(cachedKeys);
-          setPreviewKeyIdx(0);
-        }
-        return;
-      }
+    const fetchTrailerMeta = async (heroTarget: MediaItem) => {
+      const targetCacheKey = `${heroTarget.kind}:${heroTarget.tmdbId || heroTarget.id}:${heroTarget.year}`;
+      const hit = trailerPreviewCacheRef.current.get(targetCacheKey);
+      if (hit) return hit;
 
       const params = new URLSearchParams({
-        kind: activeHero.kind,
-        title: activeHero.title,
-        year: String(activeHero.year),
+        kind: heroTarget.kind,
+        title: heroTarget.title,
+        year: String(heroTarget.year),
       });
-      if (activeHero.tmdbId) params.set('tmdbId', String(activeHero.tmdbId));
+      if (heroTarget.tmdbId) params.set('tmdbId', String(heroTarget.tmdbId));
 
-      fetch(`/api/tmdb/trailer?${params.toString()}`)
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data: { youtubeKeys?: string[]; youtubeKey?: string | null } | null) => {
-          if (cancelled || !data) return;
-          const keys = Array.from(
-            new Set([
+      try {
+        const res = await fetch(`/api/tmdb/trailer?${params.toString()}`);
+        if (!res.ok) return null;
+        const data = (await res.json()) as {
+          youtubeKeys?: string[];
+          youtubeKey?: string | null;
+          videoType?: string | null;
+          videoName?: string | null;
+        } | null;
+        if (!data) return null;
+        const keys = Array.from(
+          new Set(
+            [
               ...(Array.isArray(data.youtubeKeys) ? data.youtubeKeys : []),
               ...(data.youtubeKey ? [data.youtubeKey] : []),
-            ].filter(Boolean))
-          );
-          trailerPreviewCacheRef.current.set(cacheKey, keys);
-          if (keys.length > 0) {
-            setPreviewYoutubeKeys(keys);
-            setPreviewKeyIdx(0);
-          }
-        })
-        .catch(() => {
-          // Silently stay on poster backdrop if trailer lookup fails
-        });
-    }, HERO_HOVER_TRAILER_DELAY_MS);
+            ].filter(Boolean)
+          )
+        );
+        const entry = {
+          youtubeKeys: keys,
+          videoType: data.videoType || null,
+          videoName: data.videoName || null,
+        };
+        trailerPreviewCacheRef.current.set(targetCacheKey, entry);
+        return entry;
+      } catch {
+        return null;
+      }
+    };
+
+    const cached = trailerPreviewCacheRef.current.get(cacheKey);
+    if (cached) {
+      setSlideDurationMs(inferDurationFromMeta(cached));
+      if (cached.youtubeKeys.length > 0) {
+        setPreviewYoutubeKeys(cached.youtubeKeys);
+        setPreviewKeyIdx(0);
+      }
+    } else {
+      void fetchTrailerMeta(activeHero).then((entry) => {
+        if (cancelled) return;
+        setSlideDurationMs(inferDurationFromMeta(entry));
+        if (entry && entry.youtubeKeys.length > 0) {
+          setPreviewYoutubeKeys(entry.youtubeKeys);
+          setPreviewKeyIdx(0);
+        }
+      });
+    }
+
+    if (featuredItems.length > 1) {
+      const nextHero = featuredItems[(heroIndex + 1) % featuredItems.length];
+      if (nextHero) {
+        void fetchTrailerMeta(nextHero);
+      }
+    }
 
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
     };
-  }, [activeHero, isHeroHovered, trailerItem]);
+  }, [activeHero, featuredItems, heroIndex, isGlobalPlayerOpen, trailerItem]);
 
-  // Rotate to next YouTube candidate or revert cleanly to backdrop if embed playback is blocked (100/101/150)
+  // Listen to YouTube IFrame API messages: detect short main trailers (<= 45s -> 30s bar) and handle embed errors cleanly
   useEffect(() => {
     if (!activePreviewYoutubeKey) return undefined;
 
@@ -364,7 +448,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
         const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
         if (data?.event === 'onError' && (data.info === 100 || data.info === 101 || data.info === 150)) {
           setPreviewIframeReady(false);
-          setPreviewKeyIdx((prev) => prev + 1);
+          setPreviewKeyIdx((prev) => {
+            const nextIdx = prev + 1;
+            if (nextIdx >= previewYoutubeKeys.length) {
+              setSlideDurationMs(SHORT_TRAILER_SLIDE_MS);
+            }
+            return nextIdx;
+          });
+          return;
+        }
+        const reportedDuration = Number(data?.info?.duration || 0);
+        if (reportedDuration > 0) {
+          setSlideDurationMs(reportedDuration <= 45 ? SHORT_TRAILER_SLIDE_MS : STANDARD_TRAILER_SLIDE_MS);
         }
       } catch {
         // Ignore non-JSON YouTube messages
@@ -373,7 +468,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
     window.addEventListener('message', handleYtMessage);
     return () => window.removeEventListener('message', handleYtMessage);
-  }, [activePreviewYoutubeKey]);
+  }, [activePreviewYoutubeKey, previewYoutubeKeys.length]);
+
+  const registerYouTubeIframeListener = () => {
+    setPreviewIframeReady(true);
+    const frameWindow = previewIframeRef.current?.contentWindow;
+    if (!frameWindow) return;
+    try {
+      frameWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), 'https://www.youtube.com');
+      frameWindow.postMessage(
+        JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onStateChange'] }),
+        'https://www.youtube.com'
+      );
+    } catch {
+      // Ignore postMessage restriction if iframe unmounted
+    }
+  };
 
   const toggleHeroPreviewMute = () => {
     const nextMuted = !previewMuted;
@@ -499,8 +609,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
       {/* Full-Bleed Cinema Billboard Hero */}
       <section
         aria-label="Featured"
-        onMouseEnter={() => setIsHeroHovered(true)}
-        onMouseLeave={() => setIsHeroHovered(false)}
         className="relative w-full overflow-hidden bg-[#09090D] min-h-[460px] sm:min-h-[540px] lg:min-h-[620px] flex flex-col justify-end pt-20"
       >
         {/* Cross-Fading Backdrops */}
@@ -526,8 +634,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
           );
         })}
 
-        {/* Auto-Playing Muted Trailer Preview Background (after 3s hover) */}
-        {activePreviewYoutubeKey && (
+        {/* Auto-Playing Muted Trailer Preview Background (starts automatically on slide mount) */}
+        {activePreviewYoutubeKey && !isHeroPaused && (
           <div
             aria-hidden="true"
             className={`pointer-events-none absolute inset-0 z-0 overflow-hidden transition-opacity duration-700 ${
@@ -541,7 +649,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               title={`${activeHero.title} trailer preview`}
               allow="autoplay; encrypted-media; picture-in-picture"
               tabIndex={-1}
-              onLoad={() => setPreviewIframeReady(true)}
+              onLoad={registerYouTubeIframeListener}
               className="h-full w-full scale-[1.24] border-0 pointer-events-none"
             />
           </div>
@@ -593,7 +701,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setTrailerItem(activeHero)}
+                    onClick={() => {
+                      trackTrailerView(activeHero);
+                      setTrailerItem(activeHero);
+                    }}
                     className="inline-flex items-center gap-2 rounded-md bg-white/15 hover:bg-white/25 backdrop-blur-md px-5 py-3 text-sm font-semibold text-white whitespace-nowrap shrink-0 min-h-[44px] transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
                   >
                     <Film className="h-4 w-4" />
@@ -646,12 +757,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       >
                         {isActive && (
                           <span
-                            key={`progress-${heroIndex}`}
-                            className="absolute inset-0 origin-left rounded-full bg-white"
-                            style={{
-                              animation: `neliHeroProgress ${HERO_SLIDE_DURATION_MS}ms linear forwards`,
-                              animationPlayState: isHeroPaused ? 'paused' : 'running',
-                            }}
+                            className="absolute inset-y-0 left-0 rounded-full bg-white transition-[width] duration-150 ease-linear"
+                            style={{ width: `${slideProgressPct}%` }}
                           />
                         )}
                         {isCompleted && (
@@ -727,6 +834,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* Full-Width Bottom Progress Bar (trailer plays until this line completes, 60s or 30s for short trailers) */}
+        {featuredItems.length > 1 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px] bg-white/15"
+          >
+            <div
+              className="h-full bg-gradient-to-r from-[#F41E83] via-[#F41E83] to-[#FF7A1A] transition-[width] duration-150 ease-linear"
+              style={{ width: `${slideProgressPct}%` }}
+            />
+          </div>
+        )}
       </section>
 
       {/* Clean Genre & Region Navigation Strip */}

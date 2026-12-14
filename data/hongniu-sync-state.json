@@ -5,12 +5,12 @@
   "failoverActive": false,
   "failoverReason": null,
   "lastFailoverAt": null,
-  "totalRemoteRecords": 120224,
-  "totalRemotePages": 6012,
-  "lastProcessedPage": 109,
-  "importedCount": 4382,
-  "updatedCount": 193,
-  "skippedCount": 4635,
+  "totalRemoteRecords": 120333,
+  "totalRemotePages": 6017,
+  "lastProcessedPage": 353,
+  "importedCount": 7073,
+  "updatedCount": 212,
+  "skippedCount": 14622,
   "failedPages": [],
   "isSyncing": false,
   "activeSyncMode": null,
@@ -18,13 +18,13 @@
   "continuousSyncEnabled": true,
   "categoryCursors": {
     "0CCCCS_t21": {
-      "nextPage": 108,
+      "nextPage": 174,
       "pagecount": 228,
       "total": 4552,
-      "lastSyncedAt": 1797143634106
+      "lastSyncedAt": 1797252668267
     }
   },
-  "lastSyncedAt": 1797143635069,
+  "lastSyncedAt": 1797252671020,
   "lastHealthCheckAt": null,
   "lastError": null,
   "domains": [
@@ -130,6 +130,20 @@
     }
   ],
   "logs": [
+    {
+      "id": "sync-1797251961873",
+      "timestamp": 1797251961873,
+      "mode": "bootstrap",
+      "endpoint": "https://www.hongniuzy2.com/api.php/provide/vod/from/hnm3u8/at/josn/",
+      "pagesProcessed": 12,
+      "totalPages": 12,
+      "imported": 237,
+      "updated": 0,
+      "skipped": 3,
+      "failed": 0,
+      "status": "completed",
+      "message": "Imported 237 new, updated 0, skipped 3 across 12 pages (store total: 237)"
+    },
     {
       "id": "sync-1797110653770",
       "timestamp": 1797110653770,

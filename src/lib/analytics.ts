@@ -1,0 +1,186 @@
+import { LiveChannel, MediaItem } from '../types/media';
+
+export const DEFAULT_GA_MEASUREMENT_ID = 'G-TQ78YJDMHW';
+
+export function getGaMeasurementId(): string {
+  const configured =
+    typeof import.meta !== 'undefined' &&
+    typeof import.meta.env !== 'undefined' &&
+    typeof import.meta.env.VITE_GA_MEASUREMENT_ID === 'string'
+      ? import.meta.env.VITE_GA_MEASUREMENT_ID.trim()
+      : '';
+  return configured || DEFAULT_GA_MEASUREMENT_ID;
+}
+
+declare global {
+  interface Window {
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+    __neliGaInitializedId?: string;
+  }
+}
+
+const VISITOR_STORAGE_KEY = 'neliplay_visitor_id_v1';
+let lastTrackedPagePath = '';
+let lastTrackedSearchTerm = '';
+
+export function getOrCreateVisitorId(): string {
+  if (typeof window === 'undefined') return 'ssr';
+  try {
+    const existing = window.localStorage.getItem(VISITOR_STORAGE_KEY);
+    if (existing && existing.length >= 8) return existing;
+    const generated =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `np_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(VISITOR_STORAGE_KEY, generated);
+    return generated;
+  } catch {
+    return `ephemeral_${Date.now().toString(36)}`;
+  }
+}
+
+export function ensureGoogleAnalyticsInitialized(): string {
+  const measurementId = getGaMeasurementId();
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return measurementId;
+  }
+
+  if (window.__neliGaInitializedId === measurementId) {
+    return measurementId;
+  }
+
+  window.dataLayer = window.dataLayer || [];
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function gtag(...args: unknown[]) {
+      window.dataLayer?.push(args);
+    };
+    window.gtag('js', new Date());
+  }
+
+  if (!document.querySelector(`script[src*="googletagmanager.com/gtag/js?id=${measurementId}"]`)) {
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
+    document.head.appendChild(script);
+  }
+
+  window.gtag('config', measurementId, {
+    send_page_view: false,
+    anonymize_ip: true,
+  });
+  window.__neliGaInitializedId = measurementId;
+  return measurementId;
+}
+
+function sendGtagEvent(eventName: string, params: Record<string, unknown>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    ensureGoogleAnalyticsInitialized();
+    window.gtag?.('event', eventName, params);
+  } catch {
+    // Analytics must never interrupt UI or playback
+  }
+}
+
+export function trackPageView(pagePath: string, pageTitle: string): void {
+  if (typeof window === 'undefined') return;
+  const cleanPath = pagePath || '/';
+  if (lastTrackedPagePath === cleanPath) return;
+  lastTrackedPagePath = cleanPath;
+
+  sendGtagEvent('page_view', {
+    page_title: pageTitle,
+    page_path: cleanPath,
+    page_location: window.location.href,
+  });
+
+  try {
+    fetch('/api/telemetry/pageview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        visitorId: getOrCreateVisitorId(),
+        path: cleanPath.slice(0, 140),
+        title: pageTitle.slice(0, 120),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function trackContentDetailsView(item: MediaItem): void {
+  sendGtagEvent('view_item', {
+    item_id: item.id,
+    item_name: item.title,
+    content_type: item.contentType || item.kind,
+    item_category: item.genres[0] || 'Movie',
+    year: item.year,
+    language_version: item.language,
+  });
+}
+
+export function trackContentWatchStart(
+  item: MediaItem,
+  episodeTitle?: string,
+  languageLabel?: string
+): void {
+  const cType = item.contentType || item.kind;
+  sendGtagEvent('watch_content', {
+    item_id: item.id,
+    item_name: item.title,
+    content_type: cType,
+    item_category: item.genres[0] || 'Movie',
+    episode_title: episodeTitle || 'Full Feature',
+    language_version: languageLabel || item.language || 'Unknown',
+    year: item.year,
+  });
+  sendGtagEvent('select_content', {
+    content_type: cType,
+    item_id: item.id,
+  });
+}
+
+export function trackLiveChannelWatch(channel: LiveChannel): void {
+  sendGtagEvent('live_tv_watch', {
+    channel_id: channel.id,
+    channel_name: channel.name,
+    category: channel.categoryEn || channel.categorySw,
+  });
+
+  try {
+    fetch('/api/telemetry/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'play',
+        mediaId: channel.id,
+        detail: `Live TV: ${channel.name}`,
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function trackTrailerView(item: MediaItem): void {
+  sendGtagEvent('trailer_view', {
+    item_id: item.id,
+    item_name: item.title,
+    content_type: item.contentType || item.kind,
+  });
+}
+
+export function trackSearchQuery(query: string, resultCount?: number): void {
+  const clean = query.trim().slice(0, 80);
+  if (clean.length < 2 || clean.toLowerCase() === lastTrackedSearchTerm) return;
+  lastTrackedSearchTerm = clean.toLowerCase();
+
+  sendGtagEvent('search', {
+    search_term: clean,
+    ...(typeof resultCount === 'number' ? { result_count: resultCount } : {}),
+  });
+}

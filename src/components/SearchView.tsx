@@ -8,6 +8,7 @@ import { matchesGenreFilter, scoreMediaSearchMatch } from '../lib/searchMatch';
 import { AgeVerificationModal } from './AgeVerificationModal';
 import { MediaCard } from './MediaCard';
 import { CastCredit } from './BrandMark';
+import { trackSearchQuery } from '../lib/analytics';
 
 type SearchTab = 'all' | 'movies' | 'series' | 'anime' | 'short_drama' | 'cast' | 'live';
 
@@ -252,6 +253,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
           setRemotePage(Number(data.page || pageNum));
           setHasMore(Boolean(data.hasMore));
           if (data.providers) setProviders(data.providers);
+          if (!append) trackSearchQuery(debouncedQuery, Number(data.total || hydrated.length));
           if (append) {
             setRemoteMedia((prev) => {
               const base = prev || [];
@@ -335,6 +337,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
                 setRemoteTotal(Number(evt.total || hydrated.length));
                 setRemotePage(Number(evt.page || 1));
                 setHasMore(Boolean(evt.hasMore));
+                trackSearchQuery(debouncedQuery, Number(evt.total || hydrated.length));
                 if (clientCacheRef.current.size >= 25) clientCacheRef.current.clear();
                 clientCacheRef.current.set(cacheKey, {
                   items: hydrated,

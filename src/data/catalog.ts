@@ -157,38 +157,130 @@ export function resolveAudioOptionsForItem(
   catalog: MediaItem[]
 ): AudioTrackOption[] {
   const collected: AudioTrackOption[] = [];
+  const seenStreams = new Set<string>();
 
-  if (item.audioTracks && item.audioTracks.length > 0) {
-    collected.push(...item.audioTracks);
+  const pushTrack = (track: AudioTrackOption) => {
+    const streamKey = (track.streamUrl || track.bunnyVideoId || '').trim();
+    if (streamKey && seenStreams.has(streamKey)) return;
+    if (!streamKey && collected.some((t) => t.id === track.id)) return;
+    if (streamKey) seenStreams.add(streamKey);
+    collected.push(track);
+  };
+
+  if (item.playbackVersions && item.playbackVersions.length > 0) {
+    item.playbackVersions.forEach((ver, idx) => {
+      if (!ver.streamUrl) return;
+      const trackId = ver.isSwahiliNarrated
+        ? 'sw'
+        : idx === 0
+        ? 'main'
+        : `ver-${ver.versionId}`;
+      const versionLabel = ver.versionLabel || (ver.isSwahiliNarrated ? 'Swahili Narrated' : 'Original Audio');
+      const label =
+        ver.languageConfirmed &&
+        ver.audioLanguage &&
+        !versionLabel.toLowerCase().includes(ver.audioLanguage.toLowerCase()) &&
+        !ver.isSwahiliNarrated
+          ? `${versionLabel} (${ver.audioLanguage})`
+          : versionLabel;
+      pushTrack({
+        id: trackId,
+        label,
+        languageName: ver.audioLanguage || 'Language not confirmed',
+        streamUrl: ver.streamUrl,
+        isSwahiliNarrated: ver.isSwahiliNarrated,
+        versionLabel,
+        audioLanguage: ver.audioLanguage,
+        languageConfirmed: ver.languageConfirmed,
+        isOriginalAudio: ver.isOriginalAudio,
+        isDubbed: ver.isDubbed,
+        subtitleLanguage: ver.subtitleLanguage,
+        providerName: ver.providerName,
+        sourceStatus: ver.sourceStatus,
+        episodes: ver.episodes,
+      });
+    });
+  } else if (item.audioTracks && item.audioTracks.length > 0) {
+    item.audioTracks.forEach(pushTrack);
+  } else if (item.streamUrl || item.bunnyVideoId || item.episodes?.some((e) => e.streamUrl)) {
+    const isSw = Boolean(item.swahiliNarrated || item.language.toLowerCase() === 'swahili');
+    const langConfirmed =
+      item.languageConfirmed ?? (Boolean(item.language) && item.language !== 'Language not confirmed');
+    const versionLabel = isSw
+      ? 'Swahili Narrated'
+      : langConfirmed
+      ? 'Original Audio'
+      : 'Language not confirmed';
+    pushTrack({
+      id: isSw ? 'sw' : 'main',
+      label: isSw ? 'Swahili Narrated' : langConfirmed ? `${versionLabel} (${item.language})` : versionLabel,
+      languageName: langConfirmed ? (isSw ? 'Swahili' : item.language) : 'Language not confirmed',
+      streamUrl: item.streamUrl || item.episodes?.find((e) => e.streamUrl)?.streamUrl || '',
+      bunnyLibraryId: item.bunnyLibraryId,
+      bunnyVideoId: item.bunnyVideoId,
+      isSwahiliNarrated: isSw,
+      versionLabel,
+      audioLanguage: item.language,
+      languageConfirmed: langConfirmed,
+      episodes: item.episodes,
+    });
   }
 
-  // Merge sibling catalog entries sharing the same tmdbId
+  // Merge sibling catalog entries sharing the same tmdbId that were not yet merged
   if (item.tmdbId) {
     const siblings = catalog.filter(
       (other) => other.tmdbId === item.tmdbId && other.id !== item.id
     );
     siblings.forEach((sib) => {
-      if (sib.audioTracks && sib.audioTracks.length > 0) {
-        sib.audioTracks.forEach((track) => {
-          if (!collected.some((t) => t.id === track.id)) {
-            collected.push(track);
-          }
-        });
-      } else {
-        const trackId: 'main' | 'sw' = sib.swahiliNarrated ? 'sw' : 'main';
-        if (!collected.some((t) => t.id === trackId)) {
-          collected.push({
-            id: trackId,
-            label: sib.swahiliNarrated
-              ? 'Swahili Narrated'
-              : `Main Language (${sib.language})`,
-            languageName: sib.swahiliNarrated ? 'Swahili' : sib.language,
-            streamUrl: sib.streamUrl || '',
-            bunnyLibraryId: sib.bunnyLibraryId,
-            bunnyVideoId: sib.bunnyVideoId,
-            isSwahiliNarrated: sib.swahiliNarrated,
+      if (sib.playbackVersions && sib.playbackVersions.length > 0) {
+        sib.playbackVersions.forEach((ver, idx) => {
+          if (!ver.streamUrl) return;
+          pushTrack({
+            id: ver.isSwahiliNarrated ? 'sw' : `ver-${ver.versionId || `${sib.id}-${idx}`}`,
+            label: ver.versionLabel || ver.audioLanguage,
+            languageName: ver.audioLanguage,
+            streamUrl: ver.streamUrl,
+            isSwahiliNarrated: ver.isSwahiliNarrated,
+            versionLabel: ver.versionLabel,
+            audioLanguage: ver.audioLanguage,
+            languageConfirmed: ver.languageConfirmed,
+            isOriginalAudio: ver.isOriginalAudio,
+            isDubbed: ver.isDubbed,
+            subtitleLanguage: ver.subtitleLanguage,
+            providerName: ver.providerName,
+            sourceStatus: ver.sourceStatus,
+            episodes: ver.episodes,
           });
-        }
+        });
+      } else if (sib.audioTracks && sib.audioTracks.length > 0) {
+        sib.audioTracks.forEach((track, idx) => {
+          pushTrack({
+            ...track,
+            id: track.isSwahiliNarrated ? track.id : `sib-${sib.id}-${idx}`,
+          });
+        });
+      } else if (sib.streamUrl || sib.bunnyVideoId) {
+        const isSw = Boolean(sib.swahiliNarrated);
+        const langConfirmed =
+          sib.languageConfirmed ?? (Boolean(sib.language) && sib.language !== 'Language not confirmed');
+        const versionLabel = isSw
+          ? 'Swahili Narrated'
+          : langConfirmed
+          ? `Original Audio`
+          : 'Language not confirmed';
+        pushTrack({
+          id: isSw ? 'sw' : `sib-${sib.id}`,
+          label: isSw ? 'Swahili Narrated' : langConfirmed ? `${versionLabel} (${sib.language})` : versionLabel,
+          languageName: langConfirmed ? (isSw ? 'Swahili' : sib.language) : 'Language not confirmed',
+          streamUrl: sib.streamUrl || '',
+          bunnyLibraryId: sib.bunnyLibraryId,
+          bunnyVideoId: sib.bunnyVideoId,
+          isSwahiliNarrated: isSw,
+          versionLabel,
+          audioLanguage: sib.language,
+          languageConfirmed: langConfirmed,
+          episodes: sib.episodes,
+        });
       }
     });
   }
@@ -198,12 +290,15 @@ export function resolveAudioOptionsForItem(
     return [
       {
         id: isSw ? 'sw' : 'main',
-        label: isSw ? 'Swahili Narrated' : `Main Language (${item.language})`,
-        languageName: isSw ? 'Swahili' : item.language,
+        label: isSw ? 'Swahili Narrated' : item.language || 'Language not confirmed',
+        languageName: isSw ? 'Swahili' : item.language || 'Language not confirmed',
         streamUrl: item.streamUrl || '',
         bunnyLibraryId: item.bunnyLibraryId,
         bunnyVideoId: item.bunnyVideoId,
         isSwahiliNarrated: isSw,
+        versionLabel: isSw ? 'Swahili Narrated' : 'Original Audio',
+        audioLanguage: item.language,
+        languageConfirmed: Boolean(item.languageConfirmed ?? true),
       },
     ];
   }

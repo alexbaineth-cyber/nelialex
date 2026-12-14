@@ -48,6 +48,12 @@ import {
   normalizeSearchText,
   scoreMediaSearchMatch,
 } from './src/lib/searchMatch.ts';
+import {
+  groupCatalogRecordsByIdentity,
+  isOfficialTmdbPosterUrl,
+  stripVersionTagsFromTitle,
+  tmdbIsoToLanguageName,
+} from './server/version-grouping.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -115,6 +121,7 @@ interface CustomMovieDraft {
 
 interface RuntimeAdminStore {
   claimedAdminEmail?: string;
+  adminPasswordHash?: string;
   rawMoviesUrl: string;
   streamDomains: Record<string, string>;
   customMovies: CustomMovieDraft[];
@@ -135,6 +142,7 @@ function loadRuntimeAdminStore(): RuntimeAdminStore {
       const parsed = JSON.parse(fs.readFileSync(RUNTIME_CONFIG_PATH, 'utf-8')) as Partial<RuntimeAdminStore>;
       return {
         claimedAdminEmail: typeof parsed.claimedAdminEmail === 'string' ? parsed.claimedAdminEmail : undefined,
+        adminPasswordHash: typeof parsed.adminPasswordHash === 'string' ? parsed.adminPasswordHash : undefined,
         rawMoviesUrl: '',
         streamDomains:
           parsed.streamDomains && typeof parsed.streamDomains === 'object'
@@ -547,7 +555,44 @@ function isMediaEligibleForPublicCatalog(item: CatalogMediaRecord): boolean {
   return true;
 }
 
+function hasPlayableMediaSource(item: CatalogMediaRecord): boolean {
+  if (typeof item.streamUrl === 'string' && item.streamUrl.trim().length > 0) return true;
+  if (typeof item.bunnyVideoId === 'string' && item.bunnyVideoId.trim().length > 0) return true;
+  if (
+    Array.isArray(item.episodes) &&
+    item.episodes.some((ep) => typeof ep.streamUrl === 'string' && ep.streamUrl.trim().length > 0)
+  ) {
+    return true;
+  }
+  if (
+    Array.isArray(item.audioTracks) &&
+    item.audioTracks.some((tr) => typeof tr.streamUrl === 'string' && tr.streamUrl.trim().length > 0)
+  ) {
+    return true;
+  }
+  if (
+    Array.isArray(item.playbackVersions) &&
+    item.playbackVersions.some((pv) => typeof pv.streamUrl === 'string' && pv.streamUrl.trim().length > 0)
+  ) {
+    return true;
+  }
+  return false;
+}
+
+const catalogDataMemo = new Map<string, { expiresAt: number; payload: CatalogFilePayload }>();
+
+function invalidateCatalogDataCache(): void {
+  catalogDataMemo.clear();
+}
+
 function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFilePayload {
+  const includeHidden = Boolean(options.includeHidden);
+  const memoKey = includeHidden ? 'all' : 'public';
+  const cached = catalogDataMemo.get(memoKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.payload;
+  }
+
   const base = loadBaseCatalogData();
   const runtime = loadRuntimeAdminStore();
   const overrides = loadAdminOverrides();
@@ -620,11 +665,14 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
   const combined: CatalogMediaRecord[] = [];
   for (const item of [...baseMedia, ...customMedia, ...hongniuMedia]) {
     if (seenIds.has(item.id)) continue;
-    if (!options.includeHidden && !isMediaEligibleForPublicCatalog(item)) continue;
+    if (!includeHidden && !isMediaEligibleForPublicCatalog(item)) continue;
+    if (!includeHidden && !hasPlayableMediaSource(item)) continue;
     if (isSportsMedia(item)) continue;
     seenIds.add(item.id);
     combined.push(item);
   }
+
+  const finalMedia = includeHidden ? combined : groupCatalogRecordsByIdentity(combined);
 
   const filteredLiveChannels = (base.liveChannels || []).filter((ch) => {
     const tag = String(ch.streamTag || '').toLowerCase();
@@ -639,12 +687,19 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
     );
   });
 
-  return {
+  const payload: CatalogFilePayload = {
     streamDomains: mergedDomains,
     cast: base.cast || {},
-    media: combined,
+    media: finalMedia,
     liveChannels: filteredLiveChannels,
   };
+
+  catalogDataMemo.set(memoKey, {
+    expiresAt: Date.now() + 3000,
+    payload,
+  });
+
+  return payload;
 }
 
 function countryDemonym(country: string): string {
@@ -731,6 +786,7 @@ function findMediaByDeepLinkToken(
       m.contentId.toLowerCase() === token ||
       m.watchId.toLowerCase() === token ||
       m.shareId.toLowerCase() === token ||
+      (m.alternativeIds ? m.alternativeIds.some((aid) => aid.toLowerCase() === token) : false) ||
       (m.sourceId
         ? m.sourceId.toLowerCase() === token || `hn-${m.sourceId.toLowerCase()}` === token
         : false) ||
@@ -930,7 +986,7 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
       url: canonicalUrl,
     };
   }
-  if (lowerPath === '/admin') {
+  if (lowerPath === '/123/admin') {
     return html.replace(
       /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
       '<meta name="robots" content="noindex, nofollow" />'
@@ -1232,6 +1288,16 @@ async function startServer() {
     res.type('text/html').send('google-site-verification: google478c9203cddf5f62.html');
   });
 
+  app.get('/api/health', (_req, res) => {
+    const { media, liveChannels } = loadCatalogData();
+    res.status(200).json({
+      ok: true,
+      status: 'healthy',
+      catalogCount: media.length,
+      liveChannelCount: liveChannels.length,
+    });
+  });
+
   // Lightweight latency & throughput probe for Network Quality Indicator
   const PROBE_BUFFER = Buffer.alloc(16 * 1024, 0x4e);
   app.get('/api/network-probe', (_req, res) => {
@@ -1257,7 +1323,6 @@ async function startServer() {
       .send(
         [
           'User-agent: *',
-          'Disallow: /admin',
           'Disallow: /api/admin/',
           'Allow: /',
           'Allow: /movies',
@@ -1441,6 +1506,18 @@ ${liveUrls}
     'dailymotion.com',
   ];
 
+  let knownStreamHostsCache: { expiresAt: number; hosts: Set<string> } | null = null;
+  const streamDnsCache = new Map<string, { address: string; expiresAt: number }>();
+
+  function addStreamUrlHost(hosts: Set<string>, rawUrl?: string): void {
+    if (!rawUrl) return;
+    try {
+      hosts.add(new URL(rawUrl).hostname.toLowerCase());
+    } catch {
+      // Ignore malformed URL
+    }
+  }
+
   function isAllowedStreamHost(hostname: string): boolean {
     const lower = hostname.toLowerCase();
     if (!lower || lower === 'localhost' || lower.endsWith('.local') || lower.endsWith('.internal')) {
@@ -1449,37 +1526,24 @@ ${liveUrls}
     if (TRUSTED_MEDIA_HOST_SUFFIXES.some((suf) => lower === suf || lower.endsWith(`.${suf}`))) {
       return true;
     }
-    const { media, liveChannels, streamDomains } = loadCatalogData({ includeHidden: true });
-    const knownHosts = new Set<string>();
-    for (const domainBase of Object.values(streamDomains || {})) {
-      if (domainBase) {
-        try {
-          knownHosts.add(new URL(domainBase).hostname.toLowerCase());
-        } catch {
-          // Ignore malformed domain base
-        }
+    if (!knownStreamHostsCache || knownStreamHostsCache.expiresAt <= Date.now()) {
+      const { media, liveChannels, streamDomains } = loadCatalogData({ includeHidden: true });
+      const knownHosts = new Set<string>();
+      for (const domainBase of Object.values(streamDomains || {})) {
+        addStreamUrlHost(knownHosts, domainBase);
       }
-    }
-    for (const m of media) {
-      if (m.streamUrl) {
-        try {
-          knownHosts.add(new URL(m.streamUrl).hostname.toLowerCase());
-        } catch {
-          // Ignore malformed URL
-        }
+      for (const m of media) {
+        addStreamUrlHost(knownHosts, m.streamUrl);
+        m.episodes?.forEach((ep) => addStreamUrlHost(knownHosts, ep.streamUrl));
+        m.audioTracks?.forEach((tr) => addStreamUrlHost(knownHosts, tr.streamUrl));
+        m.playbackVersions?.forEach((pv) => addStreamUrlHost(knownHosts, pv.streamUrl));
       }
-    }
-    for (const ch of liveChannels) {
-      if (ch.streamUrl) {
-        try {
-          knownHosts.add(new URL(ch.streamUrl).hostname.toLowerCase());
-        } catch {
-          // Ignore malformed URL
-        }
+      for (const ch of liveChannels) {
+        addStreamUrlHost(knownHosts, ch.streamUrl);
       }
+      knownStreamHostsCache = { expiresAt: Date.now() + 30_000, hosts: knownHosts };
     }
-    if (knownHosts.has(lower)) return true;
-    return false;
+    return knownStreamHostsCache.hosts.has(lower);
   }
 
   async function validateStreamUrlSafe(raw: string): Promise<URL | null> {
@@ -1497,9 +1561,17 @@ ${liveUrls}
       return parsed;
     }
     if (!isAllowedStreamHost(hostname)) return null;
+
+    const cachedDns = streamDnsCache.get(hostname);
+    if (cachedDns && cachedDns.expiresAt > Date.now()) {
+      if (isPrivateIp(cachedDns.address)) return null;
+      return parsed;
+    }
     try {
       const resolved = await dns.lookup(hostname);
       if (isPrivateIp(resolved.address)) return null;
+      if (streamDnsCache.size > 500) streamDnsCache.clear();
+      streamDnsCache.set(hostname, { address: resolved.address, expiresAt: Date.now() + 60_000 });
     } catch {
       return null;
     }
@@ -2172,15 +2244,146 @@ ${liveUrls}
     };
   }
 
-  const OWNER_ADMIN_EMAIL = 'alexbaineth@gmail.com';
+  const OWNER_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'alexbaineth@gmail.com').trim().toLowerCase();
+  const ADMIN_SESSION_SECRET =
+    (process.env.ADMIN_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
+  const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+  const adminAuthFailures = new Map<string, { count: number; resetAt: number }>();
+
+  function safeCompareStrings(a: string, b: string): boolean {
+    const hashA = crypto.createHash('sha256').update(a).digest();
+    const hashB = crypto.createHash('sha256').update(b).digest();
+    return crypto.timingSafeEqual(hashA, hashB);
+  }
+
+  function hashPasswordScrypt(password: string): string {
+    const salt = crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+    return `scrypt:${salt}:${derived}`;
+  }
+
+  function verifyPasswordScrypt(password: string, storedHash: string): boolean {
+    const parts = storedHash.split(':');
+    if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+    const [, salt, hexDigest] = parts;
+    if (!salt || !hexDigest) return false;
+    try {
+      const expected = Buffer.from(hexDigest, 'hex');
+      const actual = crypto.scryptSync(password, salt, expected.length);
+      return expected.length === actual.length && crypto.timingSafeEqual(expected, actual);
+    } catch {
+      return false;
+    }
+  }
+
+  function resolveAdminExpectedEmail(runtime: RuntimeAdminStore): string {
+    const envEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    if (envEmail) return envEmail;
+    const claimed = (runtime.claimedAdminEmail || '').trim().toLowerCase();
+    return claimed || OWNER_ADMIN_EMAIL;
+  }
+
+  function isAdminPasswordConfigured(runtime: RuntimeAdminStore): boolean {
+    return Boolean((process.env.ADMIN_PASSWORD || '').trim() || runtime.adminPasswordHash);
+  }
+
+  function verifyAdminEmailAndPassword(
+    runtime: RuntimeAdminStore,
+    emailInput: string,
+    passwordInput: string
+  ): boolean {
+    const normalizedEmail = emailInput.trim().toLowerCase();
+    const expectedEmail = resolveAdminExpectedEmail(runtime);
+    if (!safeCompareStrings(normalizedEmail, expectedEmail)) {
+      return false;
+    }
+    const envPassword = (process.env.ADMIN_PASSWORD || '').trim();
+    if (envPassword) {
+      return safeCompareStrings(passwordInput, envPassword);
+    }
+    if (runtime.adminPasswordHash) {
+      return verifyPasswordScrypt(passwordInput, runtime.adminPasswordHash);
+    }
+    return false;
+  }
+
+  function issueAdminSessionToken(email: string): string {
+    const payload = {
+      sub: 'neliplay-admin',
+      email: email.trim().toLowerCase(),
+      iat: Date.now(),
+      exp: Date.now() + ADMIN_SESSION_TTL_MS,
+    };
+    const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+    const sig = crypto
+      .createHmac('sha256', ADMIN_SESSION_SECRET)
+      .update(encoded)
+      .digest('base64url');
+    return `${encoded}.${sig}`;
+  }
+
+  function verifyAdminSessionToken(
+    authHeader?: string
+  ): { email: string; exp: number } | null {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+    const token = authHeader.slice('Bearer '.length).trim();
+    const parts = token.split('.');
+    if (parts.length !== 2) return null;
+    const [encoded, providedSig] = parts;
+    if (!encoded || !providedSig) return null;
+
+    const expectedSig = crypto
+      .createHmac('sha256', ADMIN_SESSION_SECRET)
+      .update(encoded)
+      .digest('base64url');
+    if (!safeCompareStrings(providedSig, expectedSig)) return null;
+
+    try {
+      const parsed = JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8')) as {
+        sub?: string;
+        email?: string;
+        exp?: number;
+      };
+      if (parsed.sub !== 'neliplay-admin' || !parsed.email || !parsed.exp) return null;
+      if (Date.now() >= parsed.exp) return null;
+      return { email: parsed.email.trim().toLowerCase(), exp: parsed.exp };
+    } catch {
+      return null;
+    }
+  }
+
+  function checkAdminRateLimit(req: express.Request): boolean {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const entry = adminAuthFailures.get(ip);
+    if (!entry || now > entry.resetAt) return true;
+    return entry.count < 10;
+  }
+
+  function recordAdminAuthFailure(req: express.Request): void {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    const now = Date.now();
+    const entry = adminAuthFailures.get(ip);
+    if (!entry || now > entry.resetAt) {
+      adminAuthFailures.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    } else {
+      entry.count += 1;
+    }
+  }
+
+  function clearAdminAuthFailures(req: express.Request): void {
+    const ip = req.ip || req.socket.remoteAddress || 'unknown';
+    adminAuthFailures.delete(ip);
+  }
 
   function resolveAuthorizedAdminEmail(
-    _runtime: RuntimeAdminStore,
+    runtime: RuntimeAdminStore,
     verifiedUser: { email: string; emailVerified: boolean }
   ): { authorized: boolean; adminEmail: string } {
+    const expectedEmail = resolveAdminExpectedEmail(runtime);
     const normalizedEmail = verifiedUser.email.trim().toLowerCase();
-    const authorized = verifiedUser.emailVerified && normalizedEmail === OWNER_ADMIN_EMAIL;
-    return { authorized, adminEmail: OWNER_ADMIN_EMAIL };
+    const authorized = verifiedUser.emailVerified && safeCompareStrings(normalizedEmail, expectedEmail);
+    return { authorized, adminEmail: expectedEmail };
   }
 
   function computeCatalogCounts(media: CatalogMediaRecord[]) {
@@ -2563,17 +2766,129 @@ ${liveUrls}
     res.json({ ok: true });
   });
 
-  async function requireAdmin(req: express.Request, res: express.Response): Promise<{ adminEmail: string; runtime: RuntimeAdminStore } | null> {
-    const verified = await verifyFirebaseBearerToken(req.headers.authorization);
-    if (!verified) {
-      res.status(401).json({ error: 'Authentication required. Sign in with Google first.' });
-      return null;
+  app.post('/api/telemetry/pageview', (req, res) => {
+    const body = req.body as {
+      visitorId?: string;
+      path?: string;
+    };
+    const rawVisitor = typeof body?.visitorId === 'string' ? body.visitorId.trim() : '';
+    const rawPath = typeof body?.path === 'string' ? body.path.trim() : '/';
+    if (!rawVisitor) {
+      res.status(400).json({ error: 'visitorId required' });
+      return;
+    }
+    const cleanVisitor = rawVisitor.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'anon';
+    const cleanPath = (rawPath.startsWith('/') ? rawPath : `/${rawPath}`).slice(0, 140) || '/';
+
+    const telemetry = loadTelemetryStore();
+    telemetry.totalPageViews = Number(telemetry.totalPageViews || 0) + 1;
+    telemetry.pageViewsByPath = telemetry.pageViewsByPath || {};
+    telemetry.pageViewsByPath[cleanPath] = (telemetry.pageViewsByPath[cleanPath] || 0) + 1;
+    telemetry.recentVisitors = telemetry.recentVisitors || {};
+    telemetry.recentVisitors[cleanVisitor] = Date.now();
+    saveTelemetryStore(telemetry);
+    res.json({ ok: true });
+  });
+
+  app.get('/api/admin/auth/status', (req, res) => {
+    const runtime = loadRuntimeAdminStore();
+    const session = verifyAdminSessionToken(req.headers.authorization);
+    const configured = isAdminPasswordConfigured(runtime);
+    res.set('Cache-Control', 'no-store').json({
+      passwordConfigured: configured,
+      authenticated: Boolean(session),
+      ...(session ? { adminEmail: session.email } : {}),
+    });
+  });
+
+  app.post('/api/admin/auth/setup', (req, res) => {
+    if (!checkAdminRateLimit(req)) {
+      res.status(429).json({ error: 'Too many attempts. Please try again later.' });
+      return;
     }
     const runtime = loadRuntimeAdminStore();
+    if (isAdminPasswordConfigured(runtime)) {
+      res.status(403).json({ error: 'Admin credentials are already configured.' });
+      return;
+    }
+    const body = req.body as { email?: string; password?: string };
+    const emailInput = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const passwordInput = typeof body?.password === 'string' ? body.password : '';
+    const expectedEmail = resolveAdminExpectedEmail(runtime);
+
+    if (!emailInput || !safeCompareStrings(emailInput, expectedEmail)) {
+      recordAdminAuthFailure(req);
+      res.status(401).json({ error: 'Invalid credentials.' });
+      return;
+    }
+    if (passwordInput.length < 6 || passwordInput.length > 128) {
+      res.status(400).json({ error: 'Password must be between 6 and 128 characters.' });
+      return;
+    }
+
+    runtime.claimedAdminEmail = expectedEmail;
+    runtime.adminPasswordHash = hashPasswordScrypt(passwordInput);
+    saveRuntimeAdminStore(runtime);
+    clearAdminAuthFailures(req);
+
+    const token = issueAdminSessionToken(expectedEmail);
+    res.set('Cache-Control', 'no-store').json({
+      ok: true,
+      token,
+      adminEmail: expectedEmail,
+    });
+  });
+
+  app.post('/api/admin/auth/login', (req, res) => {
+    if (!checkAdminRateLimit(req)) {
+      res.status(429).json({ error: 'Too many login attempts. Please wait 15 minutes.' });
+      return;
+    }
+    const runtime = loadRuntimeAdminStore();
+    if (!isAdminPasswordConfigured(runtime)) {
+      res.status(428).json({
+        error: 'Initial admin setup required.',
+        needsSetup: true,
+      });
+      return;
+    }
+
+    const body = req.body as { email?: string; password?: string };
+    const emailInput = typeof body?.email === 'string' ? body.email : '';
+    const passwordInput = typeof body?.password === 'string' ? body.password : '';
+
+    if (!emailInput || !passwordInput || !verifyAdminEmailAndPassword(runtime, emailInput, passwordInput)) {
+      recordAdminAuthFailure(req);
+      res.status(401).json({ error: 'Invalid email or password.' });
+      return;
+    }
+
+    clearAdminAuthFailures(req);
+    const verifiedEmail = resolveAdminExpectedEmail(runtime);
+    const token = issueAdminSessionToken(verifiedEmail);
+    res.set('Cache-Control', 'no-store').json({
+      ok: true,
+      token,
+      adminEmail: verifiedEmail,
+    });
+  });
+
+  async function requireAdmin(req: express.Request, res: express.Response): Promise<{ adminEmail: string; runtime: RuntimeAdminStore } | null> {
+    const runtime = loadRuntimeAdminStore();
+    const adminSession = verifyAdminSessionToken(req.headers.authorization);
+    if (adminSession && safeCompareStrings(adminSession.email, resolveAdminExpectedEmail(runtime))) {
+      return { adminEmail: adminSession.email, runtime };
+    }
+
+    const verified = await verifyFirebaseBearerToken(req.headers.authorization);
+    if (!verified) {
+      res.status(401).json({ error: 'Admin authentication required.' });
+      return null;
+    }
     const { authorized, adminEmail } = resolveAuthorizedAdminEmail(runtime, verified);
     if (!authorized) {
       res.status(403).json({
-        error: 'Access denied. Only the authorized site administrator can access this console.',
+        error: 'Access denied.',
       });
       return null;
     }
@@ -2662,6 +2977,7 @@ ${liveUrls}
 
     runtime.rawMoviesUrl = '';
     saveRuntimeAdminStore(runtime);
+    invalidateCatalogDataCache();
     const base = loadBaseCatalogData();
     const syncState = loadHongniuSyncState();
 
@@ -2759,6 +3075,34 @@ ${liveUrls}
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const start = (Math.min(page, totalPages) - 1) * limit;
 
+    const nowMs = Date.now();
+    const visitorTimestamps = Object.values(telemetry.recentVisitors || {});
+    const activeVisitors15m = visitorTimestamps.filter((ts) => nowMs - ts <= 15 * 60 * 1000).length;
+    const activeVisitors24h = visitorTimestamps.filter((ts) => nowMs - ts <= 24 * 60 * 60 * 1000).length;
+    const uniqueVisitors = visitorTimestamps.length;
+
+    const topPages = Object.entries(telemetry.pageViewsByPath || {})
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([pathName, views]) => ({ path: pathName, views }));
+
+    const mediaById = new Map(allCatalog.media.map((m) => [m.id, m]));
+    const mostWatched = Object.entries(telemetry.viewCountsById || {})
+      .filter(([, plays]) => plays > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12)
+      .map(([mediaId, plays]) => {
+        const matched = mediaById.get(mediaId);
+        return {
+          mediaId,
+          title: matched?.title || mediaId,
+          kind: matched?.contentType || matched?.kind || (mediaId.startsWith('live-') ? 'live' : 'movie'),
+          image: matched?.image || '',
+          year: matched?.year || null,
+          plays,
+        };
+      });
+
     res.json({
       authorized: true,
       adminEmail: authCtx.adminEmail,
@@ -2767,7 +3111,16 @@ ${liveUrls}
       counts,
       syncState,
       translationStats,
-      telemetry,
+      telemetry: {
+        ...telemetry,
+        gaMeasurementId: process.env.VITE_GA_MEASUREMENT_ID || 'G-TQ78YJDMHW',
+        totalPageViews: Number(telemetry.totalPageViews || 0),
+        uniqueVisitors,
+        activeVisitors15m,
+        activeVisitors24h,
+        topPages,
+        mostWatched,
+      },
       diagnostics: {
         duplicateCount: duplicateIds.length,
         incompleteCount: incompleteIds.length,
@@ -2955,6 +3308,7 @@ ${liveUrls}
 
     overrides[id] = nextOverride;
     saveAdminOverrides(overrides);
+    invalidateCatalogDataCache();
     res.json({ ok: true, id, override: nextOverride });
   });
 
@@ -3600,11 +3954,14 @@ ${liveUrls}
                 .map((s) => s.trim())
             )
           );
+          const origLangName = tmdbIsoToLanguageName(r.original_language) || summary.language;
           const rec: CatalogMediaRecord = {
             ...summary,
             contentType: summary.kind === 'series' ? 'series' : 'movie',
             originalTitle: zhMatch?.title || zhMatch?.name || r.original_title || r.original_name,
             alternativeTitles: altTitles.length > 0 ? altTitles : undefined,
+            originalLanguage: origLangName,
+            language: origLangName,
             genres: summary.genres,
             sourceProvider: 'tmdb',
             synopsisEn: summary.synopsisEn,
@@ -3622,7 +3979,7 @@ ${liveUrls}
 
       return {
         items: formatted,
-        chineseHints: Array.from(chineseHints).slice(0, 3),
+        chineseHints: Array.from(chineseHints).slice(0, 4),
         status: formatted.length > 0 ? 'ok' : 'empty',
       };
     } catch (err) {
@@ -3649,7 +4006,7 @@ ${liveUrls}
     status: 'ok' | 'empty' | 'timeout' | 'error';
     message?: string;
   }> {
-    const cleanTerms = Array.from(new Set(terms.map((t) => t.trim()).filter((t) => t.length >= 2))).slice(0, 3);
+    const cleanTerms = Array.from(new Set(terms.map((t) => t.trim()).filter((t) => t.length >= 2))).slice(0, 4);
     if (cleanTerms.length === 0) return { items: [], status: 'empty' };
 
     const st = loadHongniuSyncState();
@@ -3660,7 +4017,7 @@ ${liveUrls}
     const controller = new AbortController();
     const onParentAbort = () => controller.abort();
     signal.addEventListener('abort', onParentAbort, { once: true });
-    const timer = setTimeout(() => controller.abort(), 3600);
+    const timer = setTimeout(() => controller.abort(), 3800);
 
     try {
       const resultsById = new Map<string, CatalogMediaRecord>();
@@ -3682,6 +4039,7 @@ ${liveUrls}
             if (!norm) continue;
             const merged = applyAdminOverrideToItem(norm, overrides[norm.id]);
             if (!isMediaEligibleForPublicCatalog(merged)) continue;
+            if (!hasPlayableMediaSource(merged)) continue;
             if (!store[norm.id]) {
               store[norm.id] = norm;
               addedToStore += 1;
@@ -3700,6 +4058,7 @@ ${liveUrls}
 
       if (addedToStore > 0) {
         saveHongniuCatalogueStore(store);
+        invalidateCatalogDataCache();
       }
       const items = Array.from(resultsById.values());
       return { items, status: items.length > 0 ? 'ok' : 'empty' };
@@ -3716,64 +4075,146 @@ ${liveUrls}
     }
   }
 
+  function compactIdentityKey(text: string): string {
+    return stripVersionTagsFromTitle(text)
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}]+/gu, '');
+  }
+
+  function findMatchingTmdbCandidate(
+    item: CatalogMediaRecord,
+    tmdbCandidates: CatalogMediaRecord[]
+  ): CatalogMediaRecord | undefined {
+    if (tmdbCandidates.length === 0) return undefined;
+    if (item.tmdbId) {
+      const exactId = tmdbCandidates.find((c) => c.tmdbId === item.tmdbId);
+      if (exactId) return exactId;
+    }
+
+    const itemCores = [item.title, item.originalTitle, ...(item.alternativeTitles || [])]
+      .filter((s): s is string => Boolean(s && s.trim()))
+      .map(compactIdentityKey)
+      .filter((k) => k.length >= 2);
+    if (itemCores.length === 0) return undefined;
+
+    for (const c of tmdbCandidates) {
+      if (c.kind !== item.kind) continue;
+      if (Math.abs((c.year || 2025) - (item.year || 2025)) > 2) continue;
+
+      const candCores = [c.title, c.originalTitle, ...(c.alternativeTitles || [])]
+        .filter((s): s is string => Boolean(s && s.trim()))
+        .map(compactIdentityKey)
+        .filter((k) => k.length >= 2);
+
+      const matched = itemCores.some((ik) =>
+        candCores.some(
+          (ck) =>
+            ik === ck ||
+            (Math.min(ik.length, ck.length) >= 4 && (ik.includes(ck) || ck.includes(ik)))
+        )
+      );
+      if (matched) return c;
+    }
+    return undefined;
+  }
+
+  function enrichPlayableItemsWithTmdb(
+    items: CatalogMediaRecord[],
+    tmdbCandidates: CatalogMediaRecord[]
+  ): CatalogMediaRecord[] {
+    if (tmdbCandidates.length === 0) return items;
+    return items.map((item) => {
+      const tmdb = findMatchingTmdbCandidate(item, tmdbCandidates);
+      if (!tmdb) return item;
+
+      const altTitles = Array.from(
+        new Set([
+          item.title,
+          item.originalTitle || '',
+          ...(item.alternativeTitles || []),
+          tmdb.title,
+          tmdb.originalTitle || '',
+          ...(tmdb.alternativeTitles || []),
+        ].filter(Boolean))
+      ).slice(0, 10);
+
+      const cleanOriginal = item.originalTitle || item.title;
+      const officialImage = isOfficialTmdbPosterUrl(tmdb.image) ? tmdb.image : item.image;
+      const officialBackdrop = isOfficialTmdbPosterUrl(tmdb.backdropImage)
+        ? tmdb.backdropImage
+        : item.backdropImage || officialImage;
+
+      return {
+        ...item,
+        tmdbId: item.tmdbId || tmdb.tmdbId,
+        tmdbStatus: 'matched',
+        title: containsChinese(item.title) || tmdb.title ? tmdb.title : item.title,
+        originalTitle: cleanOriginal,
+        alternativeTitles: altTitles,
+        originalLanguage: item.originalLanguage || tmdb.originalLanguage,
+        image: officialImage,
+        providerPoster:
+          officialImage !== item.image && item.image ? item.image : item.providerPoster,
+        backdropImage: officialBackdrop,
+        synopsisEn:
+          item.synopsisEn.includes('Streaming on NeliPlay') && tmdb.synopsisEn
+            ? tmdb.synopsisEn
+            : item.synopsisEn,
+        genres: item.genres.length > 0 ? item.genres : tmdb.genres,
+        rating: item.rating || tmdb.rating,
+      };
+    });
+  }
+
   function mergeAndRankSearchResults(
     q: string,
-    lists: CatalogMediaRecord[][]
+    playableLists: CatalogMediaRecord[][],
+    tmdbCandidates: CatalogMediaRecord[] = [],
+    hintMatchedIds: Set<string> = new Set()
   ): CatalogMediaRecord[] {
-    const byKey = new Map<string, CatalogMediaRecord>();
-    const seenTmdb = new Map<number, string>();
+    const rawPlayable: CatalogMediaRecord[] = [];
     const seenIds = new Set<string>();
 
-    for (const list of lists) {
+    for (const list of playableLists) {
       for (const item of list) {
+        if (!hasPlayableMediaSource(item)) continue;
         if (seenIds.has(item.id)) continue;
-        // Prefer playable local/Hongniu stream over TMDB-only metadata card when same TMDB ID exists
-        if (item.tmdbId && seenTmdb.has(item.tmdbId)) {
-          const existingKey = seenTmdb.get(item.tmdbId)!;
-          const existing = byKey.get(existingKey);
-          if (existing && !existing.streamUrl && item.streamUrl) {
-            byKey.set(existingKey, {
-              ...item,
-              alternativeTitles: Array.from(
-                new Set([...(item.alternativeTitles || []), ...(existing.alternativeTitles || [])])
-              ),
-            });
-          }
-          continue;
-        }
-        const titleKey = `${normalizeSearchText(item.title)}::${item.year}`;
-        const dupByTitle = byKey.get(titleKey);
-        if (dupByTitle) {
-          if (!dupByTitle.streamUrl && item.streamUrl) {
-            byKey.set(titleKey, {
-              ...item,
-              tmdbId: item.tmdbId || dupByTitle.tmdbId,
-              image: item.image || dupByTitle.image,
-              backdropImage: item.backdropImage || dupByTitle.backdropImage,
-              alternativeTitles: Array.from(
-                new Set([...(item.alternativeTitles || []), ...(dupByTitle.alternativeTitles || [])])
-              ),
-            });
-          }
-          continue;
-        }
         seenIds.add(item.id);
-        if (item.tmdbId) seenTmdb.set(item.tmdbId, titleKey);
-        byKey.set(titleKey, item);
+        rawPlayable.push(item);
       }
     }
 
-    const all = Array.from(byKey.values());
-    if (!q) return all;
+    if (rawPlayable.length === 0) return [];
 
-    return all
-      .map((item) => ({
-        item,
-        score:
-          scoreMediaSearchMatch(item, q) +
-          (item.streamUrl ? 65 : 0) +
-          (item.swahiliNarrated ? 12 : 0),
-      }))
+    // Enrich playable provider entries with official TMDB posters, titles & TMDB IDs BEFORE grouping
+    const enriched = enrichPlayableItemsWithTmdb(rawPlayable, tmdbCandidates);
+
+    // Group different language versions / sources representing the same movie into ONE canonical item
+    const canonicalGrouped = groupCatalogRecordsByIdentity(enriched).filter(hasPlayableMediaSource);
+
+    if (!q) return canonicalGrouped;
+
+    return canonicalGrouped
+      .map((item) => {
+        const directScore = scoreMediaSearchMatch(item, q);
+        const viaHint =
+          hintMatchedIds.has(item.id) ||
+          (item.alternativeIds || []).some((aid) => hintMatchedIds.has(aid));
+        const effectiveScore =
+          directScore > 0 ? directScore : viaHint ? 45 : 0;
+
+        return {
+          item,
+          score:
+            effectiveScore > 0
+              ? effectiveScore +
+                (hasPlayableMediaSource(item) ? 65 : 0) +
+                (item.tmdbId ? 20 : 0) +
+                ((item.playbackVersions?.length || 1) > 1 ? 15 : 0) +
+                (item.swahiliNarrated ? 12 : 0)
+              : 0,
+        };
+      })
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0))
       .map((entry) => entry.item);
@@ -3843,7 +4284,7 @@ ${liveUrls}
       });
     }
 
-    // 1. Instant local+full-Hongniu index scan
+    // 1. Instant local+full-Hongniu index scan (already filtered to playable & grouped)
     const localStart = Date.now();
     const localHits = runLocalCatalogSearch(q, contentType, genre);
     providerStatuses.catalog = {
@@ -3866,9 +4307,10 @@ ${liveUrls}
       );
     }
 
-    // 2. Parallel external providers (TMDB & Live Hongniu API with cross-lingual Chinese alias fallback)
+    // 2. Parallel external providers (TMDB metadata + Live Hongniu playable streams with cross-lingual Chinese lookup)
     let tmdbHits: CatalogMediaRecord[] = [];
     let hongniuLiveHits: CatalogMediaRecord[] = [];
+    const hintMatchedIds = new Set<string>();
 
     if (q.length >= 2 && !reqAbort.signal.aborted) {
       const tmdbStart = Date.now();
@@ -3890,7 +4332,7 @@ ${liveUrls}
               provider: 'tmdb',
               status: r.status,
               message: r.message,
-              items: mergeAndRankSearchResults(q, [localHits, tmdbHits, hongniuLiveHits]).slice(0, limit),
+              items: mergeAndRankSearchResults(q, [localHits, hongniuLiveHits], tmdbHits, hintMatchedIds).slice(0, limit),
               latencyMs: providerStatuses.tmdb.latencyMs,
             })}\n`
           );
@@ -3907,6 +4349,9 @@ ${liveUrls}
 
       const [tmdbOutcome, hnDirectOutcome] = await Promise.all([tmdbPromise, hongniuDirectPromise]);
       hongniuLiveHits = hnDirectOutcome.items;
+      if (crossChinese.length > 0) {
+        hnDirectOutcome.items.forEach((it) => hintMatchedIds.add(it.id));
+      }
 
       // If TMDB revealed Chinese titles not yet queried on Hongniu, fetch them swiftly!
       const extraChinese = tmdbOutcome.chineseHints.filter((h) => !crossChinese.includes(h));
@@ -3919,6 +4364,7 @@ ${liveUrls}
           genre,
           reqAbort.signal
         );
+        extraRes.items.forEach((it) => hintMatchedIds.add(it.id));
         hongniuLiveHits = [...hongniuLiveHits, ...extraRes.items];
         if (extraRes.items.length > 0) hnExtraStatus = 'ok';
         else if (hnExtraStatus === 'empty') {
@@ -3937,7 +4383,12 @@ ${liveUrls}
 
     if (reqAbort.signal.aborted) return;
 
-    const mergedAll = mergeAndRankSearchResults(q, [localHits, hongniuLiveHits, tmdbHits]);
+    const mergedAll = mergeAndRankSearchResults(
+      q,
+      [localHits, hongniuLiveHits],
+      tmdbHits,
+      hintMatchedIds
+    );
     if (unifiedSearchCache.size >= 250) unifiedSearchCache.clear();
     unifiedSearchCache.set(cacheKey, {
       expiresAt: Date.now() + 3 * 60 * 1000,
@@ -4327,7 +4778,13 @@ ${liveUrls}
       try {
         const indexPath = path.resolve(__dirname, 'index.html');
         const rawHtml = fs.readFileSync(indexPath, 'utf-8');
-        const transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        let transformed = await vite.transformIndexHtml(req.originalUrl, rawHtml);
+        if (!transformed.includes('manifest.webmanifest')) {
+          transformed = transformed.replace(
+            '</head>',
+            '  <link rel="manifest" href="/manifest.webmanifest" />\n  </head>'
+          );
+        }
         res.status(200).set({ 'Content-Type': 'text/html' }).end(injectPageSeoIntoHtml(transformed, req));
       } catch (e) {
         next(e);

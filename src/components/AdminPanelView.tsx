@@ -21,12 +21,11 @@ import {
   Smartphone,
   Sparkles,
   Trash2,
+  TrendingUp,
+  Users,
   X,
 } from 'lucide-react';
 import { AdSkipConfig, ContentCategory, LanguageCode, MediaItem } from '../types/media';
-import { signOutUser } from '../lib/firebase';
-
-const AUTHORIZED_ADMIN_EMAIL = 'alexbaineth@gmail.com';
 
 interface CustomMovieDraft {
   id: string;
@@ -122,6 +121,20 @@ interface DashboardPayload {
     totalPlays: number;
     playbackErrors: number;
     downloadErrors: number;
+    gaMeasurementId?: string;
+    totalPageViews?: number;
+    uniqueVisitors?: number;
+    activeVisitors15m?: number;
+    activeVisitors24h?: number;
+    topPages?: { path: string; views: number }[];
+    mostWatched?: {
+      mediaId: string;
+      title: string;
+      kind: string;
+      image?: string;
+      year?: number | null;
+      plays: number;
+    }[];
   };
   diagnostics: {
     duplicateCount: number;
@@ -140,10 +153,10 @@ interface DashboardPayload {
 }
 
 interface AdminPanelViewProps {
-  user: User | null;
+  user?: User | null;
   language: LanguageCode;
   catalog: MediaItem[];
-  onSignIn: () => void;
+  onSignIn?: () => void;
   onBackHome: () => void;
   onCatalogUpdated: () => Promise<void> | void;
 }
@@ -178,8 +191,6 @@ const ADMIN_LANGUAGE_CODES = [
 ];
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
-  user,
-  onSignIn,
   onBackHome,
   onCatalogUpdated,
 }) => {
@@ -188,6 +199,17 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Server-verified in-memory admin session token (never persisted to browser storage)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [passwordConfigured, setPasswordConfigured] = useState(true);
+  const [loginEmail, setLoginEmail] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const [config, setConfig] = useState<AdminConfigPayload | null>(null);
   const [dashboard, setDashboard] = useState<DashboardPayload | null>(null);
@@ -230,12 +252,31 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [useHongniuLock, setUseHongniuLock] = useState(true);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
 
-  const isAuthorizedAdmin = Boolean(
-    user?.emailVerified && user.email?.trim().toLowerCase() === AUTHORIZED_ADMIN_EMAIL
-  );
+  const isAuthorizedAdmin = Boolean(adminToken);
+
+  useEffect(() => {
+    let cancelled = false;
+    setAuthChecking(true);
+    fetch('/api/admin/auth/status')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { passwordConfigured?: boolean } | null) => {
+        if (!cancelled && data) {
+          setPasswordConfigured(Boolean(data.passwordConfigured));
+        }
+      })
+      .catch(() => {
+        // Keep login form ready
+      })
+      .finally(() => {
+        if (!cancelled) setAuthChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const loadAllAdminData = useCallback(async () => {
-    if (!user || !isAuthorizedAdmin) {
+    if (!adminToken) {
       setConfig(null);
       setDashboard(null);
       return;
@@ -243,7 +284,6 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const token = await user.getIdToken();
       const params = new URLSearchParams({
         page: String(catPage),
         limit: '25',
@@ -254,11 +294,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       if (catSearch.trim()) params.set('q', catSearch.trim());
 
       const [cfgRes, dashRes] = await Promise.all([
-        fetch('/api/admin/config', { headers: { Authorization: `Bearer ${token}` } }),
+        fetch('/api/admin/config', { headers: { Authorization: `Bearer ${adminToken}` } }),
         fetch(`/api/admin/dashboard?${params.toString()}`, {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${adminToken}` },
         }),
       ]);
+
+      if (cfgRes.status === 401 || dashRes.status === 401) {
+        setAdminToken(null);
+        setConfig(null);
+        setDashboard(null);
+        setAuthError('Session expired. Sign in again.');
+        return;
+      }
 
       const cfgData = (await cfgRes.json()) as AdminConfigPayload & { error?: string };
       const dashData = (await dashRes.json()) as DashboardPayload & { error?: string };
@@ -279,15 +327,66 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [catDiagnostic, catPage, catSearch, catSource, catType, isAuthorizedAdmin, user]);
+  }, [adminToken, catDiagnostic, catPage, catSearch, catSource, catType]);
 
-  const handleSwitchAdminAccount = async () => {
-    try {
-      await signOutUser();
-    } catch {
-      // Ignore sign-out errors before switching
+  const handleAdminSignIn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    if (!loginEmail.trim() || !loginPassword) {
+      setAuthError('Enter email and password.');
+      return;
     }
-    onSignIn();
+    if (!passwordConfigured) {
+      if (loginPassword.length < 6) {
+        setAuthError('Password must be at least 6 characters.');
+        return;
+      }
+      if (loginPassword !== confirmPassword) {
+        setAuthError('Passwords do not match.');
+        return;
+      }
+    }
+
+    setAuthSubmitting(true);
+    try {
+      const endpoint = passwordConfigured ? '/api/admin/auth/login' : '/api/admin/auth/setup';
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: loginEmail.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = (await res.json()) as {
+        token?: string;
+        error?: string;
+        needsSetup?: boolean;
+      };
+      if (!res.ok || !data.token) {
+        if (data.needsSetup) setPasswordConfigured(false);
+        setAuthError(data.error || 'Invalid credentials.');
+        return;
+      }
+      setPasswordConfigured(true);
+      setAdminToken(data.token);
+      setLoginPassword('');
+      setConfirmPassword('');
+    } catch {
+      setAuthError('Unable to reach authentication server.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleAdminSignOut = () => {
+    setAdminToken(null);
+    setConfig(null);
+    setDashboard(null);
+    setLoginPassword('');
+    setConfirmPassword('');
+    setStatusMsg(null);
+    setErrorMsg(null);
   };
 
   useEffect(() => {
@@ -300,20 +399,26 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     actionName: string,
     successText: string
   ): Promise<T | null> => {
-    if (!user) return null;
+    if (!adminToken) return null;
     setBusyAction(actionName);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const token = await user.getIdToken();
       const res = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
+          Authorization: `Bearer ${adminToken}`,
         },
         body: JSON.stringify(body),
       });
+      if (res.status === 401) {
+        setAdminToken(null);
+        setConfig(null);
+        setDashboard(null);
+        setAuthError('Session expired. Sign in again.');
+        return null;
+      }
       const data = (await res.json()) as T & { error?: string };
       if (!res.ok) {
         setErrorMsg(data.error || 'Admin request failed');
@@ -504,60 +609,124 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={loadAllAdminData}
-          disabled={loading}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#16161C] hover:bg-[#1E1E28] border border-white/10 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition-colors"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </button>
+        {isAuthorizedAdmin && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={loadAllAdminData}
+              disabled={loading}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#16161C] hover:bg-[#1E1E28] border border-white/10 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition-colors"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleAdminSignOut}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-white/8 hover:bg-white/15 border border-white/10 px-3.5 py-2 text-xs font-semibold text-zinc-200 transition-colors"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        )}
       </div>
 
-      {!user ? (
-        <div className="rounded-xl border border-white/10 bg-[#121218] p-8 text-center space-y-4">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F41E83]/15 text-[#F41E83]">
-            <Lock className="h-6 w-6" />
-          </div>
-          <h2 className="font-display text-lg font-bold text-white">Administrator Sign-In Required</h2>
-          <p className="mx-auto max-w-md text-xs sm:text-sm text-zinc-400">
-            This management console is restricted to the NeliPlay site owner account.
-          </p>
-          <button
-            type="button"
-            onClick={onSignIn}
-            className="inline-flex items-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#dc1775] px-5 py-2.5 text-sm font-semibold text-white transition-colors"
-          >
-            Sign in with Google
-          </button>
+      {authChecking ? (
+        <div className="rounded-xl border border-white/10 bg-[#121218] p-8 text-center text-sm text-zinc-400">
+          Checking session...
         </div>
       ) : !isAuthorizedAdmin ? (
-        <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-6 sm:p-8 space-y-4">
-          <div className="space-y-1.5">
-            <p className="font-display text-lg font-bold text-rose-300">Access Restricted</p>
-            <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-              Signed in as <span className="font-mono-tabular text-white">{user.email}</span>. Only
-              the authorized site administrator can access this console.
+        <form
+          onSubmit={handleAdminSignIn}
+          className="mx-auto max-w-md rounded-xl border border-white/10 bg-[#121218] p-6 sm:p-8 space-y-5 shadow-2xl"
+        >
+          <div className="text-center space-y-2">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#F41E83]/15 text-[#F41E83]">
+              <Lock className="h-5 w-5" />
+            </div>
+            <h2 className="font-display text-lg font-bold text-white">
+              {passwordConfigured ? 'Admin Sign In' : 'Initial Admin Setup'}
+            </h2>
+            <p className="text-xs text-zinc-400">
+              {passwordConfigured
+                ? 'Sign in with your administrator email and password.'
+                : 'Set your initial administrator password to lock and activate this console.'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={handleSwitchAdminAccount}
-              className="inline-flex items-center gap-2 rounded-lg bg-white hover:bg-zinc-200 px-4 py-2 text-xs sm:text-sm font-semibold text-[#0A0A0F] transition-colors"
-            >
-              Switch Google Account
-            </button>
-            <button
-              type="button"
-              onClick={onBackHome}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs sm:text-sm font-medium text-zinc-200 transition-colors"
-            >
-              Return Home
-            </button>
+
+          {authError && (
+            <div className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3.5 py-2.5 text-xs font-medium text-rose-200 flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-rose-400 shrink-0" />
+              <span>{authError}</span>
+            </div>
+          )}
+
+          <div className="space-y-3.5">
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-300">Email</span>
+              <input
+                type="email"
+                required
+                autoComplete="username"
+                value={loginEmail}
+                onChange={(e) => setLoginEmail(e.target.value)}
+                placeholder="Enter email"
+                className="w-full rounded-lg border border-white/12 bg-[#181822] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#F41E83] focus:outline-none"
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-xs font-semibold text-zinc-300">Password</span>
+              <div className="relative">
+                <input
+                  type={showLoginPassword ? 'text' : 'password'}
+                  required
+                  autoComplete={passwordConfigured ? 'current-password' : 'new-password'}
+                  value={loginPassword}
+                  onChange={(e) => setLoginPassword(e.target.value)}
+                  placeholder="Enter password"
+                  className="w-full rounded-lg border border-white/12 bg-[#181822] px-3.5 py-2.5 pr-10 text-sm text-white placeholder:text-zinc-500 focus:border-[#F41E83] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowLoginPassword((prev) => !prev)}
+                  aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1"
+                >
+                  {showLoginPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </label>
+
+            {!passwordConfigured && (
+              <label className="block space-y-1.5">
+                <span className="text-xs font-semibold text-zinc-300">Confirm Password</span>
+                <input
+                  type={showLoginPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="Confirm password"
+                  className="w-full rounded-lg border border-white/12 bg-[#181822] px-3.5 py-2.5 text-sm text-white placeholder:text-zinc-500 focus:border-[#F41E83] focus:outline-none"
+                />
+              </label>
+            )}
           </div>
-        </div>
+
+          <button
+            type="submit"
+            disabled={authSubmitting}
+            className="w-full rounded-lg bg-[#F41E83] hover:bg-[#dc1775] disabled:opacity-50 px-5 py-2.5 text-sm font-bold text-white transition-colors"
+          >
+            {authSubmitting
+              ? 'Verifying...'
+              : passwordConfigured
+              ? 'Sign In'
+              : 'Save Credentials & Sign In'}
+          </button>
+        </form>
       ) : loading && !dashboard ? (
         <div className="rounded-xl border border-white/10 bg-[#121218] p-8 text-center text-sm text-zinc-400">
           Loading admin console...
@@ -565,10 +734,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       ) : errorMsg && !dashboard ? (
         <div className="rounded-xl border border-rose-500/30 bg-rose-950/20 p-6 space-y-2">
           <p className="font-display text-base font-bold text-rose-300">Access Restricted</p>
-          <p className="text-xs sm:text-sm text-zinc-300">
-            Signed in as <span className="font-mono-tabular text-white">{user.email}</span>.{' '}
-            {errorMsg}
-          </p>
+          <p className="text-xs sm:text-sm text-zinc-300">{errorMsg}</p>
         </div>
       ) : (
         <div className="space-y-6">
@@ -645,29 +811,60 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               {/* Genuine Telemetry & Diagnostics */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
-                  <h2 className="font-display text-sm sm:text-base font-bold text-white">
-                    Measured Playback &amp; Download Telemetry
-                  </h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      Google Analytics 4 &amp; Live Visitors
+                    </h2>
+                    <a
+                      href="https://analytics.google.com/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-md bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 px-2.5 py-1 text-[11px] font-semibold text-sky-300 transition-colors"
+                    >
+                      <Users className="h-3.5 w-3.5" />
+                      <span>
+                        GA4 {dashboard.telemetry.gaMeasurementId || 'G-TQ78YJDMHW'}
+                      </span>
+                    </a>
+                  </div>
                   <p className="text-xs text-zinc-400">
-                    Counts reflect genuine recorded events from active user sessions (no estimates).
+                    Real website visitors, page views, and playback counts recorded across active sessions and synced with GA4.
                   </p>
-                  <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Active Users (15m)</p>
+                      <p className="mt-1 font-display text-xl font-bold text-emerald-300 font-mono-tabular">
+                        {dashboard.telemetry.activeVisitors15m ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Visitors (24h)</p>
+                      <p className="mt-1 font-display text-xl font-bold text-sky-300 font-mono-tabular">
+                        {dashboard.telemetry.activeVisitors24h ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Unique Visitors</p>
+                      <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                        {dashboard.telemetry.uniqueVisitors ?? 0}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Page Views</p>
+                      <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                        {dashboard.telemetry.totalPageViews ?? 0}
+                      </p>
+                    </div>
                     <div className="rounded-lg bg-[#181822] p-3">
                       <p className="text-[11px] text-zinc-400">Measured Plays</p>
-                      <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                      <p className="mt-1 font-display text-xl font-bold text-[#F41E83] font-mono-tabular">
                         {dashboard.telemetry.totalPlays}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#181822] p-3">
-                      <p className="text-[11px] text-zinc-400">Playback Errors</p>
-                      <p className="mt-1 font-display text-xl font-bold text-rose-300 font-mono-tabular">
-                        {dashboard.telemetry.playbackErrors}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-[#181822] p-3">
-                      <p className="text-[11px] text-zinc-400">Download Errors</p>
+                      <p className="text-[11px] text-zinc-400">Errors (Play / DL)</p>
                       <p className="mt-1 font-display text-xl font-bold text-amber-300 font-mono-tabular">
-                        {dashboard.telemetry.downloadErrors}
+                        {dashboard.telemetry.playbackErrors} / {dashboard.telemetry.downloadErrors}
                       </p>
                     </div>
                   </div>
@@ -724,6 +921,76 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       </p>
                     </button>
                   </div>
+                </div>
+              </div>
+
+              {/* Most Watched Content & Top Visited Pages */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <TrendingUp className="h-4 w-4 text-[#F41E83]" />
+                    <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      Most Watched Content
+                    </h2>
+                  </div>
+                  {dashboard.telemetry.mostWatched && dashboard.telemetry.mostWatched.length > 0 ? (
+                    <div className="divide-y divide-white/8">
+                      {dashboard.telemetry.mostWatched.map((entry, idx) => (
+                        <div
+                          key={entry.mediaId}
+                          className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-5 text-center font-mono-tabular font-bold text-zinc-400">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-white">{entry.title}</p>
+                              <p className="text-[11px] text-zinc-400 uppercase">
+                                {entry.kind}
+                                {entry.year ? ` · ${entry.year}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-md bg-[#F41E83]/15 px-2.5 py-1 font-mono-tabular font-bold text-[#F41E83]">
+                            {entry.plays} plays
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      No plays recorded yet. Plays will rank here automatically as visitors watch titles.
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-sky-400" />
+                    <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      Most Visited Pages
+                    </h2>
+                  </div>
+                  {dashboard.telemetry.topPages && dashboard.telemetry.topPages.length > 0 ? (
+                    <div className="divide-y divide-white/8">
+                      {dashboard.telemetry.topPages.map((pg) => (
+                        <div
+                          key={pg.path}
+                          className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                        >
+                          <span className="truncate font-mono text-zinc-200">{pg.path}</span>
+                          <span className="shrink-0 rounded-md bg-white/8 px-2.5 py-1 font-mono-tabular font-semibold text-white">
+                            {pg.views} views
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Page visits appear here as users browse Home, Movies, Series, Live TV, and Watch pages.
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

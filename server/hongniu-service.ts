@@ -449,7 +449,9 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
   if (!vodId || !originalTitle) return null;
 
   const rawTypeCheck = `${raw.type_name || ''} ${originalTitle}`;
-  if (/体育|sport/i.test(rawTypeCheck)) return null;
+  if (/(体育|\bsports?\b|NBA|CBA|英超|西甲|意甲|德甲|法甲|欧冠|欧联|中超|足球|篮球|排球|网球|乒乓球|羽毛球|la\s*liga|premier\s*league|bundesliga|serie\s*a|champions\s*league)/i.test(rawTypeCheck)) {
+    return null;
+  }
 
   const id = `hn-${vodId}`;
   const poster = sanitizeHttpUrl(raw.vod_pic || raw.vod_pic_thumb);

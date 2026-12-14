@@ -23,7 +23,7 @@ const firebaseConfig = {
   storageBucket: 'neliplay.firebasestorage.app',
   messagingSenderId: '39702563643',
   appId: '1:39702563643:web:7dfc69461cbc615483051e',
-  measurementId: 'G-ZXL5195YHY',
+  measurementId: 'G-TQ78YJDMHW',
 };
 
 export const app = initializeApp(firebaseConfig);
@@ -40,16 +40,18 @@ setPersistence(auth, browserLocalPersistence).catch(() => {
   });
 });
 
-// Initialize Analytics safely in supported browser contexts
-isSupported()
-  .then((supported) => {
-    if (supported) {
-      getAnalytics(app);
-    }
-  })
-  .catch(() => {
-    // Analytics unavailable in restricted iframe contexts
-  });
+// Initialize Firebase Analytics only if gtag.js is not already active to avoid duplicate page_view events
+if (typeof window !== 'undefined' && typeof (window as { gtag?: unknown }).gtag !== 'function') {
+  isSupported()
+    .then((supported) => {
+      if (supported) {
+        getAnalytics(app);
+      }
+    })
+    .catch(() => {
+      // Analytics unavailable in restricted iframe contexts
+    });
+}
 
 export interface UserCloudData {
   savedIds?: string[];

@@ -226,9 +226,9 @@ export function updateDocumentSeo(options: {
       path: '/my-list',
     },
     admin: {
-      title: 'NeliPlay Admin Console',
-      desc: 'Manage NeliPlay catalog, Hongniu API sync, Gemini translation, and Skip-Ad controls.',
-      path: '/admin',
+      title: 'NeliPlay',
+      desc: 'NeliPlay streaming service.',
+      path: '/123/admin',
     },
   };
 

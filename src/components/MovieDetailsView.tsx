@@ -58,16 +58,25 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
     const needsFullEpisodes =
       (item.totalEpisodes || 0) > (item.episodes?.length || 0);
 
-    if (needsFullEpisodes) {
+    if (needsFullEpisodes || (item.playbackVersions?.length || 0) === 0) {
       fetch(`/api/catalog/item/${encodeURIComponent(item.watchId || item.id)}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data: { item?: MediaItem } | null) => {
-          if (cancelled || !data?.item?.episodes?.length) return;
+          if (cancelled || !data?.item) return;
           setEnrichedItem((prev) => ({
             ...prev,
-            episodes: data.item!.episodes,
-            totalEpisodes: data.item!.episodes!.length,
+            episodes: data.item!.episodes?.length ? data.item!.episodes : prev.episodes,
+            totalEpisodes: data.item!.episodes?.length || prev.totalEpisodes,
             streamUrl: data.item!.streamUrl || prev.streamUrl,
+            playbackVersions: data.item!.playbackVersions?.length
+              ? data.item!.playbackVersions
+              : prev.playbackVersions,
+            audioTracks: data.item!.audioTracks?.length
+              ? data.item!.audioTracks
+              : prev.audioTracks,
+            originalLanguage: data.item!.originalLanguage || prev.originalLanguage,
+            languageConfirmed: data.item!.languageConfirmed ?? prev.languageConfirmed,
+            swahiliNarrated: data.item!.swahiliNarrated ?? prev.swahiliNarrated,
           }));
         })
         .catch(() => {
@@ -92,6 +101,9 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             bunnyLibraryId: prev.bunnyLibraryId,
             bunnyVideoId: prev.bunnyVideoId,
             audioTracks: prev.audioTracks,
+            playbackVersions: prev.playbackVersions,
+            originalLanguage: prev.originalLanguage,
+            languageConfirmed: prev.languageConfirmed,
             swahiliNarrated: prev.swahiliNarrated,
             episodes: prev.episodes,
             totalEpisodes: prev.totalEpisodes,
@@ -251,7 +263,9 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   {audioOptions.length > 1 && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="text-zinc-100 font-semibold">Main Language + Swahili</span>
+                      <span className="text-zinc-100 font-semibold">
+                        {audioOptions.length} Audio Versions
+                      </span>
                     </>
                   )}
                 </div>
@@ -281,6 +295,28 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 <p className="max-w-2xl text-sm sm:text-base text-zinc-100 leading-relaxed drop-shadow-sm">
                   {language === 'sw' ? enrichedItem.synopsisSw : enrichedItem.synopsisEn}
                 </p>
+
+                {audioOptions.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-200">
+                    <span className="text-zinc-400 font-medium">
+                      {language === 'sw' ? 'Toleo la Sauti:' : 'Available Audio:'}
+                    </span>
+                    {audioOptions.map((ver, idx) => (
+                      <span
+                        key={`${ver.id}-${idx}`}
+                        className={`rounded border px-2 py-0.5 text-[11px] font-semibold ${
+                          ver.isSwahiliNarrated
+                            ? 'border-[#F41E83]/50 bg-[#F41E83]/15 text-[#ff73b5]'
+                            : ver.languageConfirmed === false
+                            ? 'border-zinc-600/60 bg-zinc-800/70 text-zinc-300'
+                            : 'border-white/20 bg-white/10 text-white'
+                        }`}
+                      >
+                        {ver.label || ver.versionLabel || ver.languageName}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 <div className="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
                   <button

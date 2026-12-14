@@ -56,11 +56,27 @@ export const AudioChoiceModal: React.FC<AudioChoiceModalProps> = ({
         <p className="text-sm text-zinc-300 leading-relaxed">{t.chooseAudioSubtitle}</p>
 
         <div className="space-y-2.5">
-          {options.map((track) => {
-            const isSw = track.id === 'sw' || track.isSwahiliNarrated;
+          {options.map((track, idx) => {
+            const isSw = track.id === 'sw' || Boolean(track.isSwahiliNarrated);
+            const primaryLabel =
+              track.versionLabel || (isSw ? t.playSwahiliLanguage : t.playMainLanguage);
+            const langDetail =
+              track.languageConfirmed === false
+                ? 'Language not confirmed'
+                : track.audioLanguage || track.languageName || track.label;
+            const subtitleNote = track.subtitleLanguage
+              ? ` · ${track.subtitleLanguage} Subtitles`
+              : '';
+            const secondaryLine =
+              langDetail && langDetail.toLowerCase() !== primaryLabel.toLowerCase()
+                ? `${langDetail}${subtitleNote}`
+                : track.subtitleLanguage
+                ? `${track.subtitleLanguage} Subtitles`
+                : track.providerName || (isSw ? t.playSwahiliLanguage : t.playMainLanguage);
+
             return (
               <button
-                key={track.id}
+                key={`${track.id}-${idx}`}
                 type="button"
                 onClick={() => onSelect(track)}
                 className={`flex w-full items-center justify-between gap-3 rounded-lg px-4 py-3.5 text-left transition-colors ${
@@ -69,11 +85,9 @@ export const AudioChoiceModal: React.FC<AudioChoiceModalProps> = ({
                     : 'bg-[#1D1D26] hover:bg-[#262632] text-white border border-white/10'
                 }`}
               >
-                <div>
-                  <p className="font-display text-sm font-bold">
-                    {isSw ? t.playSwahiliLanguage : t.playMainLanguage}
-                  </p>
-                  <p className="text-xs opacity-80 mt-0.5">{track.label}</p>
+                <div className="min-w-0">
+                  <p className="font-display text-sm font-bold truncate">{primaryLabel}</p>
+                  <p className="text-xs opacity-80 mt-0.5 truncate">{secondaryLine}</p>
                 </div>
                 <Play className="h-4 w-4 fill-current shrink-0" />
               </button>

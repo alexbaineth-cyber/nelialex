@@ -5,6 +5,14 @@
   "viewCountsById": {
     "never-a-thief": 1
   },
+  "totalPageViews": 2,
+  "pageViewsByPath": {
+    "/": 2
+  },
+  "recentVisitors": {
+    "02731bf0-99bb-4148-bee0-e815263a9f75": 1797251806478,
+    "audit-smoke-1": 1797251858109
+  },
   "recentEvents": [
     {
       "type": "play",
