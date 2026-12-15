@@ -224,10 +224,10 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center gap-4">
-            {/* Scannable QR Code */}
+          <div className="flex flex-col items-center gap-4 text-center">
+            {/* Scannable QR Code Centered */}
             <div className="flex flex-col items-center shrink-0">
-              <div className="flex h-36 w-36 items-center justify-center rounded-xl bg-white p-2 shadow-lg ring-1 ring-white/20">
+              <div className="flex h-40 w-40 items-center justify-center rounded-xl bg-white p-2.5 shadow-lg ring-1 ring-white/20">
                 {qrDataUrl ? (
                   <img
                     src={qrDataUrl}
@@ -242,13 +242,13 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                   <QrCode className="h-10 w-10 text-zinc-700" />
                 )}
               </div>
-              <span className="mt-1.5 text-[11px] font-medium text-zinc-400">
+              <span className="mt-2 text-xs font-medium text-zinc-400">
                 {isSw ? 'Scan kwa kamera ya simu' : 'Scan with phone camera'}
               </span>
             </div>
 
-            {/* Direct Install Details */}
-            <div className="flex-1 min-w-0 space-y-2.5 text-center sm:text-left">
+            {/* Direct Install Details & Button */}
+            <div className="w-full space-y-2.5">
               <div className="space-y-1">
                 <p className="font-display text-sm font-bold text-white">
                   {qrMode === 'watch' && item
@@ -279,17 +279,17 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                 target="_blank"
                 rel="noopener noreferrer"
                 download={releaseInfo.apkName || undefined}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF7A1A] via-[#F41E83] to-[#0099FF] hover:brightness-110 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg transition-all min-h-[42px]"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#FF7A1A] via-[#F41E83] to-[#0099FF] hover:brightness-110 px-4 py-3 text-sm font-bold text-white shadow-lg transition-all min-h-[44px]"
               >
                 <Download className="h-4 w-4 shrink-0" />
                 <span>
                   {releaseInfo.hasDirectApk && releaseInfo.tagName
                     ? isSw
                       ? `Pakua APK (${releaseInfo.tagName})`
-                      : `Direct Install APK (${releaseInfo.tagName})`
+                      : `Install NeliPlay App (${releaseInfo.tagName})`
                     : isSw
                     ? 'Pakua Toleo Jipya (GitHub)'
-                    : 'Install Latest GitHub Release'}
+                    : 'Install NeliPlay App'}
                 </span>
               </a>
 
@@ -297,7 +297,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                 href={releaseInfo.releasesPageUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center sm:justify-start gap-1.5 text-[11px] font-medium text-zinc-400 hover:text-white transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-zinc-400 hover:text-white transition-colors"
               >
                 <ExternalLink className="h-3 w-3 shrink-0" />
                 <span className="truncate">github.com/baynith1/Nelitv/releases</span>

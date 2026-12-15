@@ -37,6 +37,7 @@ import {
   trackContentDetailsView,
   trackLiveChannelWatch,
   trackPageView,
+  trackShareTelemetry,
 } from './lib/analytics';
 import { TmdbDiscoverySignal, getRecommendedMovies } from './lib/recommendations';
 import {
@@ -1364,6 +1365,7 @@ export default function App() {
     } catch {
       // Ignore
     }
+    trackShareTelemetry(channel.id, 'copy', channel.name);
     setToastMessage(`Live link for "${channel.name}" (${channel.contentId}) copied`);
   }, []);
 

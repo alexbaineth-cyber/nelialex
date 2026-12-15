@@ -231,18 +231,57 @@ export interface AdminItemOverride {
   updatedAt: number;
 }
 
+export interface CountryTelemetryEntry {
+  code: string;
+  name: string;
+  pageViews: number;
+  uniqueVisitors: number;
+  plays: number;
+}
+
+export interface SearchQueryTelemetryEntry {
+  query: string;
+  count: number;
+  zeroResults: number;
+  lastResultCount: number;
+  lastSearchedAt: number;
+}
+
+export interface DailyTelemetryEntry {
+  date: string;
+  pageViews: number;
+  plays: number;
+  searches: number;
+  shares: number;
+}
+
 export interface MeasuredTelemetryStore {
   playbackErrors: number;
   downloadErrors: number;
   totalPlays: number;
+  totalSearches?: number;
+  totalShares?: number;
+  totalDownloads?: number;
   viewCountsById: Record<string, number>;
+  sharesById?: Record<string, number>;
+  downloadsById?: Record<string, number>;
+  playsByCategory?: Record<string, number>;
   totalPageViews?: number;
   pageViewsByPath?: Record<string, number>;
   recentVisitors?: Record<string, number>;
+  visitorCountryMap?: Record<string, string>;
+  visitorsByCountry?: Record<string, CountryTelemetryEntry>;
+  searchQueries?: Record<string, SearchQueryTelemetryEntry>;
+  devicesByType?: Record<string, number>;
+  browsersByName?: Record<string, number>;
+  referrersBySource?: Record<string, number>;
+  dailyStats?: Record<string, DailyTelemetryEntry>;
   recentEvents: {
-    type: 'play' | 'playback_error' | 'download_success' | 'download_error';
+    type: 'play' | 'playback_error' | 'download_success' | 'download_error' | 'share' | 'search';
     mediaId: string;
     detail?: string;
+    countryCode?: string;
     timestamp: number;
   }[];
 }
+

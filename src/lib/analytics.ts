@@ -1,4 +1,5 @@
 import { LiveChannel, MediaItem } from '../types/media';
+import { isInstalledAppContext } from './deepLink';
 
 export const DEFAULT_GA_MEASUREMENT_ID = 'G-TQ78YJDMHW';
 
@@ -83,6 +84,33 @@ function sendGtagEvent(eventName: string, params: Record<string, unknown>): void
   }
 }
 
+function getClientTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    return '';
+  }
+}
+
+function getClientReferrerLabel(): string {
+  try {
+    const rawRef = document.referrer || '';
+    if (!rawRef) return 'direct';
+    const parsed = new URL(rawRef);
+    if (parsed.origin === window.location.origin) return 'same-origin';
+    return parsed.hostname.slice(0, 80);
+  } catch {
+    return 'direct';
+  }
+}
+
+function getClientAppMode(): string {
+  if (typeof window === 'undefined') return 'browser';
+  if (window.neliplayDesktop?.isDesktop) return 'electron';
+  if (isInstalledAppContext()) return 'installed_app';
+  return 'browser';
+}
+
 export function trackPageView(pagePath: string, pageTitle: string): void {
   if (typeof window === 'undefined') return;
   const cleanPath = pagePath || '/';
@@ -103,6 +131,9 @@ export function trackPageView(pagePath: string, pageTitle: string): void {
         visitorId: getOrCreateVisitorId(),
         path: cleanPath.slice(0, 140),
         title: pageTitle.slice(0, 120),
+        referrer: getClientReferrerLabel(),
+        appMode: getClientAppMode(),
+        timezone: getClientTimezone(),
       }),
       keepalive: true,
     }).catch(() => {});
@@ -158,6 +189,7 @@ export function trackLiveChannelWatch(channel: LiveChannel): void {
         type: 'play',
         mediaId: channel.id,
         detail: `Live TV: ${channel.name}`,
+        timezone: getClientTimezone(),
       }),
       keepalive: true,
     }).catch(() => {});
@@ -183,4 +215,47 @@ export function trackSearchQuery(query: string, resultCount?: number): void {
     search_term: clean,
     ...(typeof resultCount === 'number' ? { result_count: resultCount } : {}),
   });
+
+  try {
+    fetch('/api/telemetry/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        query: clean,
+        resultCount: typeof resultCount === 'number' ? resultCount : 0,
+        timezone: getClientTimezone(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function trackShareTelemetry(
+  mediaId: string,
+  method: 'whatsapp' | 'facebook' | 'copy' | 'native' | 'app',
+  title?: string
+): void {
+  sendGtagEvent('share', {
+    method,
+    content_type: mediaId.startsWith('live-') ? 'live' : 'video',
+    item_id: mediaId,
+  });
+
+  try {
+    fetch('/api/telemetry/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'share',
+        mediaId,
+        detail: `${method}${title ? `: ${title}` : ''}`.slice(0, 180),
+        timezone: getClientTimezone(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
 }

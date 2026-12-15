@@ -14,6 +14,7 @@ import {
 import { LanguageCode, MediaItem } from '../types/media';
 import { PosterVisual } from './BrandMark';
 import { getBestAppLaunchHref } from '../lib/deepLink';
+import { trackShareTelemetry } from '../lib/analytics';
 
 interface ShareTitleModalProps {
   item: MediaItem;
@@ -75,6 +76,7 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
     try {
       await navigator.clipboard?.writeText(shareUrl);
       setCopied(true);
+      trackShareTelemetry(item.id, 'copy', item.title);
       window.setTimeout(() => setCopied(false), 2200);
     } catch {
       // Ignore clipboard permissions error
@@ -94,6 +96,7 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
           : `Watch "${item.title}" (${item.year}) on NeliPlay:`,
         url: shareUrl,
       });
+      trackShareTelemetry(item.id, 'native', item.title);
     } catch {
       // Cancelled by user
     }
@@ -219,6 +222,7 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackShareTelemetry(item.id, 'whatsapp', item.title)}
               className="flex items-center justify-center gap-1.5 rounded-md bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 px-3 py-2.5 text-xs font-semibold text-emerald-200 transition-colors"
             >
               <MessageCircle className="h-3.5 w-3.5 shrink-0" />
@@ -229,6 +233,7 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
               href={facebookHref}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackShareTelemetry(item.id, 'facebook', item.title)}
               className="flex items-center justify-center gap-1.5 rounded-md bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/30 px-3 py-2.5 text-xs font-semibold text-sky-200 transition-colors"
             >
               <ExternalLink className="h-3.5 w-3.5 shrink-0" />
@@ -247,6 +252,7 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
 
           <a
             href={appDeepLink}
+            onClick={() => trackShareTelemetry(item.id, 'app', item.title)}
             className="flex w-full items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors"
           >
             <Smartphone className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />

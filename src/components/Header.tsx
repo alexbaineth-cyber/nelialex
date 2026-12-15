@@ -1,10 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Clapperboard, Film, Globe, Home, LogIn, Radio, Search, Sparkles, Tv, User as UserIcon } from 'lucide-react';
+import { Check, Clapperboard, Download, Film, Globe, Home, LogIn, Radio, Search, Sparkles, Tv, User as UserIcon } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { LanguageCode, PageView } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
 import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
-import { PWAInstallButton } from './PWAInstallButton';
 
 interface HeaderProps {
   activePage: PageView;
@@ -22,6 +21,7 @@ export const Header: React.FC<HeaderProps> = ({
   user,
   onSignIn,
   onNavigate,
+  onOpenAppDownload,
   language,
   detectedCountryName,
   onChangeLanguage,
@@ -103,9 +103,21 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Search, Single PWA Get App Installer, Language & Account */}
+          {/* Zone 3: Search, Get App (QR + Real App Download), Language & Account */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <PWAInstallButton variant="compact" language={language} />
+            {onOpenAppDownload && (
+              <button
+                type="button"
+                onClick={onOpenAppDownload}
+                aria-label={language === 'sw' ? 'Pakua App ya NeliPlay' : 'Get NeliPlay App'}
+                className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#F41E83]/18 hover:bg-[#F41E83]/28 border border-[#F41E83]/45 h-9 px-2.5 sm:px-3 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83]"
+              >
+                <Download className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
+                <span className="hidden min-[360px]:inline">
+                  {language === 'sw' ? 'Pakua App' : 'Get App'}
+                </span>
+              </button>
+            )}
 
             <button
               type="button"

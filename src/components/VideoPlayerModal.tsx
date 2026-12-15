@@ -415,10 +415,16 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
   const reportTelemetry = (type: 'play' | 'playback_error', detail?: string) => {
     try {
+      let tz = '';
+      try {
+        tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+      } catch {
+        tz = '';
+      }
       fetch('/api/telemetry/event', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, mediaId: item.id, detail }),
+        body: JSON.stringify({ type, mediaId: item.id, detail, timezone: tz }),
       }).catch(() => {});
     } catch {
       // Non-fatal telemetry

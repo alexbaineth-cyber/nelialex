@@ -4,9 +4,12 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  BarChart3,
   Check,
+  Clock,
   Copy,
   Database,
+  Download,
   Edit3,
   Eye,
   EyeOff,
@@ -15,8 +18,10 @@ import {
   Languages,
   Lock,
   Plus,
+  Radio,
   RefreshCw,
   Search,
+  Share2,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -123,6 +128,9 @@ interface DashboardPayload {
     downloadErrors: number;
     gaMeasurementId?: string;
     totalPageViews?: number;
+    totalSearches?: number;
+    totalShares?: number;
+    totalDownloads?: number;
     uniqueVisitors?: number;
     activeVisitors15m?: number;
     activeVisitors24h?: number;
@@ -134,6 +142,69 @@ interface DashboardPayload {
       image?: string;
       year?: number | null;
       plays: number;
+    }[];
+    topLiveChannels?: {
+      channelId: string;
+      name: string;
+      category: string;
+      plays: number;
+    }[];
+    mostShared?: {
+      mediaId: string;
+      title: string;
+      kind: string;
+      shares: number;
+    }[];
+    mostDownloaded?: {
+      mediaId: string;
+      title: string;
+      kind: string;
+      downloads: number;
+    }[];
+    topCountries?: {
+      code: string;
+      name: string;
+      pageViews: number;
+      uniqueVisitors: number;
+      plays: number;
+      sharePct: number;
+    }[];
+    topSearches?: {
+      query: string;
+      count: number;
+      zeroResults: number;
+      lastResultCount: number;
+      lastSearchedAt: number;
+    }[];
+    zeroResultSearches?: {
+      query: string;
+      count: number;
+      zeroResults: number;
+      lastResultCount: number;
+      lastSearchedAt: number;
+    }[];
+    devices?: { name: string; count: number; pct: number }[];
+    browsers?: { name: string; count: number; pct: number }[];
+    referrers?: { name: string; count: number; pct: number }[];
+    categoryBreakdown?: {
+      category: string;
+      label: string;
+      plays: number;
+      pct: number;
+    }[];
+    dailyTrend?: {
+      date: string;
+      pageViews: number;
+      plays: number;
+      searches: number;
+      shares: number;
+    }[];
+    recentEvents?: {
+      type: 'play' | 'playback_error' | 'download_success' | 'download_error' | 'share' | 'search';
+      mediaId: string;
+      detail?: string;
+      countryCode?: string;
+      timestamp: number;
     }[];
   };
   diagnostics: {
@@ -163,6 +234,26 @@ interface AdminPanelViewProps {
 
 type AdminTab = 'overview' | 'catalogue' | 'hongniu' | 'translation' | 'publish' | 'android';
 
+function countryCodeToFlag(code?: string): string {
+  const upper = (code || '').trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(upper)) return '🌐';
+  return String.fromCodePoint(
+    127397 + upper.charCodeAt(0),
+    127397 + upper.charCodeAt(1)
+  );
+}
+
+function formatRelativeTimeShort(ts: number): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return `${diffSec}s ago`;
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}h ago`;
+  const diffDays = Math.floor(diffHr / 24);
+  return `${diffDays}d ago`;
+}
+
 const MAIN_GENRES = [
   'Action',
   'Animation',
@@ -191,6 +282,8 @@ const ADMIN_LANGUAGE_CODES = [
 ];
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
+  user,
+  onSignIn,
   onBackHome,
   onCatalogUpdated,
 }) => {
@@ -274,6 +367,39 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!user || adminToken) return;
+    let cancelled = false;
+    setAuthSubmitting(true);
+    user
+      .getIdToken()
+      .then((idToken) =>
+        fetch('/api/admin/auth/firebase', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${idToken}` },
+        })
+      )
+      .then(async (res) => {
+        const data = (await res.json()) as { token?: string; error?: string };
+        if (cancelled) return;
+        if (res.ok && data.token) {
+          setAuthError(null);
+          setAdminToken(data.token);
+        } else if (data.error && res.status === 403) {
+          setAuthError(data.error);
+        }
+      })
+      .catch(() => {
+        // Allow manual email/password sign-in
+      })
+      .finally(() => {
+        if (!cancelled) setAuthSubmitting(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [adminToken, user]);
 
   const loadAllAdminData = useCallback(async () => {
     if (!adminToken) {
@@ -726,6 +852,50 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               ? 'Sign In'
               : 'Save Credentials & Sign In'}
           </button>
+
+          {onSignIn && (
+            <div className="space-y-3 pt-1">
+              <div className="flex items-center gap-3 text-[11px] text-zinc-500">
+                <span className="h-px flex-1 bg-white/10" />
+                <span>or</span>
+                <span className="h-px flex-1 bg-white/10" />
+              </div>
+              <button
+                type="button"
+                disabled={authSubmitting}
+                onClick={async () => {
+                  if (!user) {
+                    onSignIn();
+                    return;
+                  }
+                  setAuthError(null);
+                  setAuthSubmitting(true);
+                  try {
+                    const idToken = await user.getIdToken(true);
+                    const res = await fetch('/api/admin/auth/firebase', {
+                      method: 'POST',
+                      headers: { Authorization: `Bearer ${idToken}` },
+                    });
+                    const data = (await res.json()) as { token?: string; error?: string };
+                    if (res.ok && data.token) {
+                      setAdminToken(data.token);
+                    } else {
+                      setAuthError(data.error || 'Google account is not authorized for admin.');
+                    }
+                  } catch {
+                    setAuthError('Unable to verify Google sign-in right now.');
+                  } finally {
+                    setAuthSubmitting(false);
+                  }
+                }}
+                className="w-full rounded-lg border border-white/15 bg-white/8 hover:bg-white/14 disabled:opacity-50 px-5 py-2.5 text-xs font-semibold text-white transition-colors"
+              >
+                {user
+                  ? `Verify Google Account (${user.email || 'Admin'})`
+                  : 'Continue with Google (Admin)'}
+              </button>
+            </div>
+          )}
         </form>
       ) : loading && !dashboard ? (
         <div className="rounded-xl border border-white/10 bg-[#121218] p-8 text-center text-sm text-zinc-400">
@@ -809,8 +979,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               </div>
 
               {/* Genuine Telemetry & Diagnostics */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+              <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
+                <div className="xl:col-span-2 rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="font-display text-sm sm:text-base font-bold text-white">
                       Google Analytics 4 &amp; Live Visitors
@@ -828,37 +998,49 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     </a>
                   </div>
                   <p className="text-xs text-zinc-400">
-                    Real website visitors, page views, and playback counts recorded across active sessions and synced with GA4.
+                    Real website &amp; app visitors, page views, searches, shares, downloads, and playback counts across active sessions.
                   </p>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-1">
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
                     <div className="rounded-lg bg-[#181822] p-3">
                       <p className="text-[11px] text-zinc-400">Active Users (15m)</p>
                       <p className="mt-1 font-display text-xl font-bold text-emerald-300 font-mono-tabular">
-                        {dashboard.telemetry.activeVisitors15m ?? 0}
+                        {(dashboard.telemetry.activeVisitors15m ?? 0).toLocaleString()}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#181822] p-3">
                       <p className="text-[11px] text-zinc-400">Visitors (24h)</p>
                       <p className="mt-1 font-display text-xl font-bold text-sky-300 font-mono-tabular">
-                        {dashboard.telemetry.activeVisitors24h ?? 0}
+                        {(dashboard.telemetry.activeVisitors24h ?? 0).toLocaleString()}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#181822] p-3">
                       <p className="text-[11px] text-zinc-400">Unique Visitors</p>
                       <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
-                        {dashboard.telemetry.uniqueVisitors ?? 0}
+                        {(dashboard.telemetry.uniqueVisitors ?? 0).toLocaleString()}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#181822] p-3">
                       <p className="text-[11px] text-zinc-400">Page Views</p>
                       <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
-                        {dashboard.telemetry.totalPageViews ?? 0}
+                        {(dashboard.telemetry.totalPageViews ?? 0).toLocaleString()}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#181822] p-3">
                       <p className="text-[11px] text-zinc-400">Measured Plays</p>
                       <p className="mt-1 font-display text-xl font-bold text-[#F41E83] font-mono-tabular">
-                        {dashboard.telemetry.totalPlays}
+                        {dashboard.telemetry.totalPlays.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Total Searches</p>
+                      <p className="mt-1 font-display text-xl font-bold text-purple-300 font-mono-tabular">
+                        {(dashboard.telemetry.totalSearches ?? 0).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3">
+                      <p className="text-[11px] text-zinc-400">Shares / Downloads</p>
+                      <p className="mt-1 font-display text-xl font-bold text-[#FF7A1A] font-mono-tabular">
+                        {dashboard.telemetry.totalShares ?? 0} / {dashboard.telemetry.totalDownloads ?? 0}
                       </p>
                     </div>
                     <div className="rounded-lg bg-[#181822] p-3">
@@ -877,7 +1059,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   <p className="text-xs text-zinc-400">
                     Quick filters in Catalogue tab let you review duplicates, incomplete metadata, or Skip-Ad items.
                   </p>
-                  <div className="grid grid-cols-1 min-[380px]:grid-cols-3 gap-2.5 sm:gap-3 pt-1">
+                  <div className="grid grid-cols-1 min-[380px]:grid-cols-3 xl:grid-cols-1 gap-2.5 pt-1">
                     <button
                       type="button"
                       onClick={() => {
@@ -885,12 +1067,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         setCatPage(1);
                         setActiveTab('catalogue');
                       }}
-                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors"
+                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors flex items-center justify-between"
                     >
-                      <p className="text-[11px] text-zinc-400">Duplicates</p>
-                      <p className="mt-1 font-display text-xl font-bold text-white font-mono-tabular">
+                      <span className="text-[11px] text-zinc-400">Duplicates</span>
+                      <span className="font-display text-lg font-bold text-white font-mono-tabular">
                         {dashboard.diagnostics.duplicateCount}
-                      </p>
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -899,12 +1081,12 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         setCatPage(1);
                         setActiveTab('catalogue');
                       }}
-                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors"
+                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors flex items-center justify-between"
                     >
-                      <p className="text-[11px] text-zinc-400">Needs Metadata</p>
-                      <p className="mt-1 font-display text-xl font-bold text-amber-300 font-mono-tabular">
+                      <span className="text-[11px] text-zinc-400">Needs Metadata</span>
+                      <span className="font-display text-lg font-bold text-amber-300 font-mono-tabular">
                         {dashboard.diagnostics.incompleteCount}
-                      </p>
+                      </span>
                     </button>
                     <button
                       type="button"
@@ -913,24 +1095,353 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         setCatPage(1);
                         setActiveTab('catalogue');
                       }}
-                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors"
+                      className="rounded-lg bg-[#181822] hover:bg-[#222230] p-3 text-left transition-colors flex items-center justify-between"
                     >
-                      <p className="text-[11px] text-zinc-400">Skip-Ad Active</p>
-                      <p className="mt-1 font-display text-xl font-bold text-[#F41E83] font-mono-tabular">
+                      <span className="text-[11px] text-zinc-400">Skip-Ad Active</span>
+                      <span className="font-display text-lg font-bold text-[#F41E83] font-mono-tabular">
                         {dashboard.diagnostics.embeddedAdCount}
-                      </p>
+                      </span>
                     </button>
                   </div>
                 </div>
               </div>
 
-              {/* Most Watched Content & Top Visited Pages */}
+              {/* 14-Day Activity Trend */}
+              <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <BarChart3 className="h-4 w-4 text-sky-400" />
+                    <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      14-Day Traffic, Plays &amp; Search Trend (UTC)
+                    </h2>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-300">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-sky-400" />
+                      Page Views
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-[#F41E83]" />
+                      Plays
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-purple-400" />
+                      Searches
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-sm bg-[#FF7A1A]" />
+                      Shares
+                    </span>
+                  </div>
+                </div>
+                {(() => {
+                  const trend = dashboard.telemetry.dailyTrend || [];
+                  const maxVal = Math.max(
+                    1,
+                    ...trend.map((d) =>
+                      Math.max(d.pageViews, d.plays, d.searches, d.shares)
+                    )
+                  );
+                  return (
+                    <div className="grid grid-cols-7 sm:grid-cols-14 gap-2 pt-2">
+                      {trend.map((d) => (
+                        <div
+                          key={d.date}
+                          title={`${d.date} · Views: ${d.pageViews} · Plays: ${d.plays} · Searches: ${d.searches} · Shares: ${d.shares}`}
+                          className="flex flex-col items-center gap-1.5 group"
+                        >
+                          <div className="w-full h-24 rounded-md bg-[#181822] px-1 pt-2 pb-1 flex items-end justify-center gap-0.5 border border-white/5 group-hover:border-white/20 transition-colors">
+                            <div
+                              className="w-1.5 rounded-t bg-sky-400 transition-all"
+                              style={{
+                                height: `${d.pageViews > 0 ? Math.max(8, Math.round((d.pageViews / maxVal) * 100)) : 2}%`,
+                                opacity: d.pageViews > 0 ? 1 : 0.25,
+                              }}
+                            />
+                            <div
+                              className="w-1.5 rounded-t bg-[#F41E83] transition-all"
+                              style={{
+                                height: `${d.plays > 0 ? Math.max(8, Math.round((d.plays / maxVal) * 100)) : 2}%`,
+                                opacity: d.plays > 0 ? 1 : 0.25,
+                              }}
+                            />
+                            <div
+                              className="w-1.5 rounded-t bg-purple-400 transition-all"
+                              style={{
+                                height: `${d.searches > 0 ? Math.max(8, Math.round((d.searches / maxVal) * 100)) : 2}%`,
+                                opacity: d.searches > 0 ? 1 : 0.25,
+                              }}
+                            />
+                            <div
+                              className="w-1.5 rounded-t bg-[#FF7A1A] transition-all"
+                              style={{
+                                height: `${d.shares > 0 ? Math.max(8, Math.round((d.shares / maxVal) * 100)) : 2}%`,
+                                opacity: d.shares > 0 ? 1 : 0.25,
+                              }}
+                            />
+                          </div>
+                          <span className="text-[10px] font-mono-tabular text-zinc-400">
+                            {d.date.slice(5)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Visitors & Plays by Country + Category Plays Breakdown */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="lg:col-span-2 rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Globe className="h-4 w-4 text-emerald-400" />
+                      <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                        Visitors &amp; Plays by Country (Nchi)
+                      </h2>
+                    </div>
+                    <span className="text-[11px] text-zinc-400">
+                      {(dashboard.telemetry.topCountries || []).length} countries
+                    </span>
+                  </div>
+                  {dashboard.telemetry.topCountries && dashboard.telemetry.topCountries.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {dashboard.telemetry.topCountries.map((country) => (
+                        <div
+                          key={country.code}
+                          className="rounded-lg bg-[#181822] p-3 space-y-1.5"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-base leading-none" aria-hidden="true">
+                                {countryCodeToFlag(country.code)}
+                              </span>
+                              <span className="font-semibold text-white truncate">
+                                {country.name}
+                              </span>
+                              <span className="rounded bg-white/8 px-1.5 py-0.5 text-[10px] font-mono text-zinc-300">
+                                {country.code}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono-tabular">
+                              <span className="text-sky-300">
+                                {country.uniqueVisitors} users
+                              </span>
+                              <span className="text-zinc-300">
+                                {country.pageViews} views
+                              </span>
+                              <span className="text-[#F41E83] font-bold">
+                                {country.plays} plays
+                              </span>
+                              <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-emerald-300 font-bold">
+                                {country.sharePct}%
+                              </span>
+                            </div>
+                          </div>
+                          <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-sky-400 to-[#F41E83]"
+                              style={{ width: `${Math.max(4, country.sharePct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Country metrics appear automatically as visitors browse and play titles from different regions.
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Film className="h-4 w-4 text-[#FF7A1A]" />
+                    <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      Plays by Category
+                    </h2>
+                  </div>
+                  {dashboard.telemetry.categoryBreakdown && dashboard.telemetry.categoryBreakdown.length > 0 ? (
+                    <div className="space-y-2.5">
+                      {dashboard.telemetry.categoryBreakdown.map((cat) => (
+                        <div key={cat.category} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-zinc-200">{cat.label}</span>
+                            <span className="font-mono-tabular text-zinc-300">
+                              {cat.plays} plays ({cat.pct}%)
+                            </span>
+                          </div>
+                          <div className="h-2 w-full rounded-full bg-white/8 overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-[#FF7A1A]"
+                              style={{ width: `${Math.max(5, cat.pct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Category breakdown populates as viewers play Movies, Series, Short Dramas, Anime, Swahili Narrated, or Live TV.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Best Searched Keywords & Zero-Result Missing Demand */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Search className="h-4 w-4 text-purple-400" />
+                      <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                        What Is Best Searched (Top Queries)
+                      </h2>
+                    </div>
+                    <span className="text-[11px] font-mono-tabular text-purple-300">
+                      {(dashboard.telemetry.totalSearches ?? 0).toLocaleString()} total
+                    </span>
+                  </div>
+                  {dashboard.telemetry.topSearches && dashboard.telemetry.topSearches.length > 0 ? (
+                    <div className="divide-y divide-white/8">
+                      {dashboard.telemetry.topSearches.map((entry, idx) => (
+                        <div
+                          key={entry.query}
+                          className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-5 text-center font-mono-tabular font-bold text-zinc-400">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-white">
+                                {entry.query}
+                              </p>
+                              <p className="text-[11px] text-zinc-400">
+                                Last found {entry.lastResultCount} results ·{' '}
+                                {formatRelativeTimeShort(entry.lastSearchedAt)}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-md bg-purple-500/15 px-2.5 py-1 font-mono-tabular font-bold text-purple-300">
+                            {entry.count}x
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Top user searches will rank here automatically as users search the catalogue.
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="h-4 w-4 text-amber-400" />
+                    <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      Missing Content Demand (0-Result Searches)
+                    </h2>
+                  </div>
+                  {dashboard.telemetry.zeroResultSearches && dashboard.telemetry.zeroResultSearches.length > 0 ? (
+                    <div className="divide-y divide-white/8">
+                      {dashboard.telemetry.zeroResultSearches.map((entry) => (
+                        <div
+                          key={entry.query}
+                          className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-amber-200">
+                              {entry.query}
+                            </p>
+                            <p className="text-[11px] text-zinc-400">
+                              Last searched {formatRelativeTimeShort(entry.lastSearchedAt)}
+                            </p>
+                          </div>
+                          <span className="shrink-0 rounded-md bg-amber-500/15 px-2.5 py-1 font-mono-tabular font-bold text-amber-300">
+                            {entry.zeroResults} missed
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Searches returning 0 titles appear here so you know exactly which movies or series to add next.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Devices, Browsers & Traffic Sources */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {[
+                  {
+                    title: 'Devices & App Modes',
+                    icon: <Smartphone className="h-4 w-4 text-sky-400" />,
+                    rows: dashboard.telemetry.devices || [],
+                    barColor: 'bg-sky-400',
+                    empty: 'Device & PWA app usage appears here.',
+                  },
+                  {
+                    title: 'Browsers & In-App WebViews',
+                    icon: <Globe className="h-4 w-4 text-emerald-400" />,
+                    rows: dashboard.telemetry.browsers || [],
+                    barColor: 'bg-emerald-400',
+                    empty: 'Browser breakdown appears here.',
+                  },
+                  {
+                    title: 'Traffic & Referral Sources',
+                    icon: <Share2 className="h-4 w-4 text-[#F41E83]" />,
+                    rows: dashboard.telemetry.referrers || [],
+                    barColor: 'bg-[#F41E83]',
+                    empty: 'WhatsApp, Google Search, Direct, and Shared Link referrers appear here.',
+                  },
+                ].map((panel) => (
+                  <div
+                    key={panel.title}
+                    className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3"
+                  >
+                    <div className="flex items-center gap-2">
+                      {panel.icon}
+                      <h2 className="font-display text-sm font-bold text-white">
+                        {panel.title}
+                      </h2>
+                    </div>
+                    {panel.rows.length > 0 ? (
+                      <div className="space-y-2.5">
+                        {panel.rows.map((row) => (
+                          <div key={row.name} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="truncate font-medium text-zinc-200">
+                                {row.name}
+                              </span>
+                              <span className="font-mono-tabular text-zinc-300 shrink-0">
+                                {row.count} ({row.pct}%)
+                              </span>
+                            </div>
+                            <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${panel.barColor}`}
+                                style={{ width: `${Math.max(4, row.pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-xs text-zinc-400">{panel.empty}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+
+              {/* Most Watched Content & Top Live TV Channels */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
                   <div className="flex items-center gap-2">
                     <TrendingUp className="h-4 w-4 text-[#F41E83]" />
                     <h2 className="font-display text-sm sm:text-base font-bold text-white">
-                      Most Watched Content
+                      Most Watched Movies &amp; Series
                     </h2>
                   </div>
                   {dashboard.telemetry.mostWatched && dashboard.telemetry.mostWatched.length > 0 ? (
@@ -967,8 +1478,103 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
 
                 <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
                   <div className="flex items-center gap-2">
-                    <Globe className="h-4 w-4 text-sky-400" />
+                    <Radio className="h-4 w-4 text-emerald-400" />
                     <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      Top Live TV Channels
+                    </h2>
+                  </div>
+                  {dashboard.telemetry.topLiveChannels && dashboard.telemetry.topLiveChannels.length > 0 ? (
+                    <div className="divide-y divide-white/8">
+                      {dashboard.telemetry.topLiveChannels.map((ch, idx) => (
+                        <div
+                          key={ch.channelId}
+                          className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-5 text-center font-mono-tabular font-bold text-zinc-400">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0">
+                              <p className="truncate font-semibold text-white">{ch.name}</p>
+                              <p className="text-[11px] text-zinc-400">{ch.category}</p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 rounded-md bg-emerald-500/15 px-2.5 py-1 font-mono-tabular font-bold text-emerald-300">
+                            {ch.plays} views
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Live TV channel tune-ins appear here when viewers watch live streams.
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Most Shared, Most Downloaded & Most Visited Pages */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Share2 className="h-4 w-4 text-[#FF7A1A]" />
+                    <h2 className="font-display text-sm font-bold text-white">
+                      Most Shared Titles
+                    </h2>
+                  </div>
+                  {dashboard.telemetry.mostShared && dashboard.telemetry.mostShared.length > 0 ? (
+                    <div className="divide-y divide-white/8">
+                      {dashboard.telemetry.mostShared.map((item) => (
+                        <div
+                          key={item.mediaId}
+                          className="flex items-center justify-between gap-2 py-2 text-xs"
+                        >
+                          <span className="truncate font-medium text-zinc-200">{item.title}</span>
+                          <span className="shrink-0 rounded bg-[#FF7A1A]/15 px-2 py-0.5 font-mono-tabular font-bold text-[#FF7A1A]">
+                            {item.shares}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Tracks WhatsApp, Facebook, Copy Link, and Native shares.
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Download className="h-4 w-4 text-sky-400" />
+                    <h2 className="font-display text-sm font-bold text-white">
+                      Most Downloaded Titles
+                    </h2>
+                  </div>
+                  {dashboard.telemetry.mostDownloaded && dashboard.telemetry.mostDownloaded.length > 0 ? (
+                    <div className="divide-y divide-white/8">
+                      {dashboard.telemetry.mostDownloaded.map((item) => (
+                        <div
+                          key={item.mediaId}
+                          className="flex items-center justify-between gap-2 py-2 text-xs"
+                        >
+                          <span className="truncate font-medium text-zinc-200">{item.title}</span>
+                          <span className="shrink-0 rounded bg-sky-500/15 px-2 py-0.5 font-mono-tabular font-bold text-sky-300">
+                            {item.downloads}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-zinc-400">
+                      Completed offline downloads will rank here automatically.
+                    </p>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                  <div className="flex items-center gap-2">
+                    <Globe className="h-4 w-4 text-sky-400" />
+                    <h2 className="font-display text-sm font-bold text-white">
                       Most Visited Pages
                     </h2>
                   </div>
@@ -977,10 +1583,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                       {dashboard.telemetry.topPages.map((pg) => (
                         <div
                           key={pg.path}
-                          className="flex items-center justify-between gap-3 py-2.5 text-xs"
+                          className="flex items-center justify-between gap-2 py-2 text-xs"
                         >
                           <span className="truncate font-mono text-zinc-200">{pg.path}</span>
-                          <span className="shrink-0 rounded-md bg-white/8 px-2.5 py-1 font-mono-tabular font-semibold text-white">
+                          <span className="shrink-0 rounded bg-white/8 px-2 py-0.5 font-mono-tabular font-semibold text-white">
                             {pg.views} views
                           </span>
                         </div>
@@ -992,6 +1598,52 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     </p>
                   )}
                 </div>
+              </div>
+
+              {/* Recent Live Telemetry Activity Feed */}
+              <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-emerald-400" />
+                    <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                      Recent Live Events
+                    </h2>
+                  </div>
+                  <span className="text-[11px] text-zinc-400">
+                    Latest user interactions
+                  </span>
+                </div>
+                {dashboard.telemetry.recentEvents && dashboard.telemetry.recentEvents.length > 0 ? (
+                  <div className="divide-y divide-white/6 max-h-72 overflow-y-auto pr-1">
+                    {dashboard.telemetry.recentEvents.slice(0, 25).map((ev, i) => (
+                      <div
+                        key={`${ev.timestamp}-${ev.mediaId}-${i}`}
+                        className="flex items-center justify-between gap-3 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-zinc-200 shrink-0">
+                            {ev.type.replace('_', ' ')}
+                          </span>
+                          {ev.countryCode && (
+                            <span className="text-sm shrink-0" title={ev.countryCode}>
+                              {countryCodeToFlag(ev.countryCode)}
+                            </span>
+                          )}
+                          <span className="truncate text-zinc-200">
+                            {ev.detail || ev.mediaId}
+                          </span>
+                        </div>
+                        <span className="shrink-0 text-[11px] font-mono-tabular text-zinc-400">
+                          {formatRelativeTimeShort(ev.timestamp)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-zinc-400">
+                    Real-time play, search, share, and download events appear here as activity happens.
+                  </p>
+                )}
               </div>
             </div>
           )}

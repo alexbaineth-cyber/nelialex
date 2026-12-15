@@ -385,10 +385,23 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
     playbackErrors: 0,
     downloadErrors: 0,
     totalPlays: 0,
+    totalSearches: 0,
+    totalShares: 0,
+    totalDownloads: 0,
     viewCountsById: {},
+    sharesById: {},
+    downloadsById: {},
+    playsByCategory: {},
     totalPageViews: 0,
     pageViewsByPath: {},
     recentVisitors: {},
+    visitorCountryMap: {},
+    visitorsByCountry: {},
+    searchQueries: {},
+    devicesByType: {},
+    browsersByName: {},
+    referrersBySource: {},
+    dailyStats: {},
     recentEvents: [],
   };
   const saved = readJsonSafe<Partial<MeasuredTelemetryStore>>('telemetry.json', defaults);
@@ -396,9 +409,20 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
     playbackErrors: Number(saved.playbackErrors || 0),
     downloadErrors: Number(saved.downloadErrors || 0),
     totalPlays: Number(saved.totalPlays || 0),
+    totalSearches: Number(saved.totalSearches || 0),
+    totalShares: Number(saved.totalShares || 0),
+    totalDownloads: Number(saved.totalDownloads || 0),
     viewCountsById:
       saved.viewCountsById && typeof saved.viewCountsById === 'object'
         ? saved.viewCountsById
+        : {},
+    sharesById:
+      saved.sharesById && typeof saved.sharesById === 'object' ? saved.sharesById : {},
+    downloadsById:
+      saved.downloadsById && typeof saved.downloadsById === 'object' ? saved.downloadsById : {},
+    playsByCategory:
+      saved.playsByCategory && typeof saved.playsByCategory === 'object'
+        ? saved.playsByCategory
         : {},
     totalPageViews: Number(saved.totalPageViews || 0),
     pageViewsByPath:
@@ -409,7 +433,27 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
       saved.recentVisitors && typeof saved.recentVisitors === 'object'
         ? saved.recentVisitors
         : {},
-    recentEvents: Array.isArray(saved.recentEvents) ? saved.recentEvents.slice(0, 100) : [],
+    visitorCountryMap:
+      saved.visitorCountryMap && typeof saved.visitorCountryMap === 'object'
+        ? saved.visitorCountryMap
+        : {},
+    visitorsByCountry:
+      saved.visitorsByCountry && typeof saved.visitorsByCountry === 'object'
+        ? saved.visitorsByCountry
+        : {},
+    searchQueries:
+      saved.searchQueries && typeof saved.searchQueries === 'object' ? saved.searchQueries : {},
+    devicesByType:
+      saved.devicesByType && typeof saved.devicesByType === 'object' ? saved.devicesByType : {},
+    browsersByName:
+      saved.browsersByName && typeof saved.browsersByName === 'object' ? saved.browsersByName : {},
+    referrersBySource:
+      saved.referrersBySource && typeof saved.referrersBySource === 'object'
+        ? saved.referrersBySource
+        : {},
+    dailyStats:
+      saved.dailyStats && typeof saved.dailyStats === 'object' ? saved.dailyStats : {},
+    recentEvents: Array.isArray(saved.recentEvents) ? saved.recentEvents.slice(0, 120) : [],
   };
 }
 
@@ -420,9 +464,36 @@ export function saveTelemetryStore(store: MeasuredTelemetryStore): void {
       ? Object.fromEntries(visitorEntries.sort((a, b) => b[1] - a[1]).slice(0, 2000))
       : store.recentVisitors || {};
 
+  const keptVisitorIds = new Set(Object.keys(trimmedVisitors));
+  const trimmedCountryMap = Object.fromEntries(
+    Object.entries(store.visitorCountryMap || {})
+      .filter(([vid]) => keptVisitorIds.has(vid))
+      .slice(0, 2000)
+  );
+
+  const searchEntries = Object.entries(store.searchQueries || {});
+  const trimmedSearches =
+    searchEntries.length > 500
+      ? Object.fromEntries(
+          searchEntries
+            .sort((a, b) => b[1].count - a[1].count || b[1].lastSearchedAt - a[1].lastSearchedAt)
+            .slice(0, 500)
+        )
+      : store.searchQueries || {};
+
+  const dailyEntries = Object.entries(store.dailyStats || {});
+  const trimmedDaily =
+    dailyEntries.length > 35
+      ? Object.fromEntries(dailyEntries.sort((a, b) => a[0].localeCompare(b[0])).slice(-35))
+      : store.dailyStats || {};
+
   writeJsonSafe('telemetry.json', {
     ...store,
     recentVisitors: trimmedVisitors,
-    recentEvents: store.recentEvents.slice(0, 100),
+    visitorCountryMap: trimmedCountryMap,
+    searchQueries: trimmedSearches,
+    dailyStats: trimmedDaily,
+    recentEvents: store.recentEvents.slice(0, 120),
   });
 }
+

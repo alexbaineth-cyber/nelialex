@@ -587,9 +587,23 @@
     "status": "unmatched"
   },
   "hn-201034": {
-    "tmdbId": null,
-    "matchedAt": 1796892490516,
-    "status": "unmatched"
+    "tmdbId": 310209,
+    "mediaType": "tv",
+    "title": "Nine to Six",
+    "originalTitle": "나인 투 식스",
+    "originalLanguage": "Korean",
+    "overview": "Falsely blamed for a car fire, Chronic Motors Senior Manager Kang Yi-ji faces demotion. Can she find love and happiness amid office politics?",
+    "poster": "https://image.tmdb.org/t/p/w500/1iVlL2Prt9Q5BWMfeZQ6d1ZAZBy.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/eQQ5z8oHYBGTAVsvRm9TYibCWVD.jpg",
+    "genres": [
+      "Drama",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 4.9,
+    "querySignature": "series:2026:from nine to six|chaojiuwanliu|朝九晚六",
+    "matchedAt": 1797254849852,
+    "status": "matched"
   },
   "hn-196336": {
     "tmdbId": 305551,
@@ -614,19 +628,40 @@
     "status": "matched"
   },
   "hn-151032": {
-    "tmdbId": null,
-    "matchedAt": 1796892490787,
-    "status": "unmatched"
+    "tmdbId": 320406,
+    "mediaType": "tv",
+    "title": "Family Register",
+    "originalTitle": "가족관계증명서",
+    "originalLanguage": "Korean",
+    "overview": "Judged as a mistress’s daughter, a young woman fights a stigma she never chose. Meanwhile, another woman’s life stands still after her husband's betrayal. Bound together by the death of the man who tore their lives apart, these two apparent enemies are forced to confront one another under one roof. As families scarred by hatred and heartbreak collide, old wounds resurface. Facing years of prejudice, they set out to reclaim their lives and transform their bitter fate into an unexpected family bond.",
+    "poster": "https://image.tmdb.org/t/p/w500/1NyZYjWNfFmnXBpkdIg4iKIhHqy.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/xBFkSHJAco6XCwYZ3YRZc81pn22.jpg",
+    "genres": [
+      "Drama",
+      "Family"
+    ],
+    "year": 2026,
+    "rating": 10,
+    "querySignature": "series:2026:family certificate|jiatingguanxizhengmingshu|家庭关系证明书",
+    "matchedAt": 1797254849783,
+    "status": "matched"
   },
   "hn-200222": {
     "tmdbId": null,
-    "matchedAt": 1796892490976,
+    "querySignature": "series:2026:the uncanny counter season 2|크래시 시즌2|碰撞搜查线第二季",
+    "matchedAt": 1797254849875,
     "status": "unmatched"
   },
   "hn-202014": {
-    "tmdbId": null,
-    "matchedAt": 1796892491154,
-    "status": "unmatched"
+    "tmdbId": 345097,
+    "mediaType": "tv",
+    "title": "두번째 시그널",
+    "originalTitle": "두번째 시그널",
+    "originalLanguage": "Korean",
+    "year": 2026,
+    "querySignature": "series:2026:signal 2|두번째 시그널|第二个信号",
+    "matchedAt": 1797254849889,
+    "status": "matched"
   },
   "hn-78229": {
     "tmdbId": null,
@@ -685,9 +720,22 @@
     "status": "unmatched"
   },
   "hn-81731": {
-    "tmdbId": null,
-    "matchedAt": 1796893688886,
-    "status": "unmatched"
+    "tmdbId": 137872,
+    "mediaType": "tv",
+    "title": "Soundtrack #1",
+    "originalTitle": "사운드트랙 #1",
+    "originalLanguage": "Korean",
+    "overview": "Han Sun-woo is a rookie photographer. He doesn't talk much, but he is a kind and warm-hearted man. He is friends with Lee Eun-soo. They have been close friends for 20 years. Meanwhile, Lee Eun-soo works as a lyricist to make living. She has an honest and bright personality. Due to a reason, Han Sun-woo and Lee Eun-soo begin to live together at the same house for 2 weeks. Staying together, their relationship develops romantically.",
+    "poster": "https://image.tmdb.org/t/p/w500/hjp9921tF0S6duKUoScLOC5ABCc.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/t8Fg7ToK851TO0hfln0qW5vNnxA.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2022,
+    "rating": 7.6,
+    "querySignature": "series:2022:soundtrack|사운드: 트랙|原声带",
+    "matchedAt": 1797254849745,
+    "status": "matched"
   },
   "hn-201831": {
     "tmdbId": 258862,
@@ -717,29 +765,96 @@
     "status": "unmatched"
   },
   "hn-202182": {
-    "tmdbId": null,
-    "matchedAt": 1796893689033,
-    "status": "unmatched"
+    "tmdbId": 1697911,
+    "mediaType": "movie",
+    "title": "Drummer Boy",
+    "originalTitle": "Drummer Boy",
+    "originalLanguage": "English",
+    "overview": "As America’s fight for independence begins, a young drummer boy, an enslaved woman, and a divided family search for freedom. Through battle and loss, music carries hope in a deeply human story of faith and forgiveness.",
+    "poster": "https://image.tmdb.org/t/p/w500/bhjdgMm2fFrysSzVqv5RwRwIbVf.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/5KF459N6jOfRV7kV9XV7ZQdCLKK.jpg",
+    "genres": [
+      "War",
+      "Romance",
+      "Music"
+    ],
+    "year": 2026,
+    "rating": 8.2,
+    "querySignature": "movie:2026:drummer boy|gushounanhai|鼓手男孩",
+    "matchedAt": 1797254850007,
+    "status": "matched"
   },
   "hn-202099": {
-    "tmdbId": null,
-    "matchedAt": 1796893689048,
-    "status": "unmatched"
+    "tmdbId": 1437511,
+    "mediaType": "movie",
+    "title": "How to Rob a Bank",
+    "originalTitle": "How to Rob a Bank",
+    "originalLanguage": "English",
+    "overview": "A crew of social media-savvy bank robbers broadcasts their daring heists, unaware that their growing viral fame has put them in the crosshairs of a veteran FBI agent and a brilliant software engineer. Despite the unlikely duo closing in, the crime ring pushes past their limits, putting everything on the line for their most ambitious heist yet.",
+    "poster": "https://image.tmdb.org/t/p/w500/ifYDZkr2qkHFz87TNVvlxajOxl5.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/u8pxIGImNTfTFscsBuAxru7HMSF.jpg",
+    "genres": [
+      "Action",
+      "Crime",
+      "Thriller"
+    ],
+    "year": 2026,
+    "rating": 6.6,
+    "querySignature": "movie:2026:the big heist|ganyipiaodade|干一票大的",
+    "matchedAt": 1797254850860,
+    "status": "matched"
   },
   "hn-201993": {
-    "tmdbId": null,
-    "matchedAt": 1796893689058,
-    "status": "unmatched"
+    "tmdbId": 1772558,
+    "mediaType": "movie",
+    "title": "Secret Soldier",
+    "originalTitle": "Secret Soldier",
+    "overview": "A conflicted patriot and his reluctant friend navigate betrayal and deception to protect their country from a devastating conspiracy while seeking personal redemption.",
+    "poster": "https://image.tmdb.org/t/p/w500/5TxV3jkw5ILJMuyR7APFV39iOiF.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/zdavSi4tbEiWiWP5S3Sak3aykUK.jpg",
+    "genres": [
+      "Action",
+      "Thriller"
+    ],
+    "year": 2026,
+    "querySignature": "movie:2026:secret operative|mimizhanshi|秘密战士",
+    "matchedAt": 1797254850931,
+    "status": "matched"
   },
   "hn-201896": {
-    "tmdbId": null,
-    "matchedAt": 1796893689067,
-    "status": "unmatched"
+    "tmdbId": 1078446,
+    "mediaType": "movie",
+    "title": "Violent Night 2",
+    "originalTitle": "Violent Night 2",
+    "originalLanguage": "English",
+    "overview": "When Santa forgets the true meaning of Christmas, he finds himself in the heart of a lively mall community in desperate need of his help. Sapped of his magic, he’ll need another way to take on the goons threatening the mall, and time is running out. Santa has to rediscover his faith in goodness and call in some last-minute reinforcements from the one person no baddie wants to tangle with: Mrs. Claus.",
+    "poster": "https://image.tmdb.org/t/p/w500/7HPvgItDw9NgW3iy4tFRRuGNbuN.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/1YOXsFT9UUZxs1R5j6RGjueI3G6.jpg",
+    "genres": [
+      "Action",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 6.8,
+    "querySignature": "movie:2026:violent night 2|baolizhiye2|暴力之夜2",
+    "matchedAt": 1797254850938,
+    "status": "matched"
   },
   "hn-201873": {
-    "tmdbId": null,
-    "matchedAt": 1796893689077,
-    "status": "unmatched"
+    "tmdbId": 1855427,
+    "mediaType": "movie",
+    "title": "Beyond The Abyss",
+    "originalTitle": "Beyond The Abyss",
+    "originalLanguage": "English",
+    "overview": "Beyond the Abyss plunges deep into the chilling universe of H.P. Lovecraft, weaving together forbidden science and cosmic horror. At its center is the infamous Herbert West, a brilliant but reckless doctor whose obsession with eternal glory drives him beyond the limits of morality. When Miskatonic University threatens to end his controversial experiments, West seeks salvation in the pages of the dreaded Necronomicon. But the knowledge he unearths comes at a terrible cost. As unspeakable ancient gods stir from their slumber, West's quest for immortality may instead awaken humanity's darkest end. A pulse-pounding blend of reanimation, madness, and eldritch terror, Beyond the Abyss is a must-see for fans of Lovecraftian horror and the relentless descent into the unknown.",
+    "poster": "https://image.tmdb.org/t/p/w500/zF4NqnwwrCWFA63z1goY25mW5ab.jpg",
+    "genres": [
+      "Horror"
+    ],
+    "year": 2026,
+    "querySignature": "movie:2026:beyond the abyss|shenyuanzhishang|深渊之上",
+    "matchedAt": 1797254850946,
+    "status": "matched"
   },
   "hn-201760": {
     "tmdbId": 1858110,
@@ -762,34 +877,83 @@
     "status": "matched"
   },
   "hn-201591": {
-    "tmdbId": null,
-    "matchedAt": 1796893689100,
-    "status": "unmatched"
+    "tmdbId": 1137888,
+    "mediaType": "movie",
+    "title": "The Man with the Bag",
+    "originalTitle": "The Man with the Bag",
+    "originalLanguage": "English",
+    "overview": "When Santa's iconic red bag is stolen by a rogue elf with a grudge, Christmas is suddenly at risk. With his biggest night of the year fast-approaching, Santa recruits a thief from his 'Naughty List' who quickly assembles a crew of criminally skilled misfits - with a little help from elves and reindeer - to pull off the most unexpected heist of their lives.",
+    "poster": "https://image.tmdb.org/t/p/w500/s5nq2q5tB9N0nUYsZE9LR1BuQw6.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/7SGz2lSS2JC2vIsoyfjX9ubYntD.jpg",
+    "genres": [
+      "Family",
+      "Comedy",
+      "Action",
+      "Fantasy"
+    ],
+    "year": 2026,
+    "rating": 6.6,
+    "querySignature": "movie:2026:red one|diushideshengdanliwu|丢失的圣诞礼物",
+    "matchedAt": 1797255109070,
+    "status": "matched"
   },
   "hn-201381": {
     "tmdbId": null,
-    "matchedAt": 1796893689108,
+    "querySignature": "movie:2026:borrowed face 2026|jielian2026|借脸2026",
+    "matchedAt": 1797255109373,
     "status": "unmatched"
   },
   "hn-201161": {
     "tmdbId": null,
-    "matchedAt": 1796893689115,
+    "querySignature": "movie:2026:7 dogs: desert storm|qiquantegongshamojingtian|七犬特攻·沙漠惊天",
+    "matchedAt": 1797255109657,
     "status": "unmatched"
   },
   "hn-201012": {
     "tmdbId": null,
-    "matchedAt": 1796977426103,
+    "querySignature": "movie:1991:iria: zeiram the animation|yiliyajielamu1|伊利亚：杰拉姆1",
+    "matchedAt": 1797255109941,
     "status": "unmatched"
   },
   "hn-201011": {
-    "tmdbId": null,
-    "matchedAt": 1796977426114,
-    "status": "unmatched"
+    "tmdbId": 62877,
+    "mediaType": "movie",
+    "title": "Zëiram 2",
+    "originalTitle": "ゼイラム 2",
+    "originalLanguage": "Japanese",
+    "overview": "Intergalactic bounty hunters Iria and Bob return to track down an ancient mystical relic. When a second Zeiram unit shows up and goes berserk, it takes all of Iria's resources to survive a deadly game of cat-and-mouse with the fearsome space creature.",
+    "poster": "https://image.tmdb.org/t/p/w500/yPUlS9EYfNlVgwSKX1RQAnfsGOO.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/lg8rWZF7kb6209Kb5oGvrIbkoZz.jpg",
+    "genres": [
+      "Action",
+      "Science Fiction",
+      "Horror"
+    ],
+    "year": 1994,
+    "rating": 6.5,
+    "querySignature": "movie:1994:iria: zeiram the animation 2|yiliyajielamu2|伊利亚：杰拉姆2",
+    "matchedAt": 1797255110327,
+    "status": "matched"
   },
   "hn-199829": {
-    "tmdbId": null,
-    "matchedAt": 1796977426124,
-    "status": "unmatched"
+    "tmdbId": 1642568,
+    "mediaType": "movie",
+    "title": "The Last Temptation of Becky",
+    "originalTitle": "The Last Temptation of Becky",
+    "originalLanguage": "English",
+    "overview": "Now working as a field agent for the CIA, Becky is sent undercover to Poland to infiltrate a family of innkeepers running a tourist venture at The Wolf's Lair, Hitler's WWII bunker. After learning that the father, Wilhelm Reuss, is on a mission to bring about the Fourth Reich, Becky takes matters into her own hands.",
+    "poster": "https://image.tmdb.org/t/p/w500/nzSx9jiInWGWumMV1n1qyRqrpbq.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/4IyYpwIUAkWE3CiUEg2YItc4mIv.jpg",
+    "genres": [
+      "Action",
+      "Horror",
+      "Thriller"
+    ],
+    "year": 2026,
+    "rating": 6.7,
+    "querySignature": "movie:2026:the hustle 3|wobuhaore3|我不好惹3",
+    "matchedAt": 1797255111536,
+    "status": "matched"
   },
   "hn-200462": {
     "tmdbId": 1848147,
@@ -802,9 +966,24 @@
     "status": "matched"
   },
   "hn-199852": {
-    "tmdbId": null,
-    "matchedAt": 1796977426244,
-    "status": "unmatched"
+    "tmdbId": 969681,
+    "mediaType": "movie",
+    "title": "Spider-Man: Brand New Day",
+    "originalTitle": "Spider-Man: Brand New Day",
+    "originalLanguage": "English",
+    "overview": "Fighting crime full-time as Spider-Man in a world that doesn't remember him—and the pressure of seeing his old friends move on without him—sparks a change in Peter Parker he may not have the power to control. But that transformation might also be the only thing that can stop a shocking new threat to the city and those he loves - a powerful villain no one can even see.",
+    "poster": "https://image.tmdb.org/t/p/w500/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/subj7knTn4DeS6KS7qI66EQKe9i.jpg",
+    "genres": [
+      "Sci-Fi",
+      "Action",
+      "Adventure"
+    ],
+    "year": 2026,
+    "rating": 8.4,
+    "querySignature": "movie:2026:spider-man: brand new day|蜘蛛侠：崭新之日",
+    "matchedAt": 1797255111620,
+    "status": "matched"
   },
   "hn-197141": {
     "tmdbId": null,
@@ -922,7 +1101,8 @@
   },
   "hn-155869": {
     "tmdbId": null,
-    "matchedAt": 1796977446912,
+    "querySignature": "movie:2026:the culinary god consort is not to be trifled with|chushenwangfeibuhaore|厨神王妃不好惹",
+    "matchedAt": 1797254861531,
     "status": "unmatched"
   },
   "hn-202351": {
@@ -1585,7 +1765,8 @@
   },
   "hn-202487": {
     "tmdbId": null,
-    "matchedAt": 1797108332452,
+    "querySignature": "movie:2026:wordless love|wuyanzhilian|无言之恋",
+    "matchedAt": 1797254849914,
     "status": "unmatched"
   },
   "hn-202486": {
@@ -2704,18 +2885,30 @@
     "status": "matched"
   },
   "hn-194998": {
-    "tmdbId": null,
-    "matchedAt": 1797113492456,
-    "status": "unmatched"
+    "tmdbId": 1789465,
+    "mediaType": "movie",
+    "title": "銀座ジャルダン",
+    "originalTitle": "銀座ジャルダン",
+    "originalLanguage": "Japanese",
+    "overview": "90年代写真女王加藤丽子重返荧屏。在东京银座的高级俱乐部“银座花园”，每位女招待都有各自的烦恼，老板娘与经理则要处理接连发生的各种突发事件。",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2026,
+    "querySignature": "movie:2026:ginza garden 2026|yinzuohuayuan2026|银座花园2026",
+    "matchedAt": 1797255111997,
+    "status": "matched"
   },
   "hn-194988": {
     "tmdbId": null,
-    "matchedAt": 1797113492640,
+    "querySignature": "movie:2025:the older man and the girl next door|danshendashuyulinjiashaonv|单身大叔与邻家少女",
+    "matchedAt": 1797255112299,
     "status": "unmatched"
   },
   "hn-194907": {
     "tmdbId": null,
-    "matchedAt": 1797113492747,
+    "querySignature": "movie:2025:an overwhelmingly desirous step-mother|yuwangnannaidejimu|欲望难耐的继母",
+    "matchedAt": 1797255112617,
     "status": "unmatched"
   },
   "hn-194746": {
@@ -2730,43 +2923,86 @@
     "status": "matched"
   },
   "hn-194595": {
-    "tmdbId": null,
-    "matchedAt": 1797113492934,
-    "status": "unmatched"
+    "tmdbId": 698343,
+    "mediaType": "movie",
+    "title": "I Don't Like Younger Men 5",
+    "originalTitle": "딸의 친구 5",
+    "originalLanguage": "Korean",
+    "overview": "Ha-neul haven't seen her friend, Ye-sol for a long time, and so they spent a good time together. That time, Ye-sol's father, Min-soo enters the house.  Ha-neul sees the young-looking Min-soo and makes a fuss. Ye-sol who is a little bit tipsy tells Ha-neul that he is her stepfather.  That night, Ha-neul secretly entered sexy Min-soo's room...",
+    "poster": "https://image.tmdb.org/t/p/w500/iyI4yY4bUtWS1demuvjfGj5Jclw.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/xiKwkUUmRTqqZJP4akBHgWnD6Hv.jpg",
+    "genres": [
+      "Romance"
+    ],
+    "year": 2020,
+    "rating": 6.8,
+    "querySignature": "movie:2020:daughter's friend 5|nverdepengyou5|女儿的朋友5",
+    "matchedAt": 1797255112987,
+    "status": "matched"
   },
   "hn-194274": {
     "tmdbId": null,
-    "matchedAt": 1797113493043,
+    "querySignature": "movie:2025:unable to control herself while house hunting|zhaofangtuzhongqingnanzikongdeta|找房途中情难自控的她",
+    "matchedAt": 1797255113262,
     "status": "unmatched"
   },
   "hn-194119": {
     "tmdbId": null,
-    "matchedAt": 1797113493234,
+    "querySignature": "movie:2026:outdoor romance play|huwaiaixi|户外爱戏",
+    "matchedAt": 1797255113539,
     "status": "unmatched"
   },
   "hn-193874": {
     "tmdbId": null,
-    "matchedAt": 1797113493543,
+    "querySignature": "movie:2026:the touch of miracle|qijizhichu|奇迹之触",
+    "matchedAt": 1797255113825,
     "status": "unmatched"
   },
   "hn-193735": {
-    "tmdbId": null,
-    "matchedAt": 1797113493645,
-    "status": "unmatched"
+    "tmdbId": 1724816,
+    "mediaType": "movie",
+    "title": "Helena",
+    "originalTitle": "Helena",
+    "overview": "Helena, the only hilot in a small town who secretly has affairs with her patients' husbands. After a pregnant patient dies upon discovering Helena's affair with her own husband, the enraged townsfolk turn against her.",
+    "poster": "https://image.tmdb.org/t/p/w500/mcPq30k75P3kXQDF66NutDyEh64.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/3Pg7gwfVqHkXwFgMgSLD3kdW3z2.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2026,
+    "rating": 2.8,
+    "querySignature": "movie:2026:the sin of helena|hailunnazhizui|海伦娜之罪",
+    "matchedAt": 1797255114190,
+    "status": "matched"
   },
   "hn-193561": {
-    "tmdbId": null,
-    "matchedAt": 1797113493758,
-    "status": "unmatched"
+    "tmdbId": 1736565,
+    "mediaType": "movie",
+    "title": "Booking",
+    "originalTitle": "Booking",
+    "overview": "Donna is a ride-hailing driver who sells her body to her passengers as extra service. But when she falls for her passenger Jane, will love stop Donna from doing the only way she knows how to pay her debts?",
+    "poster": "https://image.tmdb.org/t/p/w500/hUsDAdHF0vmfTBfqVsYysuJAZTF.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/ks0vRQaYNlOB7xdWqjAnInucshM.jpg",
+    "genres": [
+      "Drama",
+      "Romance"
+    ],
+    "year": 2026,
+    "rating": 4,
+    "querySignature": "movie:2026:the reservation|yuding|预定",
+    "matchedAt": 1797255114648,
+    "status": "matched"
   },
   "hn-193397": {
     "tmdbId": null,
-    "matchedAt": 1797113493864,
+    "querySignature": "movie:2026:hidden pain after passion|huanhaozhihoudeyintong|欢好之后的隐痛",
+    "matchedAt": 1797255114922,
     "status": "unmatched"
   },
   "hn-193391": {
     "tmdbId": null,
-    "matchedAt": 1797113493959,
+    "querySignature": "movie:2025:wandering nights|paihuaizhiye|徘徊之夜",
+    "matchedAt": 1797255115212,
     "status": "unmatched"
   },
   "hn-193229": {
@@ -2983,14 +3219,14 @@
   },
   "hn-202458": {
     "tmdbId": null,
-    "querySignature": "movie:2026:shoutuwuxianfanhuantudimenjinchiyidian|收徒无线返还，徒弟们矜持一点",
-    "matchedAt": 1797251571248,
+    "querySignature": "movie:2026:infinite disciple return: disciples, please be more reserved|shoutuwuxianfanhuantudimenjinchiyidian|收徒无线返还，徒弟们矜持一点",
+    "matchedAt": 1797254861413,
     "status": "unmatched"
   },
   "hn-202457": {
     "tmdbId": null,
-    "querySignature": "movie:2026:qingshenzhushaluo|情深朱砂落",
-    "matchedAt": 1797251571443,
+    "querySignature": "movie:2026:deep love of the cinnabar spot|qingshenzhushaluo|情深朱砂落",
+    "matchedAt": 1797254861040,
     "status": "unmatched"
   },
   "hn-202456": {
@@ -3316,8 +3552,8 @@
   },
   "hn-201953": {
     "tmdbId": null,
-    "querySignature": "series:2026:twilight manor|muguanggongguan|暮光公馆",
-    "matchedAt": 1797252129950,
+    "querySignature": "series:2026:twilight mansion|muguanggongguan|暮光公馆",
+    "matchedAt": 1797254870592,
     "status": "unmatched"
   },
   "hn-199615": {
@@ -3360,14 +3596,14 @@
   },
   "hn-202627": {
     "tmdbId": null,
-    "querySignature": "movie:2026:the demon bride|jiayouyaoqi|家有妖妻",
-    "matchedAt": 1797252130281,
+    "querySignature": "movie:2026:my demonic wife|jiayouyaoqi|家有妖妻",
+    "matchedAt": 1797254870610,
     "status": "unmatched"
   },
   "hn-202044": {
     "tmdbId": null,
-    "querySignature": "series:2026:switch to jeju life|qiehuanbajizhoushenghuo|切换吧济州生活",
-    "matchedAt": 1797251960748,
+    "querySignature": "series:2026:switch jeju life|qiehuanbajizhoushenghuo|切换吧济州生活",
+    "matchedAt": 1797254870629,
     "status": "unmatched"
   },
   "hn-153587": {
@@ -3685,5 +3921,291 @@
     "querySignature": "movie:2026:zaizhengyanjiangtaitaitaburenliao|再睁眼，姜太太她不忍了",
     "matchedAt": 1797252673723,
     "status": "unmatched"
+  },
+  "hn-202607": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:love at the twenty-fifth hour|aizaidiershiwuxiaoshi|爱在第二十五小时",
+    "matchedAt": 1797254860285,
+    "status": "unmatched"
+  },
+  "hn-202606": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:flash marriage to a pampering master|shanhunjianliaogechongqikuang|闪婚捡了个宠妻狂",
+    "matchedAt": 1797254860390,
+    "status": "unmatched"
+  },
+  "hn-202599": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:loving you by mistake|ainiyinchayangcuo|爱你，阴差阳错",
+    "matchedAt": 1797254860406,
+    "status": "unmatched"
+  },
+  "hn-202597": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:enter the nanny, president cheng wins through his child|jiayouyuesaochengzongtafupingzigui|家有月嫂，程总他父凭子贵",
+    "matchedAt": 1797254860518,
+    "status": "unmatched"
+  },
+  "hn-202593": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:the ambitious impoverished man insists on keeping me|shangjinpoluohufeiyaojiaocangwo|上进破落户非要娇藏我",
+    "matchedAt": 1797254860627,
+    "status": "unmatched"
+  },
+  "hn-202592": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:my ex-boyfriend is cold outside, warm inside|qiannanyoutazuiyingxinruan|前男友他嘴硬心软",
+    "matchedAt": 1797254860754,
+    "status": "unmatched"
+  },
+  "hn-202590": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:cello meets pear ideal|datiqinyujianlixiangxing|大提琴遇见梨想型",
+    "matchedAt": 1797254860862,
+    "status": "unmatched"
+  },
+  "hn-202531": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:his loss of control|taxindongshikong|他，心动失控",
+    "matchedAt": 1797254860889,
+    "status": "unmatched"
+  },
+  "hn-202530": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:obsessive craving 2026|tanlian2026|贪恋2026",
+    "matchedAt": 1797254860909,
+    "status": "unmatched"
+  },
+  "hn-202523": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:my childhood sweetheart husband invites me for tea every day|zhumalaogongtiantianqingwohecha|竹马老公天天请我喝茶",
+    "matchedAt": 1797254860933,
+    "status": "unmatched"
+  },
+  "hn-202605": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:return to origin|guiyuan|归元",
+    "matchedAt": 1797254861063,
+    "status": "unmatched"
+  },
+  "hn-202602": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:decree of the nine-thousand-year-old: please your majesty pass away|jiuqiansuiyouzhiqingbixiajiabeng|九千岁有旨，请陛下驾崩",
+    "matchedAt": 1797254861170,
+    "status": "unmatched"
+  },
+  "hn-202600": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:beifengguixusanqiannian|被封归墟三千年",
+    "matchedAt": 1797254849399,
+    "status": "unmatched"
+  },
+  "hn-202546": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:peach ashes|taojin|桃烬",
+    "matchedAt": 1797254861189,
+    "status": "unmatched"
+  },
+  "hn-202540": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:heavenly mandate diviner|tianmingxiangshi|天命相师",
+    "matchedAt": 1797254861292,
+    "status": "unmatched"
+  },
+  "hn-141730": {
+    "tmdbId": 293085,
+    "mediaType": "tv",
+    "title": "全民诡异：开局掌握零元购  动态漫",
+    "originalTitle": "全民诡异：开局掌握零元购  动态漫",
+    "originalLanguage": "Mandarin",
+    "overview": "【周三、周五、周日更新】诡异末世降临，男主角陈木携万亿诡币重生，开局化身“天使投资人”，当其他人为了几块冥币大打出手时，陈木早已买下各种诡异场景；别人还在规则中探索生路，陈木却倒反天罡化身规则制定者。末世还能这么玩？陈木（嘴角翘起）：包的！",
+    "poster": "https://image.tmdb.org/t/p/w500/7LY13eEEKndOG7FmzbysOqWEfhm.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/7NNefMU5D9bMV43hsOdaX9zzeBC.jpg",
+    "genres": [
+      "Animation"
+    ],
+    "year": 2025,
+    "querySignature": "series:2025:quanminguiyikaijuzhangwolingyuangou|全民诡异：开局掌握零元购",
+    "matchedAt": 1797254849472,
+    "status": "matched"
+  },
+  "hn-141697": {
+    "tmdbId": null,
+    "querySignature": "series:2024:strongest immortal lord chen beixuan season 4: motion comic|zuiqiangxianzunchenbeixuandi4jidongtaiman|最强仙尊陈北玄 第四季·动态漫",
+    "matchedAt": 1797254861639,
+    "status": "unmatched"
+  },
+  "hn-202587": {
+    "tmdbId": null,
+    "querySignature": "series:2026:liuyanxiongzhao|留言凶兆",
+    "matchedAt": 1797254849498,
+    "status": "unmatched"
+  },
+  "hn-141789": {
+    "tmdbId": null,
+    "querySignature": "series:2024:douluodalu4zhongjidouluoheji|斗罗大陆4终极斗罗 合集",
+    "matchedAt": 1797254849510,
+    "status": "unmatched"
+  },
+  "hn-202586": {
+    "tmdbId": null,
+    "querySignature": "series:2026:kaijuxianyuqilinxitongnvdiguiqiuqiyue|开局咸鱼麒麟系统，女帝跪求契约",
+    "matchedAt": 1797254849520,
+    "status": "unmatched"
+  },
+  "hn-202567": {
+    "tmdbId": null,
+    "querySignature": "series:2026:wutuodehuanjing|乌托的幻境",
+    "matchedAt": 1797254849531,
+    "status": "unmatched"
+  },
+  "hn-194669": {
+    "tmdbId": null,
+    "querySignature": "series:2026:mangyanyuguishi|盲眼驭诡师",
+    "matchedAt": 1797254849540,
+    "status": "unmatched"
+  },
+  "hn-192095": {
+    "tmdbId": null,
+    "querySignature": "series:2026:beijiazupaoqiwojuexingjiuyishuxingdiandierji|被家族抛弃，我觉醒九亿属性点第二季",
+    "matchedAt": 1797254849551,
+    "status": "unmatched"
+  },
+  "hn-141678": {
+    "tmdbId": null,
+    "querySignature": "series:2026:duyidifeizhinanlu|毒医帝妃指南录",
+    "matchedAt": 1797254849563,
+    "status": "unmatched"
+  },
+  "hn-141660": {
+    "tmdbId": null,
+    "querySignature": "series:2026:jinengwuxianzengfushuangdewobuxiangdangfuzhuliaodongtaimanhua|技能无限增幅，爽得我不想当辅助了！动态漫画",
+    "matchedAt": 1797254849575,
+    "status": "unmatched"
+  },
+  "hn-141648": {
+    "tmdbId": null,
+    "querySignature": "series:2026:modaozhongshengdenvwushen|魔道重生的女武神",
+    "matchedAt": 1797254849587,
+    "status": "unmatched"
+  },
+  "hn-192266": {
+    "tmdbId": null,
+    "querySignature": "series:2026:zhangtianxianhu|掌天仙葫",
+    "matchedAt": 1797254849599,
+    "status": "unmatched"
+  },
+  "hn-144069": {
+    "tmdbId": null,
+    "querySignature": "series:2026:yeyingjiadedazuozhandi2ji|夜樱家的大作战第二季",
+    "matchedAt": 1797254849610,
+    "status": "unmatched"
+  },
+  "hn-195292": {
+    "tmdbId": null,
+    "querySignature": "series:2026:zhuanshengguizupingjiandingjinengniuzhuanrenshengdisanji|转生贵族凭鉴定技能扭转人生第三季",
+    "matchedAt": 1797254849625,
+    "status": "unmatched"
+  },
+  "hn-196021": {
+    "tmdbId": null,
+    "querySignature": "series:2026:hotel inhumans season 2|yirenjiudian2|异人酒店2",
+    "matchedAt": 1797254849648,
+    "status": "unmatched"
+  },
+  "hn-144071": {
+    "tmdbId": null,
+    "querySignature": "series:2026:zuanshiwangpaidisiji|钻石王牌第四季",
+    "matchedAt": 1797254849659,
+    "status": "unmatched"
+  },
+  "hn-196025": {
+    "tmdbId": null,
+    "querySignature": "series:2026:qingzhixiangdierji|青之箱第二季",
+    "matchedAt": 1797254849672,
+    "status": "unmatched"
+  },
+  "hn-196016": {
+    "tmdbId": null,
+    "querySignature": "series:2026:yijuexinglaizuoyongshenzhuanghefeichuanwojuedingyimaiyitaodumenduhudefangziweimubiaozuoweiyongbingziyoudihuoxiaqu|一觉醒来坐拥神装和飞船，我决定以买一套独门独户的房子为目标作为佣兵自由地活下去",
+    "matchedAt": 1797254849683,
+    "status": "unmatched"
+  },
+  "hn-202525": {
+    "tmdbId": null,
+    "querySignature": "movie:2010:jidongzhanshigaoda00juchangbanxianquzhedejuexing|机动战士高达00剧场版先驱者的觉醒",
+    "matchedAt": 1797254849695,
+    "status": "unmatched"
+  },
+  "hn-202395": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:zailangzhong|在浪中",
+    "matchedAt": 1797254849707,
+    "status": "unmatched"
+  },
+  "hn-202389": {
+    "tmdbId": 256726,
+    "mediaType": "tv",
+    "title": "Tantara",
+    "originalTitle": "천천히 강렬하게",
+    "originalLanguage": "Korean",
+    "overview": "In years of crackdowns and fear, Korea's show world kept the lights on and the dream alive — fighting for a stage where grit could turn to glory.",
+    "poster": "https://image.tmdb.org/t/p/w500/63basY5kmrmqYRsgV2K6WToZdnl.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/sBozS6tNw3g3yLXv7xQVKQjza2Z.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2026,
+    "rating": 6.3,
+    "querySignature": "series:2026:천천히 강렬하게|梦响年代",
+    "matchedAt": 1797254849792,
+    "status": "matched"
+  },
+  "hn-201094": {
+    "tmdbId": 322052,
+    "mediaType": "tv",
+    "title": "Wintertime",
+    "originalTitle": "동절기",
+    "originalLanguage": "Korean",
+    "overview": "Seunghyeok and Ihyeon were once inseparable friends in high school who were clearly in love, yet neither could bring themselves to say the words outright. Then an irreversible choice led to a misunderstanding, and now, years later, they meet again. Driven purely by necessity, the two join as if entering a contract, yet their feelings have never changed. Can the two former friends put the past behind and move towards a new season in their relationship?",
+    "poster": "https://image.tmdb.org/t/p/w500/6NLUre9zwm43d659sYCZs4AC0DV.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/5gB4CYt9LDJNiifDGVZs6Za5bLd.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2026,
+    "querySignature": "series:2026:dongjishiguang|冬季时光",
+    "matchedAt": 1797254849821,
+    "status": "matched"
+  },
+  "hn-202299": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:dawn martyrdom|limingxunming|黎明殉命",
+    "matchedAt": 1797254849949,
+    "status": "unmatched"
+  },
+  "hn-202296": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:american ripper: out of control|meiguokaitangshoushikong|美国开膛手：失控",
+    "matchedAt": 1797254849976,
+    "status": "unmatched"
+  },
+  "hn-202273": {
+    "tmdbId": 1625106,
+    "mediaType": "movie",
+    "title": "Permafrost",
+    "originalTitle": "Permafrost",
+    "overview": "When a deadly virus falls into the wrong hands, two hopelessly mismatched cops must partner up to stop an attack during Stockholm's Nobel Prize ceremony.",
+    "poster": "https://image.tmdb.org/t/p/w500/oC0klFKBs9KqSWSslMWW7OEJxJA.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/bVH15dCOu7C0Z6nOWWyUVBIkB6e.jpg",
+    "genres": [
+      "Action",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 6.7,
+    "querySignature": "movie:2026:dongtuzhuiji|冻土追击",
+    "matchedAt": 1797254849999,
+    "status": "matched"
   }
 }

@@ -1833,6 +1833,217 @@ ${liveUrls}
     return null;
   }
 
+  const TIMEZONE_TO_COUNTRY_CODE: Record<string, string> = {
+    dar_es_salaam: 'TZ',
+    nairobi: 'KE',
+    kampala: 'UG',
+    kigali: 'RW',
+    bujumbura: 'BI',
+    lubumbashi: 'CD',
+    kinshasa: 'CD',
+    lusaka: 'ZM',
+    harare: 'ZW',
+    lilongwe: 'MW',
+    maputo: 'MZ',
+    luanda: 'AO',
+    addis_ababa: 'ET',
+    mogadishu: 'SO',
+    lagos: 'NG',
+    accra: 'GH',
+    johannesburg: 'ZA',
+    cairo: 'EG',
+    casablanca: 'MA',
+    dakar: 'SN',
+    abidjan: 'CI',
+    douala: 'CM',
+    kolkata: 'IN',
+    calcutta: 'IN',
+    mumbai: 'IN',
+    delhi: 'IN',
+    riyadh: 'SA',
+    dubai: 'AE',
+    doha: 'QA',
+    kuwait: 'KW',
+    muscat: 'OM',
+    baghdad: 'IQ',
+    amman: 'JO',
+    beirut: 'LB',
+    shanghai: 'CN',
+    urumqi: 'CN',
+    beijing: 'CN',
+    hong_kong: 'HK',
+    taipei: 'TW',
+    singapore: 'SG',
+    seoul: 'KR',
+    tokyo: 'JP',
+    paris: 'FR',
+    brussels: 'BE',
+    madrid: 'ES',
+    mexico_city: 'MX',
+    buenos_aires: 'AR',
+    bogota: 'CO',
+    santiago: 'CL',
+    lima: 'PE',
+    sao_paulo: 'BR',
+    fortaleza: 'BR',
+    lisbon: 'PT',
+    berlin: 'DE',
+    vienna: 'AT',
+    zurich: 'CH',
+    london: 'GB',
+    new_york: 'US',
+    los_angeles: 'US',
+    chicago: 'US',
+    denver: 'US',
+    phoenix: 'US',
+    toronto: 'CA',
+    sydney: 'AU',
+    melbourne: 'AU',
+  };
+
+  function resolveCountryDisplayName(code: string): string {
+    if (!code) return 'Unknown';
+    if (COUNTRY_NAMES[code]) return COUNTRY_NAMES[code];
+    try {
+      return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code;
+    } catch {
+      return code;
+    }
+  }
+
+  async function resolveTelemetryCountry(
+    req: express.Request,
+    timezoneHint?: string
+  ): Promise<{ code: string; name: string }> {
+    const rawHeaderCountry = String(
+      req.headers['cf-ipcountry'] ||
+        req.headers['x-appengine-country'] ||
+        req.headers['x-vercel-ip-country'] ||
+        req.headers['x-country-code'] ||
+        req.headers['x-geo-country'] ||
+        req.headers['cloudfront-viewer-country'] ||
+        ''
+    )
+      .trim()
+      .toUpperCase();
+
+    if (
+      /^[A-Z]{2}$/.test(rawHeaderCountry) &&
+      rawHeaderCountry !== 'ZZ' &&
+      rawHeaderCountry !== 'XX' &&
+      rawHeaderCountry !== 'T1'
+    ) {
+      return { code: rawHeaderCountry, name: resolveCountryDisplayName(rawHeaderCountry) };
+    }
+
+    const clientIp = extractPublicClientIp(req);
+    if (clientIp) {
+      const geoCode = await lookupCountryByIp(clientIp);
+      if (geoCode) {
+        return { code: geoCode, name: resolveCountryDisplayName(geoCode) };
+      }
+    }
+
+    const cleanTz = typeof timezoneHint === 'string' ? timezoneHint.trim().toLowerCase() : '';
+    if (cleanTz) {
+      for (const [cityKey, cc] of Object.entries(TIMEZONE_TO_COUNTRY_CODE)) {
+        if (cleanTz.includes(cityKey)) {
+          return { code: cc, name: resolveCountryDisplayName(cc) };
+        }
+      }
+    }
+
+    const acceptLang = String(req.headers['accept-language'] || '').trim();
+    const regionMatch = acceptLang.match(/^[a-z]{2}-([A-Z]{2})\b/i);
+    if (regionMatch) {
+      const cc = regionMatch[1].toUpperCase();
+      if (/^[A-Z]{2}$/.test(cc) && cc !== 'ZZ' && cc !== 'XX') {
+        return { code: cc, name: resolveCountryDisplayName(cc) };
+      }
+    }
+
+    return { code: 'UNKNOWN', name: 'Other / Unknown' };
+  }
+
+  function classifyTelemetryClient(
+    req: express.Request,
+    appMode?: string,
+    referrerHint?: string,
+    pagePath?: string
+  ): { deviceType: string; browserName: string; referrerSource: string } {
+    const ua = String(req.headers['user-agent'] || '').toLowerCase();
+    const cleanMode = String(appMode || '').toLowerCase();
+
+    let deviceType = 'Desktop Browser';
+    if (cleanMode === 'electron' || ua.includes('electron')) {
+      deviceType = 'Desktop App';
+    } else if (cleanMode === 'installed_app') {
+      deviceType = /android|iphone|ipad|ipod|mobile/.test(ua)
+        ? 'Installed Mobile App'
+        : 'Installed PWA';
+    } else if (/android/.test(ua)) {
+      deviceType = /tablet|sm-t|nexus 7|nexus 10/.test(ua) ? 'Android Tablet' : 'Android Mobile';
+    } else if (/iphone|ipad|ipod/.test(ua)) {
+      deviceType = /ipad/.test(ua) ? 'iPad' : 'iPhone (iOS)';
+    } else if (/smart-tv|smarttv|googletv|appletv|tizen|webos|bravia/.test(ua)) {
+      deviceType = 'Smart TV';
+    }
+
+    let browserName = 'Other';
+    if (ua.includes('neliplayapp') || ua.includes('nelitvapp') || cleanMode === 'installed_app') {
+      browserName = 'NeliPlay App / PWA';
+    } else if (ua.includes('whatsapp')) {
+      browserName = 'WhatsApp In-App';
+    } else if (ua.includes('fban') || ua.includes('fbav')) {
+      browserName = 'Facebook In-App';
+    } else if (ua.includes('instagram')) {
+      browserName = 'Instagram In-App';
+    } else if (ua.includes('samsungbrowser')) {
+      browserName = 'Samsung Internet';
+    } else if (ua.includes('edg/') || ua.includes('edga/') || ua.includes('edgios/')) {
+      browserName = 'Microsoft Edge';
+    } else if (ua.includes('opr/') || ua.includes('opera')) {
+      browserName = 'Opera';
+    } else if (ua.includes('firefox') || ua.includes('fxios')) {
+      browserName = 'Firefox';
+    } else if (ua.includes('chrome') || ua.includes('crios')) {
+      browserName = 'Chrome';
+    } else if (ua.includes('safari')) {
+      browserName = 'Safari';
+    }
+
+    const ref = String(referrerHint || '').trim().toLowerCase();
+    const cleanPath = String(pagePath || '').toLowerCase();
+    let referrerSource = 'Direct';
+    if (ua.includes('whatsapp') || ref.includes('whatsapp') || ref.includes('wa.me')) {
+      referrerSource = 'WhatsApp';
+    } else if (cleanPath.includes('?s=') || cleanPath.includes('&s=')) {
+      referrerSource = 'Shared Link (WhatsApp / Social)';
+    } else if (ref.includes('google.')) {
+      referrerSource = 'Google Search';
+    } else if (ref.includes('bing.') || ref.includes('duckduckgo.') || ref.includes('yahoo.')) {
+      referrerSource = 'Search Engine';
+    } else if (ref.includes('facebook.') || ref.includes('fb.com') || ref.includes('m.facebook')) {
+      referrerSource = 'Facebook';
+    } else if (ref.includes('instagram.')) {
+      referrerSource = 'Instagram';
+    } else if (ref.includes('t.me') || ref.includes('telegram')) {
+      referrerSource = 'Telegram';
+    } else if (ref.includes('tiktok.')) {
+      referrerSource = 'TikTok';
+    } else if (ref.includes('youtube.') || ref.includes('youtu.be')) {
+      referrerSource = 'YouTube';
+    } else if (ref && ref !== 'direct' && ref !== 'same-origin') {
+      referrerSource = 'External Referral';
+    }
+
+    return { deviceType, browserName, referrerSource };
+  }
+
+  function getUtcDateKey(ts = Date.now()): string {
+    return new Date(ts).toISOString().slice(0, 10);
+  }
+
   app.get('/api/geo-language', async (req, res) => {
     const rawHeaderCountry = String(
       req.headers['cf-ipcountry'] ||
@@ -2268,7 +2479,21 @@ ${liveUrls}
     };
   }
 
-  const OWNER_ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'alexbaineth@gmail.com').trim().toLowerCase();
+  function cleanEnvSecret(raw: string | undefined, placeholders: string[] = []): string {
+    let val = (raw || '').trim();
+    if (
+      val.length >= 2 &&
+      ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'")))
+    ) {
+      val = val.slice(1, -1).trim();
+    }
+    if (!val || placeholders.includes(val)) return '';
+    return val;
+  }
+
+  const OWNER_ADMIN_EMAIL = (
+    cleanEnvSecret(process.env.ADMIN_EMAIL, ['MY_ADMIN_EMAIL']) || 'alexbaineth@gmail.com'
+  ).toLowerCase();
   const ADMIN_SESSION_SECRET =
     (process.env.ADMIN_SESSION_SECRET || '').trim() || crypto.randomBytes(32).toString('hex');
   const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -2301,14 +2526,15 @@ ${liveUrls}
   }
 
   function resolveAdminExpectedEmail(runtime: RuntimeAdminStore): string {
-    const envEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const envEmail = cleanEnvSecret(process.env.ADMIN_EMAIL, ['MY_ADMIN_EMAIL']).toLowerCase();
     if (envEmail) return envEmail;
     const claimed = (runtime.claimedAdminEmail || '').trim().toLowerCase();
     return claimed || OWNER_ADMIN_EMAIL;
   }
 
   function isAdminPasswordConfigured(runtime: RuntimeAdminStore): boolean {
-    return Boolean((process.env.ADMIN_PASSWORD || '').trim() || runtime.adminPasswordHash);
+    const envPassword = cleanEnvSecret(process.env.ADMIN_PASSWORD, ['MY_ADMIN_PASSWORD']);
+    return Boolean(envPassword || runtime.adminPasswordHash);
   }
 
   function verifyAdminEmailAndPassword(
@@ -2321,9 +2547,9 @@ ${liveUrls}
     if (!safeCompareStrings(normalizedEmail, expectedEmail)) {
       return false;
     }
-    const envPassword = (process.env.ADMIN_PASSWORD || '').trim();
+    const envPassword = cleanEnvSecret(process.env.ADMIN_PASSWORD, ['MY_ADMIN_PASSWORD']);
     if (envPassword) {
-      return safeCompareStrings(passwordInput, envPassword);
+      return safeCompareStrings(passwordInput.trim(), envPassword);
     }
     if (runtime.adminPasswordHash) {
       return verifyPasswordScrypt(passwordInput, runtime.adminPasswordHash);
@@ -2760,40 +2986,98 @@ ${liveUrls}
   });
 
   // Genuine measured client telemetry (no fabricated numbers)
-  app.post('/api/telemetry/event', (req, res) => {
+  app.post('/api/telemetry/event', async (req, res) => {
     const body = req.body as {
-      type?: 'play' | 'playback_error' | 'download_success' | 'download_error';
+      type?: 'play' | 'playback_error' | 'download_success' | 'download_error' | 'share';
       mediaId?: string;
       detail?: string;
+      timezone?: string;
     };
-    const allowed = new Set(['play', 'playback_error', 'download_success', 'download_error']);
+    const allowed = new Set(['play', 'playback_error', 'download_success', 'download_error', 'share']);
     if (!body?.type || !allowed.has(body.type) || !body?.mediaId) {
       res.status(400).json({ error: 'Invalid telemetry event' });
       return;
     }
+
+    const cleanMediaId = String(body.mediaId).trim().slice(0, 80);
+    const cleanDetail = body.detail ? String(body.detail).trim().slice(0, 200) : undefined;
+    const country = await resolveTelemetryCountry(req, body.timezone);
+    const dayKey = getUtcDateKey();
+
     const telemetry = loadTelemetryStore();
+    telemetry.dailyStats = telemetry.dailyStats || {};
+    const dayBucket = telemetry.dailyStats[dayKey] || {
+      date: dayKey,
+      pageViews: 0,
+      plays: 0,
+      searches: 0,
+      shares: 0,
+    };
+
     if (body.type === 'play') {
       telemetry.totalPlays += 1;
-      telemetry.viewCountsById[body.mediaId] = (telemetry.viewCountsById[body.mediaId] || 0) + 1;
+      telemetry.viewCountsById[cleanMediaId] = (telemetry.viewCountsById[cleanMediaId] || 0) + 1;
+      dayBucket.plays += 1;
+
+      telemetry.visitorsByCountry = telemetry.visitorsByCountry || {};
+      const cBucket = telemetry.visitorsByCountry[country.code] || {
+        code: country.code,
+        name: country.name,
+        pageViews: 0,
+        uniqueVisitors: 0,
+        plays: 0,
+      };
+      cBucket.plays += 1;
+      telemetry.visitorsByCountry[country.code] = cBucket;
+
+      const { media } = loadCatalogData();
+      const matched = media.find((m) => m.id === cleanMediaId);
+      let catKey = 'movie';
+      if (cleanMediaId.startsWith('live-')) {
+        catKey = 'live';
+      } else if (matched) {
+        if (matched.swahiliNarrated) {
+          catKey = 'swahili';
+        } else {
+          catKey = matched.contentType || (matched.kind === 'series' ? 'series' : 'movie');
+        }
+      }
+      telemetry.playsByCategory = telemetry.playsByCategory || {};
+      telemetry.playsByCategory[catKey] = (telemetry.playsByCategory[catKey] || 0) + 1;
     } else if (body.type === 'playback_error') {
       telemetry.playbackErrors += 1;
     } else if (body.type === 'download_error') {
       telemetry.downloadErrors += 1;
+    } else if (body.type === 'download_success') {
+      telemetry.totalDownloads = Number(telemetry.totalDownloads || 0) + 1;
+      telemetry.downloadsById = telemetry.downloadsById || {};
+      telemetry.downloadsById[cleanMediaId] = (telemetry.downloadsById[cleanMediaId] || 0) + 1;
+    } else if (body.type === 'share') {
+      telemetry.totalShares = Number(telemetry.totalShares || 0) + 1;
+      telemetry.sharesById = telemetry.sharesById || {};
+      telemetry.sharesById[cleanMediaId] = (telemetry.sharesById[cleanMediaId] || 0) + 1;
+      dayBucket.shares += 1;
     }
+
+    telemetry.dailyStats[dayKey] = dayBucket;
     telemetry.recentEvents.unshift({
       type: body.type,
-      mediaId: String(body.mediaId).slice(0, 80),
-      detail: body.detail ? String(body.detail).slice(0, 200) : undefined,
+      mediaId: cleanMediaId,
+      detail: cleanDetail,
+      countryCode: country.code !== 'UNKNOWN' ? country.code : undefined,
       timestamp: Date.now(),
     });
     saveTelemetryStore(telemetry);
     res.json({ ok: true });
   });
 
-  app.post('/api/telemetry/pageview', (req, res) => {
+  app.post('/api/telemetry/pageview', async (req, res) => {
     const body = req.body as {
       visitorId?: string;
       path?: string;
+      referrer?: string;
+      appMode?: string;
+      timezone?: string;
     };
     const rawVisitor = typeof body?.visitorId === 'string' ? body.visitorId.trim() : '';
     const rawPath = typeof body?.path === 'string' ? body.path.trim() : '/';
@@ -2804,12 +3088,122 @@ ${liveUrls}
     const cleanVisitor = rawVisitor.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'anon';
     const cleanPath = (rawPath.startsWith('/') ? rawPath : `/${rawPath}`).slice(0, 140) || '/';
 
+    const country = await resolveTelemetryCountry(req, body.timezone);
+    const { deviceType, browserName, referrerSource } = classifyTelemetryClient(
+      req,
+      body.appMode,
+      body.referrer,
+      cleanPath
+    );
+    const dayKey = getUtcDateKey();
+
     const telemetry = loadTelemetryStore();
     telemetry.totalPageViews = Number(telemetry.totalPageViews || 0) + 1;
     telemetry.pageViewsByPath = telemetry.pageViewsByPath || {};
     telemetry.pageViewsByPath[cleanPath] = (telemetry.pageViewsByPath[cleanPath] || 0) + 1;
+
     telemetry.recentVisitors = telemetry.recentVisitors || {};
     telemetry.recentVisitors[cleanVisitor] = Date.now();
+
+    telemetry.visitorCountryMap = telemetry.visitorCountryMap || {};
+    telemetry.visitorsByCountry = telemetry.visitorsByCountry || {};
+    const prevCountry = telemetry.visitorCountryMap[cleanVisitor];
+    const cEntry = telemetry.visitorsByCountry[country.code] || {
+      code: country.code,
+      name: country.name,
+      pageViews: 0,
+      uniqueVisitors: 0,
+      plays: 0,
+    };
+    cEntry.pageViews += 1;
+    if (!prevCountry) {
+      cEntry.uniqueVisitors += 1;
+      telemetry.visitorCountryMap[cleanVisitor] = country.code;
+    }
+    telemetry.visitorsByCountry[country.code] = cEntry;
+
+    telemetry.devicesByType = telemetry.devicesByType || {};
+    telemetry.devicesByType[deviceType] = (telemetry.devicesByType[deviceType] || 0) + 1;
+
+    telemetry.browsersByName = telemetry.browsersByName || {};
+    telemetry.browsersByName[browserName] = (telemetry.browsersByName[browserName] || 0) + 1;
+
+    telemetry.referrersBySource = telemetry.referrersBySource || {};
+    telemetry.referrersBySource[referrerSource] =
+      (telemetry.referrersBySource[referrerSource] || 0) + 1;
+
+    telemetry.dailyStats = telemetry.dailyStats || {};
+    const dayBucket = telemetry.dailyStats[dayKey] || {
+      date: dayKey,
+      pageViews: 0,
+      plays: 0,
+      searches: 0,
+      shares: 0,
+    };
+    dayBucket.pageViews += 1;
+    telemetry.dailyStats[dayKey] = dayBucket;
+
+    saveTelemetryStore(telemetry);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/telemetry/search', async (req, res) => {
+    const body = req.body as {
+      query?: string;
+      resultCount?: number;
+      timezone?: string;
+    };
+    const rawQuery = typeof body?.query === 'string' ? body.query.trim() : '';
+    const cleanQuery = rawQuery.replace(/\s+/g, ' ').slice(0, 80);
+    if (cleanQuery.length < 2) {
+      res.status(400).json({ error: 'Search query too short' });
+      return;
+    }
+
+    const resultCount =
+      typeof body?.resultCount === 'number' && Number.isFinite(body.resultCount)
+        ? Math.max(0, Math.round(body.resultCount))
+        : 0;
+    const normalizedKey = cleanQuery.toLowerCase();
+    const country = await resolveTelemetryCountry(req, body.timezone);
+    const dayKey = getUtcDateKey();
+
+    const telemetry = loadTelemetryStore();
+    telemetry.totalSearches = Number(telemetry.totalSearches || 0) + 1;
+    telemetry.searchQueries = telemetry.searchQueries || {};
+    const existing = telemetry.searchQueries[normalizedKey] || {
+      query: cleanQuery,
+      count: 0,
+      zeroResults: 0,
+      lastResultCount: resultCount,
+      lastSearchedAt: Date.now(),
+    };
+    existing.count += 1;
+    if (resultCount === 0) existing.zeroResults += 1;
+    existing.lastResultCount = resultCount;
+    existing.lastSearchedAt = Date.now();
+    existing.query = cleanQuery;
+    telemetry.searchQueries[normalizedKey] = existing;
+
+    telemetry.dailyStats = telemetry.dailyStats || {};
+    const dayBucket = telemetry.dailyStats[dayKey] || {
+      date: dayKey,
+      pageViews: 0,
+      plays: 0,
+      searches: 0,
+      shares: 0,
+    };
+    dayBucket.searches += 1;
+    telemetry.dailyStats[dayKey] = dayBucket;
+
+    telemetry.recentEvents.unshift({
+      type: 'search',
+      mediaId: normalizedKey,
+      detail: `"${cleanQuery}" (${resultCount} results)`,
+      countryCode: country.code !== 'UNKNOWN' ? country.code : undefined,
+      timestamp: Date.now(),
+    });
+
     saveTelemetryStore(telemetry);
     res.json({ ok: true });
   });
@@ -2894,6 +3288,35 @@ ${liveUrls}
       ok: true,
       token,
       adminEmail: verifiedEmail,
+    });
+  });
+
+  app.post('/api/admin/auth/firebase', async (req, res) => {
+    if (!checkAdminRateLimit(req)) {
+      res.status(429).json({ error: 'Too many login attempts. Please wait 15 minutes.' });
+      return;
+    }
+    const verified = await verifyFirebaseBearerToken(req.headers.authorization);
+    if (!verified) {
+      recordAdminAuthFailure(req);
+      res.status(401).json({ error: 'Valid Google sign-in token required.' });
+      return;
+    }
+    const runtime = loadRuntimeAdminStore();
+    const { authorized, adminEmail } = resolveAuthorizedAdminEmail(runtime, verified);
+    if (!authorized) {
+      recordAdminAuthFailure(req);
+      res.status(403).json({
+        error: `Signed in as ${verified.email}, which is not the configured administrator account.`,
+      });
+      return;
+    }
+    clearAdminAuthFailures(req);
+    const token = issueAdminSessionToken(adminEmail);
+    res.set('Cache-Control', 'no-store').json({
+      ok: true,
+      token,
+      adminEmail,
     });
   });
 
@@ -3111,8 +3534,10 @@ ${liveUrls}
       .map(([pathName, views]) => ({ path: pathName, views }));
 
     const mediaById = new Map(allCatalog.media.map((m) => [m.id, m]));
+    const channelById = new Map(allCatalog.liveChannels.map((c) => [c.id, c]));
+
     const mostWatched = Object.entries(telemetry.viewCountsById || {})
-      .filter(([, plays]) => plays > 0)
+      .filter(([mediaId, plays]) => plays > 0 && !mediaId.startsWith('live-'))
       .sort((a, b) => b[1] - a[1])
       .slice(0, 12)
       .map(([mediaId, plays]) => {
@@ -3120,12 +3545,136 @@ ${liveUrls}
         return {
           mediaId,
           title: matched?.title || mediaId,
-          kind: matched?.contentType || matched?.kind || (mediaId.startsWith('live-') ? 'live' : 'movie'),
+          kind: matched?.contentType || matched?.kind || 'movie',
           image: matched?.image || '',
           year: matched?.year || null,
           plays,
         };
       });
+
+    const topLiveChannels = Object.entries(telemetry.viewCountsById || {})
+      .filter(([mediaId, plays]) => plays > 0 && mediaId.startsWith('live-'))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([channelId, plays]) => {
+        const ch = channelById.get(channelId);
+        return {
+          channelId,
+          name: ch?.name || channelId,
+          category: ch?.categoryEn || 'Live TV',
+          plays,
+        };
+      });
+
+    const mostShared = Object.entries(telemetry.sharesById || {})
+      .filter(([, shares]) => shares > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([mediaId, shares]) => {
+        const matched = mediaById.get(mediaId);
+        const ch = channelById.get(mediaId);
+        return {
+          mediaId,
+          title: matched?.title || ch?.name || mediaId,
+          kind: matched?.contentType || matched?.kind || (ch ? 'live' : 'movie'),
+          shares,
+        };
+      });
+
+    const mostDownloaded = Object.entries(telemetry.downloadsById || {})
+      .filter(([, downloads]) => downloads > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10)
+      .map(([mediaId, downloads]) => {
+        const matched = mediaById.get(mediaId);
+        return {
+          mediaId,
+          title: matched?.title || mediaId,
+          kind: matched?.contentType || matched?.kind || 'movie',
+          downloads,
+        };
+      });
+
+    const countryList = Object.values(telemetry.visitorsByCountry || {});
+    const totalCountryViews = Math.max(
+      1,
+      countryList.reduce((sum, c) => sum + Number(c.pageViews || 0), 0)
+    );
+    const topCountries = countryList
+      .slice()
+      .sort((a, b) => b.pageViews - a.pageViews || b.plays - a.plays)
+      .slice(0, 20)
+      .map((c) => ({
+        ...c,
+        sharePct: Math.round((c.pageViews / totalCountryViews) * 100),
+      }));
+
+    const searchEntries = Object.values(telemetry.searchQueries || {});
+    const topSearches = searchEntries
+      .slice()
+      .sort((a, b) => b.count - a.count || b.lastSearchedAt - a.lastSearchedAt)
+      .slice(0, 15);
+    const zeroResultSearches = searchEntries
+      .filter((s) => s.zeroResults > 0)
+      .sort((a, b) => b.zeroResults - a.zeroResults || b.lastSearchedAt - a.lastSearchedAt)
+      .slice(0, 12);
+
+    const toBreakdown = (record: Record<string, number> | undefined) => {
+      const entries = Object.entries(record || {}).filter(([, count]) => count > 0);
+      const totalSum = Math.max(
+        1,
+        entries.reduce((acc, [, c]) => acc + c, 0)
+      );
+      return entries
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([name, count]) => ({
+          name,
+          count,
+          pct: Math.round((count / totalSum) * 100),
+        }));
+    };
+
+    const CATEGORY_LABELS: Record<string, string> = {
+      movie: 'Movies',
+      series: 'Series',
+      short_drama: 'Short Dramas',
+      anime: 'Anime',
+      swahili: 'Swahili Narrated',
+      live: 'Live TV',
+    };
+    const categoryPlaysTotal = Math.max(
+      1,
+      Object.values(telemetry.playsByCategory || {}).reduce((acc, c) => acc + c, 0)
+    );
+    const categoryBreakdown = Object.entries(telemetry.playsByCategory || {})
+      .filter(([, plays]) => plays > 0)
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, plays]) => ({
+        category,
+        label: CATEGORY_LABELS[category] || category,
+        plays,
+        pct: Math.round((plays / categoryPlaysTotal) * 100),
+      }));
+
+    const dailyTrend: {
+      date: string;
+      pageViews: number;
+      plays: number;
+      searches: number;
+      shares: number;
+    }[] = [];
+    for (let i = 13; i >= 0; i -= 1) {
+      const dateStr = getUtcDateKey(nowMs - i * 24 * 60 * 60 * 1000);
+      const bucket = telemetry.dailyStats?.[dateStr];
+      dailyTrend.push({
+        date: dateStr,
+        pageViews: bucket?.pageViews || 0,
+        plays: bucket?.plays || 0,
+        searches: bucket?.searches || 0,
+        shares: bucket?.shares || 0,
+      });
+    }
 
     res.json({
       authorized: true,
@@ -3139,11 +3688,25 @@ ${liveUrls}
         ...telemetry,
         gaMeasurementId: process.env.VITE_GA_MEASUREMENT_ID || 'G-TQ78YJDMHW',
         totalPageViews: Number(telemetry.totalPageViews || 0),
+        totalSearches: Number(telemetry.totalSearches || 0),
+        totalShares: Number(telemetry.totalShares || 0),
+        totalDownloads: Number(telemetry.totalDownloads || 0),
         uniqueVisitors,
         activeVisitors15m,
         activeVisitors24h,
         topPages,
         mostWatched,
+        topLiveChannels,
+        mostShared,
+        mostDownloaded,
+        topCountries,
+        topSearches,
+        zeroResultSearches,
+        devices: toBreakdown(telemetry.devicesByType),
+        browsers: toBreakdown(telemetry.browsersByName),
+        referrers: toBreakdown(telemetry.referrersBySource),
+        categoryBreakdown,
+        dailyTrend,
       },
       diagnostics: {
         duplicateCount: duplicateIds.length,
