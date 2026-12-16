@@ -388,6 +388,12 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
     totalSearches: 0,
     totalShares: 0,
     totalDownloads: 0,
+    totalTzAdTaps: 0,
+    tzAdTotalUniqueUsersAllTime: 0,
+    tzAdTapsByPlacement: {},
+    tzAdTapsByAdId: {},
+    tzAdUniqueUsers: {},
+    tzAdDailyStats: {},
     viewCountsById: {},
     sharesById: {},
     downloadsById: {},
@@ -417,6 +423,8 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
       : {};
   const appVisitors =
     saved.appVisitors && typeof saved.appVisitors === 'object' ? saved.appVisitors : {};
+  const tzAdUniqueUsers =
+    saved.tzAdUniqueUsers && typeof saved.tzAdUniqueUsers === 'object' ? saved.tzAdUniqueUsers : {};
 
   return {
     playbackErrors: Number(saved.playbackErrors || 0),
@@ -425,6 +433,24 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
     totalSearches: Number(saved.totalSearches || 0),
     totalShares: Number(saved.totalShares || 0),
     totalDownloads: Number(saved.totalDownloads || 0),
+    totalTzAdTaps: Number(saved.totalTzAdTaps || 0),
+    tzAdTotalUniqueUsersAllTime: Math.max(
+      Number(saved.tzAdTotalUniqueUsersAllTime || 0),
+      Object.keys(tzAdUniqueUsers).length
+    ),
+    tzAdTapsByPlacement:
+      saved.tzAdTapsByPlacement && typeof saved.tzAdTapsByPlacement === 'object'
+        ? saved.tzAdTapsByPlacement
+        : {},
+    tzAdTapsByAdId:
+      saved.tzAdTapsByAdId && typeof saved.tzAdTapsByAdId === 'object'
+        ? saved.tzAdTapsByAdId
+        : {},
+    tzAdUniqueUsers,
+    tzAdDailyStats:
+      saved.tzAdDailyStats && typeof saved.tzAdDailyStats === 'object'
+        ? saved.tzAdDailyStats
+        : {},
     viewCountsById:
       saved.viewCountsById && typeof saved.viewCountsById === 'object'
         ? saved.viewCountsById
@@ -497,6 +523,16 @@ export function saveTelemetryStore(store: MeasuredTelemetryStore): void {
         )
       : store.appVisitors || {};
 
+  const tzAdUserEntries = Object.entries(store.tzAdUniqueUsers || {});
+  const trimmedTzAdUsers =
+    tzAdUserEntries.length > 50000
+      ? Object.fromEntries(
+          tzAdUserEntries
+            .sort((a, b) => b[1].lastTapAt - a[1].lastTapAt)
+            .slice(0, 50000)
+        )
+      : store.tzAdUniqueUsers || {};
+
   const keptVisitorIds = new Set([
     ...Object.keys(trimmedVisitors),
     ...Object.keys(trimmedAppVisitors),
@@ -529,14 +565,22 @@ export function saveTelemetryStore(store: MeasuredTelemetryStore): void {
       ? Object.fromEntries(appDailyEntries.sort((a, b) => a[0].localeCompare(b[0])).slice(-370))
       : store.appDailyStats || {};
 
+  const tzAdDailyEntries = Object.entries(store.tzAdDailyStats || {});
+  const trimmedTzAdDaily =
+    tzAdDailyEntries.length > 370
+      ? Object.fromEntries(tzAdDailyEntries.sort((a, b) => a[0].localeCompare(b[0])).slice(-370))
+      : store.tzAdDailyStats || {};
+
   writeJsonSafe('telemetry.json', {
     ...store,
     recentVisitors: trimmedVisitors,
     appVisitors: trimmedAppVisitors,
+    tzAdUniqueUsers: trimmedTzAdUsers,
     visitorCountryMap: trimmedCountryMap,
     searchQueries: trimmedSearches,
     dailyStats: trimmedDaily,
     appDailyStats: trimmedAppDaily,
+    tzAdDailyStats: trimmedTzAdDaily,
     recentEvents: store.recentEvents.slice(0, 120),
   });
 }

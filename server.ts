@@ -3252,6 +3252,93 @@ ${liveUrls}
     res.json({ ok: true });
   });
 
+  // Track Tanzania-only sponsor ad taps (total taps + unique users + placement/banner breakdown)
+  app.post('/api/telemetry/ad-tap', async (req, res) => {
+    const body = req.body as {
+      visitorId?: string;
+      adId?: string;
+      placement?: string;
+      country?: string;
+      timezone?: string;
+    };
+    const rawAdId = typeof body?.adId === 'string' ? body.adId.trim() : '';
+    const rawPlacement = typeof body?.placement === 'string' ? body.placement.trim() : '';
+    if (!rawAdId || !rawPlacement) {
+      res.status(400).json({ error: 'adId and placement required' });
+      return;
+    }
+
+    const cleanAdId = rawAdId.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 80) || 'classic-brand-tz';
+    const cleanPlacement =
+      rawPlacement.replace(/[^a-zA-Z0-9_.-]/g, '').slice(0, 80) || 'unknown_placement';
+    const rawVisitor = typeof body?.visitorId === 'string' ? body.visitorId.trim() : '';
+    const cleanVisitor =
+      rawVisitor.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) ||
+      `ip_${crypto.createHash('sha1').update(String(req.ip || 'anon')).digest('hex').slice(0, 16)}`;
+
+    const country = await resolveTelemetryCountry(req, body?.timezone);
+    const resolvedCountry =
+      country.code !== 'UNKNOWN'
+        ? country.code
+        : typeof body?.country === 'string' && /^[A-Z]{2}$/i.test(body.country.trim())
+        ? body.country.trim().toUpperCase()
+        : 'TZ';
+
+    const nowMs = Date.now();
+    const dayKey = getUtcDateKey(nowMs);
+    const telemetry = loadTelemetryStore();
+
+    telemetry.totalTzAdTaps = Number(telemetry.totalTzAdTaps || 0) + 1;
+    telemetry.tzAdTapsByPlacement = telemetry.tzAdTapsByPlacement || {};
+    telemetry.tzAdTapsByPlacement[cleanPlacement] =
+      (telemetry.tzAdTapsByPlacement[cleanPlacement] || 0) + 1;
+
+    telemetry.tzAdTapsByAdId = telemetry.tzAdTapsByAdId || {};
+    telemetry.tzAdTapsByAdId[cleanAdId] = (telemetry.tzAdTapsByAdId[cleanAdId] || 0) + 1;
+
+    telemetry.tzAdUniqueUsers = telemetry.tzAdUniqueUsers || {};
+    const prevUser = telemetry.tzAdUniqueUsers[cleanVisitor];
+    const isNewTapper = !prevUser;
+    const tappedTodayBefore = Boolean(prevUser && getUtcDateKey(prevUser.lastTapAt) === dayKey);
+    telemetry.tzAdUniqueUsers[cleanVisitor] = {
+      firstTapAt: prevUser?.firstTapAt || nowMs,
+      lastTapAt: nowMs,
+      taps: (prevUser?.taps || 0) + 1,
+      lastPlacement: cleanPlacement,
+    };
+    telemetry.tzAdTotalUniqueUsersAllTime = Math.max(
+      Number(telemetry.tzAdTotalUniqueUsersAllTime || 0) + (isNewTapper ? 1 : 0),
+      Object.keys(telemetry.tzAdUniqueUsers).length
+    );
+
+    telemetry.tzAdDailyStats = telemetry.tzAdDailyStats || {};
+    const adDay = telemetry.tzAdDailyStats[dayKey] || {
+      date: dayKey,
+      taps: 0,
+      uniqueUsers: 0,
+    };
+    adDay.taps += 1;
+    if (!tappedTodayBefore) {
+      adDay.uniqueUsers += 1;
+    }
+    telemetry.tzAdDailyStats[dayKey] = adDay;
+
+    telemetry.recentEvents.unshift({
+      type: 'ad_tap',
+      mediaId: cleanAdId,
+      detail: `TZ Sponsor Tap (${cleanPlacement}) → WhatsApp`,
+      countryCode: resolvedCountry,
+      timestamp: nowMs,
+    });
+
+    saveTelemetryStore(telemetry);
+    res.json({
+      ok: true,
+      totalTaps: telemetry.totalTzAdTaps,
+      uniqueUsers: telemetry.tzAdTotalUniqueUsersAllTime,
+    });
+  });
+
   app.post('/api/telemetry/pageview', async (req, res) => {
     const body = req.body as {
       visitorId?: string;
@@ -4175,6 +4262,40 @@ ${liveUrls}
       });
     }
 
+    const tzAdUserEntries = Object.values(telemetry.tzAdUniqueUsers || {});
+    const tzAdDailyTrend14d: { date: string; taps: number; uniqueUsers: number }[] = [];
+    for (let i = 13; i >= 0; i -= 1) {
+      const dStr = getUtcDateKey(nowMs - i * DAY_MS);
+      const b = telemetry.tzAdDailyStats?.[dStr];
+      tzAdDailyTrend14d.push({
+        date: dStr,
+        taps: b?.taps || 0,
+        uniqueUsers: b?.uniqueUsers || 0,
+      });
+    }
+    const tzAdTaps24h = (telemetry.tzAdDailyStats?.[getUtcDateKey(nowMs)]?.taps) || 0;
+    const tzAdTaps7d = tzAdDailyTrend14d.slice(-7).reduce((sum, d) => sum + d.taps, 0);
+    let tzAdTaps30d = 0;
+    for (let i = 29; i >= 0; i -= 1) {
+      tzAdTaps30d += telemetry.tzAdDailyStats?.[getUtcDateKey(nowMs - i * DAY_MS)]?.taps || 0;
+    }
+    const tzAdStats = {
+      totalTaps: Number(telemetry.totalTzAdTaps || 0),
+      uniqueUsers: Math.max(
+        Number(telemetry.tzAdTotalUniqueUsersAllTime || 0),
+        tzAdUserEntries.length
+      ),
+      uniqueUsers24h: tzAdUserEntries.filter((u) => nowMs - u.lastTapAt <= DAY_MS).length,
+      uniqueUsers7d: tzAdUserEntries.filter((u) => nowMs - u.lastTapAt <= 7 * DAY_MS).length,
+      uniqueUsers30d: tzAdUserEntries.filter((u) => nowMs - u.lastTapAt <= 30 * DAY_MS).length,
+      taps24h: tzAdTaps24h,
+      taps7d: tzAdTaps7d,
+      taps30d: tzAdTaps30d,
+      byPlacement: toBreakdown(telemetry.tzAdTapsByPlacement),
+      byAdId: toBreakdown(telemetry.tzAdTapsByAdId),
+      dailyTrend14d: tzAdDailyTrend14d,
+    };
+
     res.json({
       authorized: true,
       adminEmail: authCtx.adminEmail,
@@ -4194,6 +4315,7 @@ ${liveUrls}
         activeVisitors15m,
         activeVisitors24h,
         appAnalytics,
+        tzAdStats,
         topPages,
         mostWatched,
         topLiveChannels,

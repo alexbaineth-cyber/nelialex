@@ -272,6 +272,19 @@ export interface AppDailyTelemetryEntry {
   plays: number;
 }
 
+export interface TzAdUserRecord {
+  firstTapAt: number;
+  lastTapAt: number;
+  taps: number;
+  lastPlacement?: string;
+}
+
+export interface TzAdDailyEntry {
+  date: string;
+  taps: number;
+  uniqueUsers: number;
+}
+
 export interface MeasuredTelemetryStore {
   playbackErrors: number;
   downloadErrors: number;
@@ -279,6 +292,12 @@ export interface MeasuredTelemetryStore {
   totalSearches?: number;
   totalShares?: number;
   totalDownloads?: number;
+  totalTzAdTaps?: number;
+  tzAdTotalUniqueUsersAllTime?: number;
+  tzAdTapsByPlacement?: Record<string, number>;
+  tzAdTapsByAdId?: Record<string, number>;
+  tzAdUniqueUsers?: Record<string, TzAdUserRecord>;
+  tzAdDailyStats?: Record<string, TzAdDailyEntry>;
   viewCountsById: Record<string, number>;
   sharesById?: Record<string, number>;
   downloadsById?: Record<string, number>;
@@ -300,7 +319,7 @@ export interface MeasuredTelemetryStore {
   referrersBySource?: Record<string, number>;
   dailyStats?: Record<string, DailyTelemetryEntry>;
   recentEvents: {
-    type: 'play' | 'playback_error' | 'download_success' | 'download_error' | 'share' | 'search';
+    type: 'play' | 'playback_error' | 'download_success' | 'download_error' | 'share' | 'search' | 'ad_tap';
     mediaId: string;
     detail?: string;
     countryCode?: string;

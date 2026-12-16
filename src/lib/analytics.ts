@@ -411,5 +411,23 @@ export function trackSponsorAdClick(adId: string, placement: string): void {
     target: 'whatsapp_255789287889',
     country: 'TZ',
   });
+
+  if (typeof window === 'undefined') return;
+  try {
+    fetch('/api/telemetry/ad-tap', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        visitorId: getOrCreateVisitorId(),
+        adId: String(adId || '').slice(0, 80),
+        placement: String(placement || '').slice(0, 80),
+        country: 'TZ',
+        timezone: getClientTimezone(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
 }
 

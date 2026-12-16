@@ -17,6 +17,7 @@ import {
   Globe,
   Languages,
   Lock,
+  MessageCircle,
   Plus,
   Radio,
   RefreshCw,
@@ -201,12 +202,25 @@ interface DashboardPayload {
       shares: number;
     }[];
     recentEvents?: {
-      type: 'play' | 'playback_error' | 'download_success' | 'download_error' | 'share' | 'search';
+      type: 'play' | 'playback_error' | 'download_success' | 'download_error' | 'share' | 'search' | 'ad_tap';
       mediaId: string;
       detail?: string;
       countryCode?: string;
       timestamp: number;
     }[];
+    tzAdStats?: {
+      totalTaps: number;
+      uniqueUsers: number;
+      uniqueUsers24h: number;
+      uniqueUsers7d: number;
+      uniqueUsers30d: number;
+      taps24h: number;
+      taps7d: number;
+      taps30d: number;
+      byPlacement: { name: string; count: number; pct: number }[];
+      byAdId: { name: string; count: number; pct: number }[];
+      dailyTrend14d: { date: string; taps: number; uniqueUsers: number }[];
+    };
     appAnalytics?: {
       packageName: string;
       firebaseProjectId: string;
@@ -1314,6 +1328,123 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
               </div>
 
+              {/* Tanzania-Only Sponsor Ads (Classic Brand Tanzania · +255789287889 WhatsApp Taps) */}
+              {dashboard.telemetry.tzAdStats && (
+                <div className="rounded-xl border border-[#25D366]/30 bg-gradient-to-br from-[#0F1814] via-[#12121A] to-[#12121A] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <MessageCircle className="h-4 w-4 text-[#25D366]" />
+                      <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                        Tanzania Sponsor Ads · WhatsApp Taps (TZ)
+                      </h2>
+                      <span className="rounded bg-[#25D366]/15 border border-[#25D366]/35 px-2 py-0.5 text-[10px] font-bold text-[#25D366]">
+                        🇹🇿 TZ Only
+                      </span>
+                    </div>
+                    <span className="text-[11px] font-mono-tabular text-zinc-300">
+                      +255 789 287 889
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    <div className="rounded-lg bg-[#181822] p-3 border border-white/5">
+                      <p className="text-[11px] text-zinc-400">Total Ad Taps (TZ)</p>
+                      <p className="mt-1 font-display text-xl font-extrabold text-[#25D366] font-mono-tabular">
+                        {dashboard.telemetry.tzAdStats.totalTaps.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3 border border-white/5">
+                      <p className="text-[11px] text-zinc-400">Unique Users Tapped</p>
+                      <p className="mt-1 font-display text-xl font-extrabold text-white font-mono-tabular">
+                        {dashboard.telemetry.tzAdStats.uniqueUsers.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3 border border-white/5">
+                      <p className="text-[11px] text-zinc-400">Taps (Today / 24h)</p>
+                      <p className="mt-1 font-display text-xl font-extrabold text-sky-300 font-mono-tabular">
+                        {dashboard.telemetry.tzAdStats.taps24h.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3 border border-white/5">
+                      <p className="text-[11px] text-zinc-400">Unique Users (24h)</p>
+                      <p className="mt-1 font-display text-xl font-extrabold text-emerald-300 font-mono-tabular">
+                        {dashboard.telemetry.tzAdStats.uniqueUsers24h.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3 border border-white/5">
+                      <p className="text-[11px] text-zinc-400">Taps (7 Days)</p>
+                      <p className="mt-1 font-display text-xl font-extrabold text-purple-300 font-mono-tabular">
+                        {dashboard.telemetry.tzAdStats.taps7d.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-[#181822] p-3 border border-white/5">
+                      <p className="text-[11px] text-zinc-400">Taps (30 Days)</p>
+                      <p className="mt-1 font-display text-xl font-extrabold text-[#FF7A1A] font-mono-tabular">
+                        {dashboard.telemetry.tzAdStats.taps30d.toLocaleString()}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
+                    <div className="rounded-lg bg-[#181822] p-3.5 border border-white/5 space-y-2.5">
+                      <p className="text-xs font-bold text-white">Taps by Placement (Sehemu)</p>
+                      {dashboard.telemetry.tzAdStats.byPlacement.length > 0 ? (
+                        <div className="space-y-2">
+                          {dashboard.telemetry.tzAdStats.byPlacement.map((row) => (
+                            <div key={row.name} className="space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="truncate font-medium text-zinc-200">{row.name}</span>
+                                <span className="shrink-0 font-mono-tabular text-[#25D366] font-semibold">
+                                  {row.count} taps ({row.pct}%)
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-[#25D366]"
+                                  style={{ width: `${Math.max(4, row.pct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-zinc-400">
+                          No TZ ad taps recorded yet. Placements (728×90 Hero Slider, Center Pause Overlay, Mid Banner, Movie Details, etc.) will rank here as users tap.
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="rounded-lg bg-[#181822] p-3.5 border border-white/5 space-y-2.5">
+                      <p className="text-xs font-bold text-white">Taps by Banner Artwork</p>
+                      {dashboard.telemetry.tzAdStats.byAdId.length > 0 ? (
+                        <div className="space-y-2">
+                          {dashboard.telemetry.tzAdStats.byAdId.map((row) => (
+                            <div key={row.name} className="space-y-1">
+                              <div className="flex items-center justify-between gap-2 text-xs">
+                                <span className="truncate font-medium text-zinc-200">{row.name}</span>
+                                <span className="shrink-0 font-mono-tabular text-sky-300 font-semibold">
+                                  {row.count} taps ({row.pct}%)
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-sky-400"
+                                  style={{ width: `${Math.max(4, row.pct)}%` }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-zinc-400">
+                          Each Classic Brand banner tap breakdown will appear here automatically.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* 14-Day Activity Trend */}
               <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1829,7 +1960,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                         className="flex items-center justify-between gap-3 py-2 text-xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-zinc-200 shrink-0">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[10px] font-bold uppercase shrink-0 ${
+                              ev.type === 'ad_tap'
+                                ? 'bg-[#25D366]/20 text-[#25D366]'
+                                : 'bg-white/10 text-zinc-200'
+                            }`}
+                          >
                             {ev.type.replace('_', ' ')}
                           </span>
                           {ev.countryCode && (
