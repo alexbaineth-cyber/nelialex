@@ -52,13 +52,23 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
     includeMetaHud ? '' : '?meta=0'
   }`;
 
+  const embedThumbUrl = useMemo(() => {
+    const rawThumb =
+      embedAspect === '9:16'
+        ? item.image || item.backdropImage
+        : item.backdropImage || item.image;
+    if (!rawThumb) return `${origin}/pwa-512x512.png`;
+    return rawThumb.startsWith('http') ? rawThumb : `${origin}${rawThumb.startsWith('/') ? '' : '/'}${rawThumb}`;
+  }, [embedAspect, item.backdropImage, item.image, origin]);
+
   const embedHtmlSnippet = useMemo(() => {
     const cleanTitle = `${item.title} (${item.year}) — NeliPlay`.replace(/"/g, '&quot;');
+    const cleanDesc = (item.synopsisEn || '').slice(0, 220).replace(/"/g, '&quot;');
     const cleanGenres = item.genres.join(', ').replace(/"/g, '&quot;');
     const paddingTop = embedAspect === '9:16' ? '177.78%' : '56.25%';
     const maxW = embedAspect === '9:16' ? '420px' : '100%';
-    return `<!-- NeliPlay Official Embedded Player with Full Metadata -->\n<div style="position:relative;width:100%;max-width:${maxW};padding-top:${paddingTop};background:#000;overflow:hidden;border-radius:10px;">\n  <iframe\n    src="${embedSrcUrl}"\n    title="${cleanTitle}"\n    data-neliplay-id="${item.contentId}"\n    data-watch-id="${item.watchId}"\n    data-share-id="${item.shareId}"\n    data-tmdb-id="${item.tmdbId || ''}"\n    data-year="${item.year}"\n    data-country="${item.country}"\n    data-genres="${cleanGenres}"\n    style="position:absolute;inset:0;width:100%;height:100%;border:0;"\n    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"\n    allowfullscreen\n    loading="lazy"\n  ></iframe>\n</div>`;
-  }, [embedAspect, embedSrcUrl, item]);
+    return `<!-- NeliPlay Official Embedded Player with Full Metadata & Thumbnail -->\n<div itemscope itemtype="https://schema.org/VideoObject" style="position:relative;width:100%;max-width:${maxW};padding-top:${paddingTop};background:#000;overflow:hidden;border-radius:10px;">\n  <meta itemprop="name" content="${cleanTitle}" />\n  <meta itemprop="description" content="${cleanDesc}" />\n  <meta itemprop="thumbnailUrl" content="${embedThumbUrl}" />\n  <meta itemprop="embedUrl" content="${embedSrcUrl}" />\n  <img\n    src="${embedThumbUrl}"\n    alt="${cleanTitle}"\n    itemprop="thumbnail"\n    style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"\n  />\n  <iframe\n    src="${embedSrcUrl}"\n    title="${cleanTitle}"\n    data-neliplay-id="${item.contentId}"\n    data-watch-id="${item.watchId}"\n    data-share-id="${item.shareId}"\n    data-tmdb-id="${item.tmdbId || ''}"\n    data-year="${item.year}"\n    data-country="${item.country}"\n    data-genres="${cleanGenres}"\n    data-thumbnail="${embedThumbUrl}"\n    style="position:absolute;inset:0;z-index:1;width:100%;height:100%;border:0;"\n    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"\n    allowfullscreen\n    loading="lazy"\n  ></iframe>\n</div>`;
+  }, [embedAspect, embedSrcUrl, embedThumbUrl, item]);
 
   const appDeepLink = getBestAppLaunchHref({
     kind: 'watch',

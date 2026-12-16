@@ -27,6 +27,7 @@ import {
   SubtitlePref,
 } from '../types/media';
 import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList, resolveAudioOptionsForItem } from '../data/catalog';
+import { trackEmbedPlay, trackEmbedPlaybackError, trackEmbedView } from '../lib/analytics';
 import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
 
 interface EmbedApiResponse {
@@ -219,6 +220,14 @@ export const EmbedPlayerView: React.FC = () => {
   const [subtitleLang, setSubtitleLang] = useState<SubtitlePref>('off');
   const [serverCaptions, setServerCaptions] = useState<TimedCaptionCue[]>([]);
   const idleTimerRef = useRef<number | null>(null);
+  const isPlayingRef = useRef<boolean>(routeInfo.autoplay);
+  const resumeTargetRef = useRef<{ key: string; time: number } | null>(null);
+  const playTrackedKeyRef = useRef<string>('');
+  const viewTrackedKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
 
   useEffect(() => {
     let cancelled = false;
@@ -324,13 +333,71 @@ export const EmbedPlayerView: React.FC = () => {
     return resolvedStream.url;
   }, [resolvedStream, useProxyFallback]);
 
+  const streamIdentityKey = `${payload?.channel?.id || hydratedItem?.id || routeInfo.token}:${activeEpisode?.id || 'main'}`;
+
   useEffect(() => {
     setUseProxyFallback(false);
     setStreamError(false);
     setIsBuffering(true);
   }, [activeEpisode?.id, selectedTrack?.id, payload?.embedUrl]);
 
-  // Attach HLS / Native Video
+  // Track Embed View (Unique User + Page View in GA4 & NeliPlay Telemetry)
+  useEffect(() => {
+    if (!payload) return;
+    const mediaId = hydratedItem?.id || payload.channel?.id || payload.metadata.contentId;
+    if (!mediaId || viewTrackedKeyRef.current === mediaId) return;
+    viewTrackedKeyRef.current = mediaId;
+
+    const title = payload.metadata.title || 'NeliPlay';
+    if (typeof document !== 'undefined') {
+      document.title = `${title} — NeliPlay Embed`;
+    }
+
+    const currentPath =
+      typeof window !== 'undefined'
+        ? window.location.pathname + window.location.search
+        : `/embed/${routeInfo.token}`;
+
+    trackEmbedView({
+      path: currentPath,
+      title,
+      mediaId,
+      contentType: hydratedItem?.contentType || hydratedItem?.kind || payload.type || 'movie',
+      category: payload.metadata.genres?.[0] || payload.metadata.category,
+      year: payload.metadata.year,
+      language: payload.metadata.language,
+      isLive: Boolean(payload.channel),
+    });
+  }, [hydratedItem, payload, routeInfo.token]);
+
+  const reportEmbedPlayOnce = useCallback(() => {
+    if (!payload) return;
+    const mediaId = hydratedItem?.id || payload.channel?.id || payload.metadata.contentId;
+    if (!mediaId) return;
+    const key = `${mediaId}:${activeEpisode?.id || 'main'}`;
+    if (playTrackedKeyRef.current === key) return;
+    playTrackedKeyRef.current = key;
+
+    trackEmbedPlay({
+      mediaId,
+      title: payload.metadata.title || 'NeliPlay',
+      contentType: hydratedItem?.contentType || hydratedItem?.kind || payload.type || 'movie',
+      category: payload.metadata.genres?.[0] || payload.metadata.category,
+      episodeTitle: activeEpisode ? `E${activeEpisode.number} · ${activeEpisode.titleEn}` : undefined,
+      languageLabel: selectedTrack?.languageName || payload.metadata.language,
+      year: payload.metadata.year,
+      isLive: Boolean(payload.channel),
+    });
+  }, [activeEpisode, hydratedItem, payload, selectedTrack?.languageName]);
+
+  // Track immediate playback for iframe-based embeds (YouTube / Bunny mediadelivery)
+  useEffect(() => {
+    if (resolvedStream?.kind === 'iframe' && payload) {
+      reportEmbedPlayOnce();
+    }
+  }, [payload, reportEmbedPlayOnce, resolvedStream?.kind]);
+
+  // Attach HLS / Native Video (NEVER depend on isPlaying so pause/resume continues seamlessly)
   useEffect(() => {
     const video = videoRef.current;
     if (!video || !resolvedStream || resolvedStream.kind === 'iframe') {
@@ -346,18 +413,31 @@ export const EmbedPlayerView: React.FC = () => {
     const srcUrl = activePlaybackUrl;
     if (!srcUrl) return;
 
+    const pendingResume =
+      !payload?.channel &&
+      resumeTargetRef.current &&
+      resumeTargetRef.current.key === streamIdentityKey &&
+      resumeTargetRef.current.time > 0.5
+        ? resumeTargetRef.current.time
+        : undefined;
+
     if (resolvedStream.kind === 'hls') {
       if (Hls.isSupported()) {
         const hls = new Hls({
           enableWorker: true,
           lowLatencyMode: Boolean(payload?.channel),
+          ...(typeof pendingResume === 'number' ? { startPosition: pendingResume } : {}),
         });
         hlsRef.current = hls;
         hls.loadSource(srcUrl);
         hls.attachMedia(video);
         hls.on(Hls.Events.MANIFEST_PARSED, () => {
           setIsBuffering(false);
-          if (routeInfo.autoplay || isPlaying) {
+          if (typeof pendingResume === 'number' && Math.abs(video.currentTime - pendingResume) > 1.5) {
+            video.currentTime = pendingResume;
+          }
+          resumeTargetRef.current = null;
+          if (routeInfo.autoplay || isPlayingRef.current) {
             video.play().catch(() => {
               setIsPlaying(false);
             });
@@ -366,19 +446,31 @@ export const EmbedPlayerView: React.FC = () => {
         hls.on(Hls.Events.ERROR, (_evt, data) => {
           if (data.fatal) {
             if (!useProxyFallback && resolvedStream.rawUrl) {
+              if (!payload?.channel && video.currentTime > 0.5) {
+                resumeTargetRef.current = { key: streamIdentityKey, time: video.currentTime };
+              }
               setUseProxyFallback(true);
             } else {
               setStreamError(true);
               setIsBuffering(false);
+              const mId = hydratedItem?.id || payload?.channel?.id || payload?.metadata.contentId;
+              if (mId) {
+                trackEmbedPlaybackError(mId, `Embed HLS error: ${data.details || 'fatal'}`);
+              }
             }
           }
         });
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = srcUrl;
+        if (routeInfo.autoplay || isPlayingRef.current) {
+          video.play().catch(() => {
+            setIsPlaying(false);
+          });
+        }
       }
     } else {
       video.src = srcUrl;
-      if (routeInfo.autoplay || isPlaying) {
+      if (routeInfo.autoplay || isPlayingRef.current) {
         video.play().catch(() => {
           setIsPlaying(false);
         });
@@ -391,7 +483,16 @@ export const EmbedPlayerView: React.FC = () => {
         hlsRef.current = null;
       }
     };
-  }, [activePlaybackUrl, isPlaying, payload?.channel, resolvedStream, routeInfo.autoplay, useProxyFallback]);
+  }, [
+    activePlaybackUrl,
+    hydratedItem?.id,
+    payload?.channel,
+    payload?.metadata.contentId,
+    resolvedStream,
+    routeInfo.autoplay,
+    streamIdentityKey,
+    useProxyFallback,
+  ]);
 
   // Captions fetch when EN or SW selected
   useEffect(() => {
@@ -545,6 +646,15 @@ export const EmbedPlayerView: React.FC = () => {
           onLoadedMetadata={(e) => {
             const vid = e.currentTarget;
             setDurationSec(vid.duration || 0);
+            if (
+              !payload?.channel &&
+              resumeTargetRef.current &&
+              resumeTargetRef.current.key === streamIdentityKey &&
+              resumeTargetRef.current.time > 0.5
+            ) {
+              vid.currentTime = resumeTargetRef.current.time;
+              resumeTargetRef.current = null;
+            }
             setIsBuffering(false);
           }}
           onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
@@ -552,14 +662,25 @@ export const EmbedPlayerView: React.FC = () => {
           onPlaying={() => {
             setIsBuffering(false);
             setIsPlaying(true);
+            reportEmbedPlayOnce();
           }}
           onPause={() => setIsPlaying(false)}
           onError={() => {
             if (!useProxyFallback && resolvedStream.rawUrl) {
+              if (!payload?.channel && videoRef.current && videoRef.current.currentTime > 0.5) {
+                resumeTargetRef.current = {
+                  key: streamIdentityKey,
+                  time: videoRef.current.currentTime,
+                };
+              }
               setUseProxyFallback(true);
             } else {
               setStreamError(true);
               setIsBuffering(false);
+              const mId = hydratedItem?.id || payload?.channel?.id || payload?.metadata.contentId;
+              if (mId) {
+                trackEmbedPlaybackError(mId, 'Embed native video playback error');
+              }
             }
           }}
           className="h-full w-full object-contain bg-black cursor-pointer"
@@ -586,6 +707,25 @@ export const EmbedPlayerView: React.FC = () => {
           </a>
         </div>
       )}
+
+      {/* Center Play Overlay when Paused (resumes without restarting) */}
+      {resolvedStream &&
+        resolvedStream.kind !== 'iframe' &&
+        !isPlaying &&
+        !isBuffering &&
+        !streamError && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              togglePlay();
+            }}
+            aria-label="Play"
+            className="absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F41E83]/90 hover:bg-[#F41E83] text-white shadow-2xl ring-4 ring-black/40 transition-transform active:scale-95 z-10"
+          >
+            <Play className="h-7 w-7 fill-white translate-x-0.5" />
+          </button>
+        )}
 
       {/* Buffering / Stream Error Overlay */}
       {resolvedStream?.kind !== 'iframe' && isBuffering && !streamError && (
@@ -792,6 +932,16 @@ export const EmbedPlayerView: React.FC = () => {
                           key={track.id}
                           type="button"
                           onClick={() => {
+                            if (
+                              !payload?.channel &&
+                              videoRef.current &&
+                              videoRef.current.currentTime > 0.5
+                            ) {
+                              resumeTargetRef.current = {
+                                key: streamIdentityKey,
+                                time: videoRef.current.currentTime,
+                              };
+                            }
                             setSelectedTrack(track);
                             setAudioMenuOpen(false);
                           }}
@@ -898,6 +1048,8 @@ export const EmbedPlayerView: React.FC = () => {
                   key={ep.id}
                   type="button"
                   onClick={() => {
+                    resumeTargetRef.current = null;
+                    setCurrentTime(0);
                     setActiveEpisodeId(ep.id);
                     setEpisodesOpen(false);
                   }}

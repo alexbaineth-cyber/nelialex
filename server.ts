@@ -2170,8 +2170,15 @@ ${liveUrls}
 
     const ref = String(referrerHint || '').trim().toLowerCase();
     const cleanPath = String(pagePath || '').toLowerCase();
+    const isEmbedClient = cleanMode === 'embed' || cleanPath.startsWith('/embed');
     let referrerSource = 'Direct';
-    if (ua.includes('whatsapp') || ref.includes('whatsapp') || ref.includes('wa.me')) {
+    if (isEmbedClient) {
+      if (ref && ref !== 'direct' && ref !== 'same-origin') {
+        referrerSource = `Embed · ${ref.replace(/^www\./, '').slice(0, 40)}`;
+      } else {
+        referrerSource = 'Embedded Player';
+      }
+    } else if (ua.includes('whatsapp') || ref.includes('whatsapp') || ref.includes('wa.me')) {
       referrerSource = 'WhatsApp';
     } else if (cleanPath.includes('?s=') || cleanPath.includes('&s=')) {
       referrerSource = 'Shared Link (WhatsApp / Social)';

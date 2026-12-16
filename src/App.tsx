@@ -957,6 +957,7 @@ export default function App() {
       activeLiveChannel: activeWatchChannel,
       filters: catalogFilters,
     });
+    if (activePage === 'embed') return;
     const currentPath =
       typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/';
     trackPageView(currentPath, typeof document !== 'undefined' ? document.title : 'NeliPlay');

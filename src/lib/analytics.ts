@@ -23,21 +23,29 @@ declare global {
 
 const VISITOR_STORAGE_KEY = 'neliplay_visitor_id_v1';
 let lastTrackedPagePath = '';
+let lastTrackedEmbedKey = '';
 let lastTrackedSearchTerm = '';
+let cachedVisitorId: string | null = null;
 
 export function getOrCreateVisitorId(): string {
   if (typeof window === 'undefined') return 'ssr';
+  if (cachedVisitorId) return cachedVisitorId;
   try {
     const existing = window.localStorage.getItem(VISITOR_STORAGE_KEY);
-    if (existing && existing.length >= 8) return existing;
+    if (existing && existing.length >= 8) {
+      cachedVisitorId = existing;
+      return existing;
+    }
     const generated =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
         : `np_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     window.localStorage.setItem(VISITOR_STORAGE_KEY, generated);
+    cachedVisitorId = generated;
     return generated;
   } catch {
-    return `ephemeral_${Date.now().toString(36)}`;
+    cachedVisitorId = `ephemeral_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
+    return cachedVisitorId;
   }
 }
 
@@ -251,6 +259,142 @@ export function trackShareTelemetry(
         type: 'share',
         mediaId,
         detail: `${method}${title ? `: ${title}` : ''}`.slice(0, 180),
+        timezone: getClientTimezone(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function trackEmbedView(params: {
+  path: string;
+  title: string;
+  mediaId: string;
+  contentType: string;
+  category?: string;
+  year?: number;
+  language?: string;
+  isLive?: boolean;
+}): void {
+  if (typeof window === 'undefined') return;
+  const cleanPath = params.path || window.location.pathname + window.location.search;
+  const key = `${cleanPath}:${params.mediaId}`;
+  if (lastTrackedEmbedKey === key) return;
+  lastTrackedEmbedKey = key;
+
+  const refLabel = getClientReferrerLabel();
+  sendGtagEvent('page_view', {
+    page_title: params.title,
+    page_path: cleanPath,
+    page_location: window.location.href,
+    embed_player: true,
+    embed_host: refLabel,
+    item_id: params.mediaId,
+  });
+
+  sendGtagEvent('view_item', {
+    item_id: params.mediaId,
+    item_name: params.title,
+    content_type: params.isLive ? 'live' : params.contentType,
+    item_category: params.category || (params.isLive ? 'Live TV' : 'Movie'),
+    year: params.year,
+    language_version: params.language,
+    embed_player: true,
+    embed_host: refLabel,
+  });
+
+  try {
+    fetch('/api/telemetry/pageview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        visitorId: getOrCreateVisitorId(),
+        path: cleanPath.slice(0, 140),
+        title: params.title.slice(0, 120),
+        referrer: refLabel,
+        appMode: 'embed',
+        timezone: getClientTimezone(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function trackEmbedPlay(params: {
+  mediaId: string;
+  title: string;
+  contentType: string;
+  category?: string;
+  episodeTitle?: string;
+  languageLabel?: string;
+  year?: number;
+  isLive?: boolean;
+}): void {
+  if (typeof window === 'undefined') return;
+  const refLabel = getClientReferrerLabel();
+
+  if (params.isLive) {
+    sendGtagEvent('live_tv_watch', {
+      channel_id: params.mediaId,
+      channel_name: params.title,
+      category: params.category || 'Live TV',
+      embed_player: true,
+      embed_host: refLabel,
+    });
+  } else {
+    sendGtagEvent('watch_content', {
+      item_id: params.mediaId,
+      item_name: params.title,
+      content_type: params.contentType,
+      item_category: params.category || 'Movie',
+      episode_title: params.episodeTitle || 'Full Feature',
+      language_version: params.languageLabel || 'Unknown',
+      year: params.year,
+      embed_player: true,
+      embed_host: refLabel,
+    });
+  }
+
+  sendGtagEvent('embed_play', {
+    item_id: params.mediaId,
+    item_name: params.title,
+    content_type: params.isLive ? 'live' : params.contentType,
+    embed_host: refLabel,
+  });
+
+  try {
+    fetch('/api/telemetry/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'play',
+        mediaId: params.mediaId,
+        detail: `Embed (${refLabel}): ${params.title}${params.episodeTitle ? ` · ${params.episodeTitle}` : ''}`.slice(
+          0,
+          180
+        ),
+        timezone: getClientTimezone(),
+      }),
+      keepalive: true,
+    }).catch(() => {});
+  } catch {
+    // Non-fatal
+  }
+}
+
+export function trackEmbedPlaybackError(mediaId: string, detail: string): void {
+  try {
+    fetch('/api/telemetry/event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        type: 'playback_error',
+        mediaId,
+        detail: detail.slice(0, 180),
         timezone: getClientTimezone(),
       }),
       keepalive: true,
