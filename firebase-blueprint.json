@@ -1,0 +1,185 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user's saved library, offline download markers, watch progress, and playback preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the profile owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "savedIds": {
+          "type": "array",
+          "description": "Bounded list of saved media item IDs."
+        },
+        "downloadedIds": {
+          "type": "array",
+          "description": "Bounded list of downloaded media item IDs."
+        },
+        "watchProgress": {
+          "type": "array",
+          "description": "Bounded list of recent watch progress entries."
+        },
+        "preferences": {
+          "type": "object",
+          "description": "User playback and subtitle preferences."
+        },
+        "createdAt": {
+          "type": "object",
+          "format": "date-time",
+          "description": "Server timestamp when the user profile document was created."
+        },
+        "updatedAt": {
+          "type": "object",
+          "format": "date-time",
+          "description": "Server timestamp of the latest user sync."
+        }
+      },
+      "required": ["uid", "createdAt", "updatedAt"]
+    },
+    "AdminAccount": {
+      "title": "AdminAccount",
+      "description": "Authorized NeliPlay administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "object",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "AppAnalyticsSnapshot": {
+      "title": "AppAnalyticsSnapshot",
+      "description": "Aggregated NeliPlay / NeliTV Android app (com.nelitv.app) active user metrics across real-time and multi-month windows.",
+      "type": "object",
+      "properties": {
+        "packageName": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_.]+$"
+        },
+        "realUsersNow": {
+          "type": "number"
+        },
+        "past24Hours": {
+          "type": "number"
+        },
+        "past7Days": {
+          "type": "number"
+        },
+        "past30Days": {
+          "type": "number"
+        },
+        "past3Months": {
+          "type": "number"
+        },
+        "past6Months": {
+          "type": "number"
+        },
+        "past1Year": {
+          "type": "number"
+        },
+        "totalAppUsers": {
+          "type": "number"
+        },
+        "updatedByUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "object",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "object",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "packageName",
+        "realUsersNow",
+        "past24Hours",
+        "past7Days",
+        "past30Days",
+        "past3Months",
+        "past6Months",
+        "past1Year",
+        "totalAppUsers",
+        "updatedByUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppClientSession": {
+      "title": "AppClientSession",
+      "description": "Authenticated client device presence entry for Android (com.nelitv.app) and Web clients.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "packageName": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^[a-zA-Z0-9_.]+$"
+        },
+        "platform": {
+          "type": "string",
+          "enum": ["android", "web", "desktop"]
+        },
+        "appVersion": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "object",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "object",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "packageName", "platform", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user library, watch progress, and preferences isolated strictly per authenticated owner."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminAccount" },
+      "description": "Admin privilege lookup collection."
+    },
+    "/appAnalytics/{packageId}": {
+      "schema": { "$ref": "#/entities/AppAnalyticsSnapshot" },
+      "description": "Aggregated Android app analytics windows (Now, 24h, 7d, 30d, 3m, 6m, 1y, Total) restricted to admins."
+    },
+    "/appClients/{clientId}": {
+      "schema": { "$ref": "#/entities/AppClientSession" },
+      "description": "Authenticated app client presence records owned by each signed-in user."
+    }
+  }
+}

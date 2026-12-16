@@ -7,10 +7,10 @@
   "lastFailoverAt": null,
   "totalRemoteRecords": 120428,
   "totalRemotePages": 6022,
-  "lastProcessedPage": 628,
-  "importedCount": 7950,
-  "updatedCount": 244,
-  "skippedCount": 30441,
+  "lastProcessedPage": 702,
+  "importedCount": 9061,
+  "updatedCount": 267,
+  "skippedCount": 35260,
   "failedPages": [],
   "isSyncing": false,
   "activeSyncMode": null,
@@ -18,13 +18,13 @@
   "continuousSyncEnabled": true,
   "categoryCursors": {
     "0CCCCS_t21": {
-      "nextPage": 222,
+      "nextPage": 69,
       "pagecount": 228,
       "total": 4553,
-      "lastSyncedAt": 1797378754633
+      "lastSyncedAt": 1797382323343
     }
   },
-  "lastSyncedAt": 1797378756529,
+  "lastSyncedAt": 1797382323345,
   "lastHealthCheckAt": null,
   "lastError": null,
   "domains": [

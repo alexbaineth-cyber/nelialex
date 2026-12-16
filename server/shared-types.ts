@@ -256,6 +256,22 @@ export interface DailyTelemetryEntry {
   shares: number;
 }
 
+export interface AppVisitorRecord {
+  firstSeenAt: number;
+  lastSeenAt: number;
+  packageName: string;
+  appVersion?: string;
+  countryCode?: string;
+  sessions: number;
+}
+
+export interface AppDailyTelemetryEntry {
+  date: string;
+  sessions: number;
+  newUsers: number;
+  plays: number;
+}
+
 export interface MeasuredTelemetryStore {
   playbackErrors: number;
   downloadErrors: number;
@@ -270,6 +286,12 @@ export interface MeasuredTelemetryStore {
   totalPageViews?: number;
   pageViewsByPath?: Record<string, number>;
   recentVisitors?: Record<string, number>;
+  totalUniqueVisitorsAllTime?: number;
+  appVisitors?: Record<string, AppVisitorRecord>;
+  totalAppUsersAllTime?: number;
+  appSessionsTotal?: number;
+  appPlaysTotal?: number;
+  appDailyStats?: Record<string, AppDailyTelemetryEntry>;
   visitorCountryMap?: Record<string, string>;
   visitorsByCountry?: Record<string, CountryTelemetryEntry>;
   searchQueries?: Record<string, SearchQueryTelemetryEntry>;

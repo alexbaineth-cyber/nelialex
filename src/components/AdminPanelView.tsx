@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   Activity,
@@ -31,6 +31,7 @@ import {
   X,
 } from 'lucide-react';
 import { AdSkipConfig, ContentCategory, LanguageCode, MediaItem } from '../types/media';
+import { syncAppAnalyticsSnapshotToFirestore } from '../lib/firebase';
 
 interface CustomMovieDraft {
   id: string;
@@ -206,6 +207,36 @@ interface DashboardPayload {
       countryCode?: string;
       timestamp: number;
     }[];
+    appAnalytics?: {
+      packageName: string;
+      firebaseProjectId: string;
+      firestoreDatabaseId: string;
+      gtmIds: string[];
+      gaMeasurementId: string;
+      realUsersNow: number;
+      past24Hours: number;
+      past7Days: number;
+      past30Days: number;
+      past3Months: number;
+      past6Months: number;
+      past1Year: number;
+      totalAppUsers: number;
+      appSessionsTotal: number;
+      appPlaysTotal: number;
+      versions: { version: string; users: number }[];
+      topAppCountries: { code: string; name: string; users: number }[];
+      appDailyTrend30d: { date: string; sessions: number; newUsers: number; plays: number }[];
+      allPlatformWindows: {
+        realUsersNow: number;
+        past24Hours: number;
+        past7Days: number;
+        past30Days: number;
+        past3Months: number;
+        past6Months: number;
+        past1Year: number;
+        totalUsers: number;
+      };
+    };
   };
   diagnostics: {
     duplicateCount: number;
@@ -344,6 +375,10 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [langCode, setLangCode] = useState('en');
   const [useHongniuLock, setUseHongniuLock] = useState(true);
   const [copiedEndpoint, setCopiedEndpoint] = useState(false);
+  const [copiedPingEndpoint, setCopiedPingEndpoint] = useState(false);
+  const [testingAppPing, setTestingAppPing] = useState(false);
+  const [analyticsViewScope, setAnalyticsViewScope] = useState<'app' | 'all'>('app');
+  const lastSyncedAppSnapshotKeyRef = useRef<string | null>(null);
 
   const isAuthorizedAdmin = Boolean(adminToken);
 
@@ -442,6 +477,36 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
         setDashboard(null);
       } else {
         setDashboard(dashData);
+        const appStats = dashData.telemetry?.appAnalytics;
+        if (appStats && user?.emailVerified) {
+          const snapshotKey = [
+            appStats.packageName,
+            appStats.realUsersNow,
+            appStats.past24Hours,
+            appStats.past7Days,
+            appStats.past30Days,
+            appStats.past3Months,
+            appStats.past6Months,
+            appStats.past1Year,
+            appStats.totalAppUsers,
+          ].join(':');
+          if (lastSyncedAppSnapshotKeyRef.current !== snapshotKey) {
+            lastSyncedAppSnapshotKeyRef.current = snapshotKey;
+            syncAppAnalyticsSnapshotToFirestore({
+              packageName: appStats.packageName,
+              realUsersNow: appStats.realUsersNow,
+              past24Hours: appStats.past24Hours,
+              past7Days: appStats.past7Days,
+              past30Days: appStats.past30Days,
+              past3Months: appStats.past3Months,
+              past6Months: appStats.past6Months,
+              past1Year: appStats.past1Year,
+              totalAppUsers: appStats.totalAppUsers,
+            }).catch(() => {
+              // Non-blocking background sync to Firestore
+            });
+          }
+        }
       }
 
       if (cfgRes.ok) {
@@ -453,7 +518,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [adminToken, catDiagnostic, catPage, catSearch, catSource, catType]);
+  }, [adminToken, catDiagnostic, catPage, catSearch, catSource, catType, user?.emailVerified]);
 
   const handleAdminSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -977,6 +1042,149 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   </div>
                 ))}
               </div>
+
+              {/* Android App (com.nelitv.app) & Multi-Horizon Audience Analytics */}
+              {dashboard.telemetry.appAnalytics && (
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Smartphone className="h-4 w-4 text-[#F41E83]" />
+                        <h2 className="font-display text-sm sm:text-base font-bold text-white">
+                          Android App Analytics ({dashboard.telemetry.appAnalytics.packageName})
+                        </h2>
+                        <span className="rounded-md bg-emerald-500/15 border border-emerald-400/30 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                          Firebase: {dashboard.telemetry.appAnalytics.firebaseProjectId}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-400 mt-1">
+                        Live &amp; historical active users from <span className="font-mono-tabular text-zinc-200">{dashboard.telemetry.appAnalytics.packageName}</span> · GTM{' '}
+                        <span className="font-mono-tabular text-zinc-200">{(dashboard.telemetry.appAnalytics.gtmIds || []).join(' & ')}</span> · GA4{' '}
+                        <span className="font-mono-tabular text-zinc-200">{dashboard.telemetry.appAnalytics.gaMeasurementId}</span>
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="inline-flex rounded-lg border border-white/10 bg-[#09090E] p-0.5 text-[11px] font-semibold">
+                        <button
+                          type="button"
+                          onClick={() => setAnalyticsViewScope('app')}
+                          className={`rounded-md px-2.5 py-1 transition-colors ${
+                            analyticsViewScope === 'app'
+                              ? 'bg-[#F41E83] text-white'
+                              : 'text-zinc-400 hover:text-white'
+                          }`}
+                        >
+                          Android App ({dashboard.telemetry.appAnalytics.packageName})
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setAnalyticsViewScope('all')}
+                          className={`rounded-md px-2.5 py-1 transition-colors ${
+                            analyticsViewScope === 'all'
+                              ? 'bg-sky-500 text-white'
+                              : 'text-zinc-400 hover:text-white'
+                          }`}
+                        >
+                          All Platforms (Web + App)
+                        </button>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('android')}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3 py-1.5 text-[11px] font-semibold text-white transition-colors"
+                      >
+                        <Smartphone className="h-3.5 w-3.5 text-[#F41E83]" />
+                        <span>SDK &amp; Ping Setup</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const appData = dashboard.telemetry.appAnalytics!;
+                    const allData = appData.allPlatformWindows;
+                    const metrics =
+                      analyticsViewScope === 'app'
+                        ? [
+                            { label: 'Real Users Now (15m)', val: appData.realUsersNow, tone: 'text-emerald-300' },
+                            { label: 'Past 24 Hours', val: appData.past24Hours, tone: 'text-sky-300' },
+                            { label: 'Past 7 Days', val: appData.past7Days, tone: 'text-white' },
+                            { label: 'Past 30 Days', val: appData.past30Days, tone: 'text-white' },
+                            { label: 'Past 3 Months', val: appData.past3Months, tone: 'text-purple-300' },
+                            { label: 'Past 6 Months', val: appData.past6Months, tone: 'text-purple-300' },
+                            { label: 'Past 1 Year', val: appData.past1Year, tone: 'text-[#FF7A1A]' },
+                            { label: 'Total App Users', val: appData.totalAppUsers, tone: 'text-[#F41E83]' },
+                          ]
+                        : [
+                            { label: 'Real Users Now (15m)', val: allData.realUsersNow, tone: 'text-emerald-300' },
+                            { label: 'Past 24 Hours', val: allData.past24Hours, tone: 'text-sky-300' },
+                            { label: 'Past 7 Days', val: allData.past7Days, tone: 'text-white' },
+                            { label: 'Past 30 Days', val: allData.past30Days, tone: 'text-white' },
+                            { label: 'Past 3 Months', val: allData.past3Months, tone: 'text-purple-300' },
+                            { label: 'Past 6 Months', val: allData.past6Months, tone: 'text-purple-300' },
+                            { label: 'Past 1 Year', val: allData.past1Year, tone: 'text-[#FF7A1A]' },
+                            { label: 'Total Platform Users', val: allData.totalUsers, tone: 'text-[#F41E83]' },
+                          ];
+
+                    return (
+                      <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5">
+                        {metrics.map((m) => (
+                          <div key={m.label} className="rounded-lg bg-[#181822] p-3 border border-white/5">
+                            <p className="text-[11px] text-zinc-400 leading-tight">{m.label}</p>
+                            <p className={`mt-1.5 font-display text-xl font-extrabold font-mono-tabular ${m.tone}`}>
+                              {m.val.toLocaleString()}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-[11px] text-zinc-400 border-t border-white/8">
+                    <div className="flex flex-wrap items-center gap-4">
+                      <span>
+                        App Sessions:{' '}
+                        <strong className="font-mono-tabular text-white">
+                          {dashboard.telemetry.appAnalytics.appSessionsTotal.toLocaleString()}
+                        </strong>
+                      </span>
+                      <span>
+                        App Plays:{' '}
+                        <strong className="font-mono-tabular text-[#F41E83]">
+                          {dashboard.telemetry.appAnalytics.appPlaysTotal.toLocaleString()}
+                        </strong>
+                      </span>
+                      {dashboard.telemetry.appAnalytics.versions.length > 0 && (
+                        <span>
+                          App Versions:{' '}
+                          <strong className="font-mono-tabular text-zinc-200">
+                            {dashboard.telemetry.appAnalytics.versions
+                              .map((v) => `v${v.version} (${v.users})`)
+                              .join(' · ')}
+                          </strong>
+                        </span>
+                      )}
+                      {dashboard.telemetry.appAnalytics.topAppCountries.length > 0 && (
+                        <span>
+                          Top App Countries:{' '}
+                          <strong className="text-zinc-200">
+                            {dashboard.telemetry.appAnalytics.topAppCountries
+                              .slice(0, 4)
+                              .map((c) => `${countryCodeToFlag(c.code)} ${c.code} (${c.users})`)
+                              .join(' · ')}
+                          </strong>
+                        </span>
+                      )}
+                    </div>
+                    {dashboard.telemetry.appAnalytics.totalAppUsers === 0 && (
+                      <span className="text-amber-300">
+                        Waiting for first live ping from {dashboard.telemetry.appAnalytics.packageName} APK — open SDK &amp; Ping Setup to wire or test.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Genuine Telemetry & Diagnostics */}
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
@@ -2327,40 +2535,153 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             </div>
           )}
 
-          {/* TAB 6: Shared Android Compatible Schema */}
+          {/* TAB 6: Shared Android Compatible Schema & Live Analytics Integration */}
           {activeTab === 'android' && (
-            <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 sm:p-6 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                    <Smartphone className="h-4 w-4 text-[#F41E83]" />
-                    <span>Unified Web &amp; Android Catalog Endpoint</span>
-                  </h2>
-                  <p className="text-xs text-zinc-400 mt-0.5">
-                    Identical content types, orientation metadata, per-movie Skip-Ad configuration,
-                    and translated fields shared between web and Android.
-                  </p>
+            <div className="space-y-4">
+              <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                      <Activity className="h-4 w-4 text-emerald-400" />
+                      <span>Connect Live App Analytics (com.nelitv.app)</span>
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Send lightweight session heartbeats from your Android APK (com.nelitv.app) so this dashboard tracks Real Users Now, 24h, 7d, 30d, 3m, 6m, 1y, and Total App Users alongside Firebase &amp; Google Analytics.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={testingAppPing}
+                      onClick={async () => {
+                        setTestingAppPing(true);
+                        setStatusMsg(null);
+                        setErrorMsg(null);
+                        try {
+                          const res = await fetch('/api/v1/android/analytics/ping', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                              packageName: 'com.nelitv.app',
+                              visitorId: 'admin-verification-device',
+                              appVersion: '1.0.0',
+                              eventType: 'open',
+                            }),
+                          });
+                          if (!res.ok) {
+                            throw new Error('Ping rejected');
+                          }
+                          setStatusMsg('Test ping sent for com.nelitv.app. Counters refreshed.');
+                          await loadAllAdminData();
+                        } catch {
+                          setErrorMsg('Failed to send test app analytics ping.');
+                        } finally {
+                          setTestingAppPing(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#F41E83] hover:bg-[#d91772] disabled:opacity-60 px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+                    >
+                      <Activity className="h-3.5 w-3.5" />
+                      <span>{testingAppPing ? 'Sending Ping...' : 'Send Test App Ping'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard?.writeText(`${window.location.origin}/api/v1/android/analytics/ping`);
+                        setCopiedPingEndpoint(true);
+                        window.setTimeout(() => setCopiedPingEndpoint(false), 1800);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-semibold text-white"
+                    >
+                      {copiedPingEndpoint ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                      <span>{copiedPingEndpoint ? 'Copied' : 'Copy Ping Endpoint'}</span>
+                    </button>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={async () => {
-                    await navigator.clipboard?.writeText(androidEndpointUrl);
-                    setCopiedEndpoint(true);
-                    window.setTimeout(() => setCopiedEndpoint(false), 1800);
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-semibold text-white"
-                >
-                  {copiedEndpoint ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copiedEndpoint ? 'Copied' : 'Copy Endpoint URL'}</span>
-                </button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-lg border border-white/8 bg-[#09090E] p-3.5 space-y-1.5">
+                    <p className="font-semibold text-white">1. Firebase &amp; Google Tag Manager Configuration</p>
+                    <p className="text-zinc-400">
+                      Firebase Project ID:{' '}
+                      <span className="font-mono-tabular text-emerald-300">
+                        {dashboard?.telemetry.appAnalytics?.firebaseProjectId || 'natural-quill-c8spf'}
+                      </span>
+                    </p>
+                    <p className="text-zinc-400">
+                      Android Package Name:{' '}
+                      <span className="font-mono-tabular text-white">com.nelitv.app</span>
+                    </p>
+                    <p className="text-zinc-400">
+                      GA4 Measurement ID:{' '}
+                      <span className="font-mono-tabular text-sky-300">
+                        {dashboard?.telemetry.appAnalytics?.gaMeasurementId || 'G-TQ78YJDMHW'}
+                      </span>
+                    </p>
+                    <p className="text-zinc-400">
+                      Web GTM Containers:{' '}
+                      <span className="font-mono-tabular text-zinc-200">
+                        {(dashboard?.telemetry.appAnalytics?.gtmIds || ['GTM-PKLQLVZ5', 'GTM-TBQ73HDP']).join(', ')}
+                      </span>
+                    </p>
+                    <p className="text-[11px] text-zinc-500 pt-1">
+                      In Firebase Console, add Android app <span className="font-mono-tabular text-zinc-300">com.nelitv.app</span> to the same Firebase project, download <span className="font-mono-tabular text-zinc-300">google-services.json</span> into your Android <span className="font-mono-tabular text-zinc-300">app/</span> folder, and enable Google Analytics.
+                    </p>
+                  </div>
+
+                  <div className="rounded-lg border border-white/8 bg-[#09090E] p-3.5 space-y-1.5">
+                    <p className="font-semibold text-white">2. Live Dashboard Heartbeat Endpoint (Kotlin / Retrofit / OkHttp)</p>
+                    <div className="font-mono-tabular text-[11px] text-emerald-300 break-all">
+                      POST {window.location.origin}/api/v1/android/analytics/ping
+                    </div>
+                    <pre className="pt-1 text-[11px] font-mono-tabular text-zinc-300 overflow-x-auto">
+{`{
+  "packageName": "com.nelitv.app",
+  "visitorId": "<ANDROID_ID or Firebase Installation ID>",
+  "appVersion": "1.0.0",
+  "eventType": "open | heartbeat | play | search | share | download_success",
+  "mediaId": "<optional>",
+  "countryCode": "<optional ISO e.g. TZ>"
+}`}
+                    </pre>
+                  </div>
+                </div>
               </div>
 
-              <div className="rounded-lg border border-white/8 bg-[#09090E] p-3.5 font-mono-tabular text-xs text-emerald-300 overflow-x-auto">
-                GET {androidEndpointUrl}?page=1&amp;limit=40&amp;contentType=all
-              </div>
+              <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 sm:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="font-display text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                      <Smartphone className="h-4 w-4 text-[#F41E83]" />
+                      <span>Unified Web &amp; Android Catalog Endpoint</span>
+                    </h2>
+                    <p className="text-xs text-zinc-400 mt-0.5">
+                      Identical content types, orientation metadata, per-movie Skip-Ad configuration,
+                      and translated fields shared between web and Android.
+                    </p>
+                  </div>
 
-              <pre className="rounded-lg border border-white/8 bg-[#09090E] p-4 text-[11px] font-mono-tabular text-zinc-300 overflow-x-auto">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await navigator.clipboard?.writeText(androidEndpointUrl);
+                      setCopiedEndpoint(true);
+                      window.setTimeout(() => setCopiedEndpoint(false), 1800);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 hover:bg-white/15 px-3.5 py-2 text-xs font-semibold text-white"
+                  >
+                    {copiedEndpoint ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                    <span>{copiedEndpoint ? 'Copied' : 'Copy Endpoint URL'}</span>
+                  </button>
+                </div>
+
+                <div className="rounded-lg border border-white/8 bg-[#09090E] p-3.5 font-mono-tabular text-xs text-emerald-300 overflow-x-auto">
+                  GET {androidEndpointUrl}?page=1&amp;limit=40&amp;contentType=all
+                </div>
+
+                <pre className="rounded-lg border border-white/8 bg-[#09090E] p-4 text-[11px] font-mono-tabular text-zinc-300 overflow-x-auto">
 {`{
   "schemaVersion": "1.0",
   "platform": "neliplay-shared",
@@ -2379,7 +2700,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     }
   ]
 }`}
-              </pre>
+                </pre>
+              </div>
             </div>
           )}
         </div>

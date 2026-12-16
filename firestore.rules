@@ -1,0 +1,256 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Default-Deny Safety Net (Must be first)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'alexbaineth@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 128));
+    }
+
+    function isBoundedProgressList(arr, maxLen) {
+      return arr is list &&
+        arr.size() <= maxLen &&
+        (arr.size() == 0 || arr[0] is map);
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'uid',
+          'savedIds',
+          'downloadedIds',
+          'watchProgress',
+          'preferences',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp &&
+        (!('savedIds' in data) || isBoundedStringList(data.savedIds, 500)) &&
+        (!('downloadedIds' in data) || isBoundedStringList(data.downloadedIds, 500)) &&
+        (!('watchProgress' in data) || isBoundedProgressList(data.watchProgress, 200)) &&
+        (!('preferences' in data) || (data.preferences is map && data.preferences.keys().size() <= 20));
+    }
+
+    function isValidAdminAccount(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string &&
+        data.email.size() >= 3 &&
+        data.email.size() <= 200 &&
+        data.role == 'admin' &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAppAnalyticsSnapshot(data) {
+      return data.keys().hasAll([
+          'packageName',
+          'realUsersNow',
+          'past24Hours',
+          'past7Days',
+          'past30Days',
+          'past3Months',
+          'past6Months',
+          'past1Year',
+          'totalAppUsers',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'packageName',
+          'realUsersNow',
+          'past24Hours',
+          'past7Days',
+          'past30Days',
+          'past3Months',
+          'past6Months',
+          'past1Year',
+          'totalAppUsers',
+          'updatedByUid',
+          'createdAt',
+          'updatedAt'
+        ]) &&
+        data.packageName is string &&
+        data.packageName.size() >= 3 &&
+        data.packageName.size() <= 120 &&
+        data.packageName.matches('^[a-zA-Z0-9_.]+$') &&
+        data.realUsersNow is number && data.realUsersNow >= 0 &&
+        data.past24Hours is number && data.past24Hours >= 0 &&
+        data.past7Days is number && data.past7Days >= 0 &&
+        data.past30Days is number && data.past30Days >= 0 &&
+        data.past3Months is number && data.past3Months >= 0 &&
+        data.past6Months is number && data.past6Months >= 0 &&
+        data.past1Year is number && data.past1Year >= 0 &&
+        data.totalAppUsers is number && data.totalAppUsers >= 0 &&
+        isValidId(data.updatedByUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAppClientSession(data) {
+      return data.keys().hasAll(['ownerUid', 'packageName', 'platform', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'packageName', 'platform', 'appVersion', 'createdAt', 'updatedAt']) &&
+        isValidId(data.ownerUid) &&
+        data.packageName is string &&
+        data.packageName.size() >= 3 &&
+        data.packageName.size() <= 120 &&
+        data.packageName.matches('^[a-zA-Z0-9_.]+$') &&
+        data.platform in ['android', 'web', 'desktop'] &&
+        (!('appVersion' in data) || (data.appVersion is string && data.appVersion.size() <= 40)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(userId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'savedIds',
+              'downloadedIds',
+              'watchProgress',
+              'preferences',
+              'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isOwner(adminId) || isAdmin());
+      allow list: if false;
+      allow create: if isValidId(adminId) &&
+        isAdmin() &&
+        isValidAdminAccount(incoming()) &&
+        incoming().uid == adminId &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(adminId) && isAdmin() && adminId != request.auth.uid;
+    }
+
+    match /appAnalytics/{packageId} {
+      allow get: if isValidId(packageId) && isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isValidId(packageId) &&
+        isAdmin() &&
+        isValidAppAnalyticsSnapshot(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(packageId) &&
+        isAdmin() &&
+        isValidAppAnalyticsSnapshot(incoming()) &&
+        incoming().packageName == existing().packageName &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'realUsersNow',
+          'past24Hours',
+          'past7Days',
+          'past30Days',
+          'past3Months',
+          'past6Months',
+          'past1Year',
+          'totalAppUsers',
+          'updatedByUid',
+          'updatedAt'
+        ]);
+
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    match /appClients/{clientId} {
+      allow get: if isValidId(clientId) && isVerifiedUser() && (existing().ownerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(clientId) &&
+        isVerifiedUser() &&
+        isValidAppClientSession(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(clientId) &&
+        isVerifiedUser() &&
+        isValidAppClientSession(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().packageName == existing().packageName &&
+        incoming().platform == existing().platform &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['appVersion', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(clientId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+  }
+}

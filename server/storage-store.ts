@@ -395,6 +395,12 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
     totalPageViews: 0,
     pageViewsByPath: {},
     recentVisitors: {},
+    totalUniqueVisitorsAllTime: 0,
+    appVisitors: {},
+    totalAppUsersAllTime: 0,
+    appSessionsTotal: 0,
+    appPlaysTotal: 0,
+    appDailyStats: {},
     visitorCountryMap: {},
     visitorsByCountry: {},
     searchQueries: {},
@@ -405,6 +411,13 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
     recentEvents: [],
   };
   const saved = readJsonSafe<Partial<MeasuredTelemetryStore>>('telemetry.json', defaults);
+  const recentVisitors =
+    saved.recentVisitors && typeof saved.recentVisitors === 'object'
+      ? saved.recentVisitors
+      : {};
+  const appVisitors =
+    saved.appVisitors && typeof saved.appVisitors === 'object' ? saved.appVisitors : {};
+
   return {
     playbackErrors: Number(saved.playbackErrors || 0),
     downloadErrors: Number(saved.downloadErrors || 0),
@@ -429,10 +442,20 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
       saved.pageViewsByPath && typeof saved.pageViewsByPath === 'object'
         ? saved.pageViewsByPath
         : {},
-    recentVisitors:
-      saved.recentVisitors && typeof saved.recentVisitors === 'object'
-        ? saved.recentVisitors
-        : {},
+    recentVisitors,
+    totalUniqueVisitorsAllTime: Math.max(
+      Number(saved.totalUniqueVisitorsAllTime || 0),
+      Object.keys(recentVisitors).length
+    ),
+    appVisitors,
+    totalAppUsersAllTime: Math.max(
+      Number(saved.totalAppUsersAllTime || 0),
+      Object.keys(appVisitors).length
+    ),
+    appSessionsTotal: Number(saved.appSessionsTotal || 0),
+    appPlaysTotal: Number(saved.appPlaysTotal || 0),
+    appDailyStats:
+      saved.appDailyStats && typeof saved.appDailyStats === 'object' ? saved.appDailyStats : {},
     visitorCountryMap:
       saved.visitorCountryMap && typeof saved.visitorCountryMap === 'object'
         ? saved.visitorCountryMap
@@ -460,15 +483,28 @@ export function loadTelemetryStore(): MeasuredTelemetryStore {
 export function saveTelemetryStore(store: MeasuredTelemetryStore): void {
   const visitorEntries = Object.entries(store.recentVisitors || {});
   const trimmedVisitors =
-    visitorEntries.length > 2000
-      ? Object.fromEntries(visitorEntries.sort((a, b) => b[1] - a[1]).slice(0, 2000))
+    visitorEntries.length > 25000
+      ? Object.fromEntries(visitorEntries.sort((a, b) => b[1] - a[1]).slice(0, 25000))
       : store.recentVisitors || {};
 
-  const keptVisitorIds = new Set(Object.keys(trimmedVisitors));
+  const appVisitorEntries = Object.entries(store.appVisitors || {});
+  const trimmedAppVisitors =
+    appVisitorEntries.length > 50000
+      ? Object.fromEntries(
+          appVisitorEntries
+            .sort((a, b) => b[1].lastSeenAt - a[1].lastSeenAt)
+            .slice(0, 50000)
+        )
+      : store.appVisitors || {};
+
+  const keptVisitorIds = new Set([
+    ...Object.keys(trimmedVisitors),
+    ...Object.keys(trimmedAppVisitors),
+  ]);
   const trimmedCountryMap = Object.fromEntries(
     Object.entries(store.visitorCountryMap || {})
       .filter(([vid]) => keptVisitorIds.has(vid))
-      .slice(0, 2000)
+      .slice(0, 50000)
   );
 
   const searchEntries = Object.entries(store.searchQueries || {});
@@ -483,17 +519,26 @@ export function saveTelemetryStore(store: MeasuredTelemetryStore): void {
 
   const dailyEntries = Object.entries(store.dailyStats || {});
   const trimmedDaily =
-    dailyEntries.length > 35
-      ? Object.fromEntries(dailyEntries.sort((a, b) => a[0].localeCompare(b[0])).slice(-35))
+    dailyEntries.length > 370
+      ? Object.fromEntries(dailyEntries.sort((a, b) => a[0].localeCompare(b[0])).slice(-370))
       : store.dailyStats || {};
+
+  const appDailyEntries = Object.entries(store.appDailyStats || {});
+  const trimmedAppDaily =
+    appDailyEntries.length > 370
+      ? Object.fromEntries(appDailyEntries.sort((a, b) => a[0].localeCompare(b[0])).slice(-370))
+      : store.appDailyStats || {};
 
   writeJsonSafe('telemetry.json', {
     ...store,
     recentVisitors: trimmedVisitors,
+    appVisitors: trimmedAppVisitors,
     visitorCountryMap: trimmedCountryMap,
     searchQueries: trimmedSearches,
     dailyStats: trimmedDaily,
+    appDailyStats: trimmedAppDaily,
     recentEvents: store.recentEvents.slice(0, 120),
   });
 }
+
 

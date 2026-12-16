@@ -59,7 +59,25 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const PORT = 3000;
-const FIREBASE_PROJECT_ID = 'neliplay';
+const FIREBASE_APPLET_CONFIG = (() => {
+  try {
+    const cfgPath = path.resolve(process.cwd(), 'firebase-applet-config.json');
+    if (fs.existsSync(cfgPath)) {
+      return JSON.parse(fs.readFileSync(cfgPath, 'utf-8')) as {
+        projectId?: string;
+        firestoreDatabaseId?: string;
+      };
+    }
+  } catch {
+    // Use fallback defaults
+  }
+  return {};
+})();
+const FIREBASE_PROJECT_ID = FIREBASE_APPLET_CONFIG.projectId || 'natural-quill-c8spf';
+const ACCEPTED_FIREBASE_PROJECT_IDS = new Set(
+  [FIREBASE_PROJECT_ID, 'neliplay', 'natural-quill-c8spf'].filter(Boolean)
+);
+const DEFAULT_ANDROID_PACKAGE = 'com.nelitv.app';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
 const TMDB_IMG_POSTER = 'https://image.tmdb.org/t/p/w500';
 const TMDB_IMG_BACKDROP = 'https://image.tmdb.org/t/p/w1280';
@@ -2528,8 +2546,8 @@ ${liveUrls}
       if (header.alg !== 'RS256' || !header.kid) return null;
       const nowSec = Math.floor(Date.now() / 1000);
       if (!payload.exp || payload.exp <= nowSec) return null;
-      if (payload.aud !== FIREBASE_PROJECT_ID) return null;
-      if (payload.iss !== `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`) return null;
+      if (!payload.aud || !ACCEPTED_FIREBASE_PROJECT_IDS.has(payload.aud)) return null;
+      if (payload.iss !== `https://securetoken.google.com/${payload.aud}`) return null;
       if (!payload.sub || !payload.email) return null;
 
       const certs = await getFirebasePublicCerts();
@@ -3240,6 +3258,8 @@ ${liveUrls}
       path?: string;
       referrer?: string;
       appMode?: string;
+      packageName?: string;
+      appVersion?: string;
       timezone?: string;
     };
     const rawVisitor = typeof body?.visitorId === 'string' ? body.visitorId.trim() : '';
@@ -3259,6 +3279,7 @@ ${liveUrls}
       cleanPath
     );
     const dayKey = getUtcDateKey();
+    const nowMs = Date.now();
 
     const telemetry = loadTelemetryStore();
     telemetry.totalPageViews = Number(telemetry.totalPageViews || 0) + 1;
@@ -3266,7 +3287,52 @@ ${liveUrls}
     telemetry.pageViewsByPath[cleanPath] = (telemetry.pageViewsByPath[cleanPath] || 0) + 1;
 
     telemetry.recentVisitors = telemetry.recentVisitors || {};
-    telemetry.recentVisitors[cleanVisitor] = Date.now();
+    const isBrandNewOverall = !(cleanVisitor in telemetry.recentVisitors);
+    telemetry.recentVisitors[cleanVisitor] = nowMs;
+    telemetry.totalUniqueVisitorsAllTime = Math.max(
+      Number(telemetry.totalUniqueVisitorsAllTime || 0) + (isBrandNewOverall ? 1 : 0),
+      Object.keys(telemetry.recentVisitors).length
+    );
+
+    const ua = String(req.headers['user-agent'] || '').toLowerCase();
+    const cleanPkg = String(body?.packageName || '').trim().slice(0, 120);
+    const isNativeAndroidApp =
+      Boolean(cleanPkg) ||
+      body.appMode === 'android_app' ||
+      ua.includes('com.nelitv.app') ||
+      ua.includes('com.neliplay.app') ||
+      ua.includes('nelitv') ||
+      ua.includes('neliplayapp');
+
+    if (isNativeAndroidApp) {
+      const resolvedPkg = cleanPkg || (ua.includes('com.neliplay.app') ? 'com.neliplay.app' : DEFAULT_ANDROID_PACKAGE);
+      telemetry.appVisitors = telemetry.appVisitors || {};
+      const prevApp = telemetry.appVisitors[cleanVisitor];
+      const isNewAppUser = !prevApp;
+      telemetry.appVisitors[cleanVisitor] = {
+        firstSeenAt: prevApp?.firstSeenAt || nowMs,
+        lastSeenAt: nowMs,
+        packageName: resolvedPkg,
+        appVersion: body.appVersion ? String(body.appVersion).trim().slice(0, 40) : prevApp?.appVersion,
+        countryCode: country.code !== 'UNKNOWN' ? country.code : prevApp?.countryCode,
+        sessions: (prevApp?.sessions || 0) + 1,
+      };
+      telemetry.totalAppUsersAllTime = Math.max(
+        Number(telemetry.totalAppUsersAllTime || 0) + (isNewAppUser ? 1 : 0),
+        Object.keys(telemetry.appVisitors).length
+      );
+      telemetry.appSessionsTotal = Number(telemetry.appSessionsTotal || 0) + 1;
+      telemetry.appDailyStats = telemetry.appDailyStats || {};
+      const appDay = telemetry.appDailyStats[dayKey] || {
+        date: dayKey,
+        sessions: 0,
+        newUsers: 0,
+        plays: 0,
+      };
+      appDay.sessions += 1;
+      if (isNewAppUser) appDay.newUsers += 1;
+      telemetry.appDailyStats[dayKey] = appDay;
+    }
 
     telemetry.visitorCountryMap = telemetry.visitorCountryMap || {};
     telemetry.visitorsByCountry = telemetry.visitorsByCountry || {};
@@ -3308,6 +3374,203 @@ ${liveUrls}
 
     saveTelemetryStore(telemetry);
     res.json({ ok: true });
+  });
+
+  // Dedicated Android App Analytics Endpoint (com.nelitv.app)
+  app.post('/api/v1/android/analytics/ping', async (req, res) => {
+    const body = req.body as {
+      packageName?: string;
+      visitorId?: string;
+      appVersion?: string;
+      screen?: string;
+      eventType?: 'open' | 'heartbeat' | 'play' | 'search' | 'share' | 'download_success' | 'playback_error';
+      mediaId?: string;
+      query?: string;
+      resultCount?: number;
+      detail?: string;
+      timezone?: string;
+    };
+
+    const rawVisitor = typeof body?.visitorId === 'string' ? body.visitorId.trim() : '';
+    if (!rawVisitor) {
+      res.status(400).json({ error: 'visitorId required' });
+      return;
+    }
+
+    const cleanVisitor = rawVisitor.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64) || 'android_anon';
+    const cleanPkg =
+      typeof body?.packageName === 'string' && body.packageName.trim()
+        ? body.packageName.trim().slice(0, 120)
+        : DEFAULT_ANDROID_PACKAGE;
+    const cleanVersion =
+      typeof body?.appVersion === 'string' && body.appVersion.trim()
+        ? body.appVersion.trim().slice(0, 40)
+        : undefined;
+    const eventType = body?.eventType || 'open';
+    const nowMs = Date.now();
+    const dayKey = getUtcDateKey(nowMs);
+    const country = await resolveTelemetryCountry(req, body?.timezone);
+
+    const telemetry = loadTelemetryStore();
+
+    // Update unified visitors + Android app visitors
+    telemetry.recentVisitors = telemetry.recentVisitors || {};
+    const isNewOverall = !(cleanVisitor in telemetry.recentVisitors);
+    telemetry.recentVisitors[cleanVisitor] = nowMs;
+    telemetry.totalUniqueVisitorsAllTime = Math.max(
+      Number(telemetry.totalUniqueVisitorsAllTime || 0) + (isNewOverall ? 1 : 0),
+      Object.keys(telemetry.recentVisitors).length
+    );
+
+    telemetry.appVisitors = telemetry.appVisitors || {};
+    const prevApp = telemetry.appVisitors[cleanVisitor];
+    const isNewAppUser = !prevApp;
+    telemetry.appVisitors[cleanVisitor] = {
+      firstSeenAt: prevApp?.firstSeenAt || nowMs,
+      lastSeenAt: nowMs,
+      packageName: cleanPkg,
+      appVersion: cleanVersion || prevApp?.appVersion,
+      countryCode: country.code !== 'UNKNOWN' ? country.code : prevApp?.countryCode,
+      sessions: (prevApp?.sessions || 0) + (eventType === 'open' ? 1 : 0) || (prevApp?.sessions || 1),
+    };
+    telemetry.totalAppUsersAllTime = Math.max(
+      Number(telemetry.totalAppUsersAllTime || 0) + (isNewAppUser ? 1 : 0),
+      Object.keys(telemetry.appVisitors).length
+    );
+    if (eventType === 'open' || isNewAppUser) {
+      telemetry.appSessionsTotal = Number(telemetry.appSessionsTotal || 0) + 1;
+    }
+
+    telemetry.appDailyStats = telemetry.appDailyStats || {};
+    const appDay = telemetry.appDailyStats[dayKey] || {
+      date: dayKey,
+      sessions: 0,
+      newUsers: 0,
+      plays: 0,
+    };
+    if (eventType === 'open' || isNewAppUser) appDay.sessions += 1;
+    if (isNewAppUser) appDay.newUsers += 1;
+
+    telemetry.dailyStats = telemetry.dailyStats || {};
+    const dayBucket = telemetry.dailyStats[dayKey] || {
+      date: dayKey,
+      pageViews: 0,
+      plays: 0,
+      searches: 0,
+      shares: 0,
+    };
+
+    if (eventType === 'open') {
+      telemetry.totalPageViews = Number(telemetry.totalPageViews || 0) + 1;
+      dayBucket.pageViews += 1;
+      const screenPath = body.screen ? String(body.screen).slice(0, 120) : '/app/home';
+      telemetry.pageViewsByPath = telemetry.pageViewsByPath || {};
+      telemetry.pageViewsByPath[screenPath] = (telemetry.pageViewsByPath[screenPath] || 0) + 1;
+
+      telemetry.devicesByType = telemetry.devicesByType || {};
+      const devLabel = `Android App (${cleanPkg})`;
+      telemetry.devicesByType[devLabel] = (telemetry.devicesByType[devLabel] || 0) + 1;
+
+      telemetry.browsersByName = telemetry.browsersByName || {};
+      telemetry.browsersByName['NeliPlay / NeliTV APK'] =
+        (telemetry.browsersByName['NeliPlay / NeliTV APK'] || 0) + 1;
+    }
+
+    telemetry.visitorCountryMap = telemetry.visitorCountryMap || {};
+    telemetry.visitorsByCountry = telemetry.visitorsByCountry || {};
+    const prevCountry = telemetry.visitorCountryMap[cleanVisitor];
+    const cEntry = telemetry.visitorsByCountry[country.code] || {
+      code: country.code,
+      name: country.name,
+      pageViews: 0,
+      uniqueVisitors: 0,
+      plays: 0,
+    };
+    if (eventType === 'open') cEntry.pageViews += 1;
+    if (!prevCountry) {
+      cEntry.uniqueVisitors += 1;
+      telemetry.visitorCountryMap[cleanVisitor] = country.code;
+    }
+
+    if (eventType === 'play' && body.mediaId) {
+      const cleanMediaId = String(body.mediaId).trim().slice(0, 80);
+      telemetry.totalPlays += 1;
+      telemetry.appPlaysTotal = Number(telemetry.appPlaysTotal || 0) + 1;
+      telemetry.viewCountsById[cleanMediaId] = (telemetry.viewCountsById[cleanMediaId] || 0) + 1;
+      dayBucket.plays += 1;
+      appDay.plays += 1;
+      cEntry.plays += 1;
+
+      const { media } = loadCatalogData();
+      const matched = media.find((m) => m.id === cleanMediaId);
+      let catKey = 'movie';
+      if (cleanMediaId.startsWith('live-')) {
+        catKey = 'live';
+      } else if (matched) {
+        catKey = matched.swahiliNarrated
+          ? 'swahili'
+          : matched.contentType || (matched.kind === 'series' ? 'series' : 'movie');
+      }
+      telemetry.playsByCategory = telemetry.playsByCategory || {};
+      telemetry.playsByCategory[catKey] = (telemetry.playsByCategory[catKey] || 0) + 1;
+
+      telemetry.recentEvents.unshift({
+        type: 'play',
+        mediaId: cleanMediaId,
+        detail: body.detail ? String(body.detail).slice(0, 180) : `${cleanPkg}: ${matched?.title || cleanMediaId}`,
+        countryCode: country.code !== 'UNKNOWN' ? country.code : undefined,
+        timestamp: nowMs,
+      });
+    } else if (eventType === 'search' && body.query) {
+      const cleanQuery = String(body.query).trim().replace(/\s+/g, ' ').slice(0, 80);
+      if (cleanQuery.length >= 2) {
+        const normKey = cleanQuery.toLowerCase();
+        const rCount = typeof body.resultCount === 'number' ? Math.max(0, Math.round(body.resultCount)) : 0;
+        telemetry.totalSearches = Number(telemetry.totalSearches || 0) + 1;
+        telemetry.searchQueries = telemetry.searchQueries || {};
+        const prevQ = telemetry.searchQueries[normKey] || {
+          query: cleanQuery,
+          count: 0,
+          zeroResults: 0,
+          lastResultCount: rCount,
+          lastSearchedAt: nowMs,
+        };
+        prevQ.count += 1;
+        if (rCount === 0) prevQ.zeroResults += 1;
+        prevQ.lastResultCount = rCount;
+        prevQ.lastSearchedAt = nowMs;
+        prevQ.query = cleanQuery;
+        telemetry.searchQueries[normKey] = prevQ;
+        dayBucket.searches += 1;
+      }
+    } else if (eventType === 'share' && body.mediaId) {
+      const cleanMediaId = String(body.mediaId).trim().slice(0, 80);
+      telemetry.totalShares = Number(telemetry.totalShares || 0) + 1;
+      telemetry.sharesById = telemetry.sharesById || {};
+      telemetry.sharesById[cleanMediaId] = (telemetry.sharesById[cleanMediaId] || 0) + 1;
+      dayBucket.shares += 1;
+    } else if (eventType === 'download_success' && body.mediaId) {
+      const cleanMediaId = String(body.mediaId).trim().slice(0, 80);
+      telemetry.totalDownloads = Number(telemetry.totalDownloads || 0) + 1;
+      telemetry.downloadsById = telemetry.downloadsById || {};
+      telemetry.downloadsById[cleanMediaId] = (telemetry.downloadsById[cleanMediaId] || 0) + 1;
+    } else if (eventType === 'playback_error') {
+      telemetry.playbackErrors += 1;
+    }
+
+    telemetry.visitorsByCountry[country.code] = cEntry;
+    telemetry.dailyStats[dayKey] = dayBucket;
+    telemetry.appDailyStats[dayKey] = appDay;
+
+    saveTelemetryStore(telemetry);
+
+    const appEntries = Object.values(telemetry.appVisitors || {});
+    res.json({
+      ok: true,
+      packageName: cleanPkg,
+      realUsersNow: appEntries.filter((v) => nowMs - v.lastSeenAt <= 15 * 60 * 1000).length,
+      totalAppUsers: Number(telemetry.totalAppUsersAllTime || appEntries.length),
+    });
   });
 
   app.post('/api/telemetry/search', async (req, res) => {
@@ -3686,10 +3949,83 @@ ${liveUrls}
     const start = (Math.min(page, totalPages) - 1) * limit;
 
     const nowMs = Date.now();
+    const DAY_MS = 24 * 60 * 60 * 1000;
     const visitorTimestamps = Object.values(telemetry.recentVisitors || {});
     const activeVisitors15m = visitorTimestamps.filter((ts) => nowMs - ts <= 15 * 60 * 1000).length;
-    const activeVisitors24h = visitorTimestamps.filter((ts) => nowMs - ts <= 24 * 60 * 60 * 1000).length;
-    const uniqueVisitors = visitorTimestamps.length;
+    const activeVisitors24h = visitorTimestamps.filter((ts) => nowMs - ts <= DAY_MS).length;
+    const uniqueVisitors = Math.max(
+      Number(telemetry.totalUniqueVisitorsAllTime || 0),
+      visitorTimestamps.length
+    );
+
+    const allPlatformWindows = {
+      realUsersNow: activeVisitors15m,
+      past24Hours: activeVisitors24h,
+      past7Days: visitorTimestamps.filter((ts) => nowMs - ts <= 7 * DAY_MS).length,
+      past30Days: visitorTimestamps.filter((ts) => nowMs - ts <= 30 * DAY_MS).length,
+      past3Months: visitorTimestamps.filter((ts) => nowMs - ts <= 90 * DAY_MS).length,
+      past6Months: visitorTimestamps.filter((ts) => nowMs - ts <= 180 * DAY_MS).length,
+      past1Year: visitorTimestamps.filter((ts) => nowMs - ts <= 365 * DAY_MS).length,
+      totalUsers: uniqueVisitors,
+    };
+
+    const appVisitorEntries = Object.values(telemetry.appVisitors || {});
+    const appVersionCounts = new Map<string, number>();
+    const appCountryCounts = new Map<string, number>();
+    for (const v of appVisitorEntries) {
+      const ver = v.appVersion || '1.0.0';
+      appVersionCounts.set(ver, (appVersionCounts.get(ver) || 0) + 1);
+      if (v.countryCode) {
+        appCountryCounts.set(v.countryCode, (appCountryCounts.get(v.countryCode) || 0) + 1);
+      }
+    }
+
+    const appDailyTrend30d: { date: string; sessions: number; newUsers: number; plays: number }[] = [];
+    for (let i = 29; i >= 0; i -= 1) {
+      const dKey = getUtcDateKey(nowMs - i * DAY_MS);
+      const ab = telemetry.appDailyStats?.[dKey];
+      appDailyTrend30d.push({
+        date: dKey,
+        sessions: ab?.sessions || 0,
+        newUsers: ab?.newUsers || 0,
+        plays: ab?.plays || 0,
+      });
+    }
+
+    const appAnalytics = {
+      packageName: DEFAULT_ANDROID_PACKAGE,
+      firebaseProjectId: FIREBASE_PROJECT_ID,
+      firestoreDatabaseId: FIREBASE_APPLET_CONFIG.firestoreDatabaseId || '',
+      gtmIds: ['GTM-PKLQLVZ5', 'GTM-TBQ73HDP'],
+      gaMeasurementId: process.env.VITE_GA_MEASUREMENT_ID || 'G-TQ78YJDMHW',
+      realUsersNow: appVisitorEntries.filter((v) => nowMs - v.lastSeenAt <= 15 * 60 * 1000).length,
+      past24Hours: appVisitorEntries.filter((v) => nowMs - v.lastSeenAt <= DAY_MS).length,
+      past7Days: appVisitorEntries.filter((v) => nowMs - v.lastSeenAt <= 7 * DAY_MS).length,
+      past30Days: appVisitorEntries.filter((v) => nowMs - v.lastSeenAt <= 30 * DAY_MS).length,
+      past3Months: appVisitorEntries.filter((v) => nowMs - v.lastSeenAt <= 90 * DAY_MS).length,
+      past6Months: appVisitorEntries.filter((v) => nowMs - v.lastSeenAt <= 180 * DAY_MS).length,
+      past1Year: appVisitorEntries.filter((v) => nowMs - v.lastSeenAt <= 365 * DAY_MS).length,
+      totalAppUsers: Math.max(
+        Number(telemetry.totalAppUsersAllTime || 0),
+        appVisitorEntries.length
+      ),
+      appSessionsTotal: Number(telemetry.appSessionsTotal || 0),
+      appPlaysTotal: Number(telemetry.appPlaysTotal || 0),
+      versions: Array.from(appVersionCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([version, users]) => ({ version, users })),
+      topAppCountries: Array.from(appCountryCounts.entries())
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 10)
+        .map(([code, users]) => ({
+          code,
+          name: telemetry.visitorsByCountry?.[code]?.name || code,
+          users,
+        })),
+      appDailyTrend30d,
+      allPlatformWindows,
+    };
 
     const topPages = Object.entries(telemetry.pageViewsByPath || {})
       .sort((a, b) => b[1] - a[1])
@@ -3857,6 +4193,7 @@ ${liveUrls}
         uniqueVisitors,
         activeVisitors15m,
         activeVisitors24h,
+        appAnalytics,
         topPages,
         mostWatched,
         topLiveChannels,

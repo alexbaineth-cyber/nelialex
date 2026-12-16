@@ -1045,7 +1045,7 @@ export default function App() {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
-        const cloud = await loadUserCloudData(nextUser.uid);
+        const cloud = await loadUserCloudData(nextUser.uid).catch(() => null);
         if (cloud) {
           if (Array.isArray(cloud.savedIds)) setSavedIds(cloud.savedIds);
           if (Array.isArray(cloud.downloadedIds)) setDownloadedIds(cloud.downloadedIds);
@@ -1071,7 +1071,7 @@ export default function App() {
     } catch {
       // Ignore
     }
-    if (user) saveUserCloudData(user.uid, { savedIds });
+    if (user) saveUserCloudData(user.uid, { savedIds }).catch(() => {});
   }, [savedIds, user]);
 
   useEffect(() => {
@@ -1080,7 +1080,7 @@ export default function App() {
     } catch {
       // Ignore
     }
-    if (user) saveUserCloudData(user.uid, { downloadedIds });
+    if (user) saveUserCloudData(user.uid, { downloadedIds }).catch(() => {});
   }, [downloadedIds, user]);
 
   useEffect(() => {
@@ -1089,7 +1089,7 @@ export default function App() {
     } catch {
       // Ignore
     }
-    if (user) saveUserCloudData(user.uid, { watchProgress });
+    if (user) saveUserCloudData(user.uid, { watchProgress }).catch(() => {});
   }, [watchProgress, user]);
 
   useEffect(() => {
@@ -1098,7 +1098,7 @@ export default function App() {
     } catch {
       // Ignore
     }
-    if (user) saveUserCloudData(user.uid, { preferences });
+    if (user) saveUserCloudData(user.uid, { preferences }).catch(() => {});
   }, [preferences, user]);
 
   useEffect(() => {
