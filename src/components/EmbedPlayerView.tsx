@@ -28,7 +28,9 @@ import {
 } from '../types/media';
 import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList, resolveAudioOptionsForItem } from '../data/catalog';
 import { trackEmbedPlay, trackEmbedPlaybackError, trackEmbedView } from '../lib/analytics';
+import { isTanzaniaCountry } from '../data/tanzaniaAds';
 import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
+import { TanzaniaPlayerOverlayAd } from './TanzaniaSponsorAd';
 
 interface EmbedApiResponse {
   type: string;
@@ -224,6 +226,62 @@ export const EmbedPlayerView: React.FC = () => {
   const resumeTargetRef = useRef<{ key: string; time: number } | null>(null);
   const playTrackedKeyRef = useRef<string>('');
   const viewTrackedKeyRef = useRef<string>('');
+  const [showTanzaniaAds, setShowTanzaniaAds] = useState<boolean>(() => {
+    try {
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
+      if (tz.includes('dar_es_salaam')) return true;
+      const lang = (navigator.language || '').toLowerCase();
+      return lang.endsWith('-tz');
+    } catch {
+      return false;
+    }
+  });
+  const [playerAdVisible, setPlayerAdVisible] = useState(false);
+  const hasStartedPlaybackAdRef = useRef(false);
+  const wasPausedForAdRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/geo-language')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { country?: string | null; countryCode?: string | null } | null) => {
+        if (cancelled || !data) return;
+        if (data.countryCode || data.country) {
+          setShowTanzaniaAds(isTanzaniaCountry(data.countryCode, data.country));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    hasStartedPlaybackAdRef.current = false;
+    wasPausedForAdRef.current = false;
+    setPlayerAdVisible(false);
+  }, [routeInfo.token, activeEpisodeId]);
+
+  const handleEmbedAdOnPlay = useCallback(() => {
+    if (!showTanzaniaAds) return;
+    if (!hasStartedPlaybackAdRef.current) {
+      hasStartedPlaybackAdRef.current = true;
+      wasPausedForAdRef.current = false;
+      setPlayerAdVisible(true);
+    } else if (wasPausedForAdRef.current) {
+      wasPausedForAdRef.current = false;
+      setPlayerAdVisible(false);
+    }
+  }, [showTanzaniaAds]);
+
+  const handleEmbedAdOnPause = useCallback(() => {
+    if (!showTanzaniaAds || streamError) return;
+    if (!hasStartedPlaybackAdRef.current) {
+      hasStartedPlaybackAdRef.current = true;
+    }
+    wasPausedForAdRef.current = true;
+    setPlayerAdVisible(true);
+  }, [showTanzaniaAds, streamError]);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
@@ -550,13 +608,15 @@ export const EmbedPlayerView: React.FC = () => {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      handleEmbedAdOnPlay();
       video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     } else {
       video.pause();
       setIsPlaying(false);
+      handleEmbedAdOnPause();
     }
     resetIdleTimer();
-  }, [resetIdleTimer]);
+  }, [handleEmbedAdOnPause, handleEmbedAdOnPlay, resetIdleTimer]);
 
   const toggleFullscreen = useCallback(() => {
     const el = containerRef.current;
@@ -662,9 +722,13 @@ export const EmbedPlayerView: React.FC = () => {
           onPlaying={() => {
             setIsBuffering(false);
             setIsPlaying(true);
+            handleEmbedAdOnPlay();
             reportEmbedPlayOnce();
           }}
-          onPause={() => setIsPlaying(false)}
+          onPause={() => {
+            setIsPlaying(false);
+            handleEmbedAdOnPause();
+          }}
           onError={() => {
             if (!useProxyFallback && resolvedStream.rawUrl) {
               if (!payload?.channel && videoRef.current && videoRef.current.currentTime > 0.5) {
@@ -713,7 +777,8 @@ export const EmbedPlayerView: React.FC = () => {
         resolvedStream.kind !== 'iframe' &&
         !isPlaying &&
         !isBuffering &&
-        !streamError && (
+        !streamError &&
+        !(showTanzaniaAds && playerAdVisible) && (
           <button
             type="button"
             onClick={(e) => {
@@ -726,6 +791,57 @@ export const EmbedPlayerView: React.FC = () => {
             <Play className="h-7 w-7 fill-white translate-x-0.5" />
           </button>
         )}
+
+      {/* Tanzania-Only In-Player Showcase Ad: centered when paused; corner on initial play */}
+      {showTanzaniaAds && playerAdVisible && (
+        !isPlaying ? (
+          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-4">
+            <TanzaniaPlayerOverlayAd
+              visible={playerAdVisible}
+              centered
+              language="en"
+              placement="embed_player"
+              mediaTitle={meta.title}
+              onClose={() => setPlayerAdVisible(false)}
+              onTapAd={() => {
+                if (videoRef.current && !videoRef.current.paused) {
+                  videoRef.current.pause();
+                }
+                wasPausedForAdRef.current = true;
+                setIsPlaying(false);
+              }}
+            />
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                togglePlay();
+              }}
+              aria-label="Resume Video"
+              className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#F41E83] hover:bg-[#e01977] px-4 py-2 text-xs font-bold text-white shadow-xl ring-2 ring-white/20 transition-transform active:scale-95"
+            >
+              <Play className="h-3.5 w-3.5 fill-white" />
+              <span>Resume</span>
+            </button>
+          </div>
+        ) : (
+          <TanzaniaPlayerOverlayAd
+            visible={playerAdVisible}
+            language="en"
+            placement="embed_player"
+            mediaTitle={meta.title}
+            onClose={() => setPlayerAdVisible(false)}
+            onTapAd={() => {
+              if (videoRef.current && !videoRef.current.paused) {
+                videoRef.current.pause();
+              }
+              wasPausedForAdRef.current = true;
+              setIsPlaying(false);
+            }}
+            className="absolute bottom-20 sm:bottom-24 left-3 sm:left-5 z-30"
+          />
+        )
+      )}
 
       {/* Buffering / Stream Error Overlay */}
       {resolvedStream?.kind !== 'iframe' && isBuffering && !streamError && (

@@ -403,3 +403,13 @@ export function trackEmbedPlaybackError(mediaId: string, detail: string): void {
     // Non-fatal
   }
 }
+
+export function trackSponsorAdClick(adId: string, placement: string): void {
+  sendGtagEvent('sponsor_ad_click', {
+    ad_id: adId,
+    placement,
+    target: 'whatsapp_255789287889',
+    country: 'TZ',
+  });
+}
+

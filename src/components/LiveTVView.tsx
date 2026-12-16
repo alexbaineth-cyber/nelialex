@@ -19,6 +19,7 @@ import { LanguageCode, LiveChannel } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { getAdaptiveHlsConfig } from '../lib/network';
 import { NeliLogoMark } from './BrandMark';
+import { TanzaniaBannerAdStrip } from './TanzaniaSponsorAd';
 
 interface LiveTVViewProps {
   channels: LiveChannel[];
@@ -27,6 +28,7 @@ interface LiveTVViewProps {
   onSelectChannel: (channel: LiveChannel) => void;
   onBackToGrid: () => void;
   onShareChannel: (channel: LiveChannel) => void;
+  showTanzaniaAds?: boolean;
 }
 
 type ChannelFilter = 'all' | 'news' | 'kids' | 'cinema' | 'general';
@@ -43,6 +45,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
   onSelectChannel,
   onBackToGrid,
   onShareChannel,
+  showTanzaniaAds = false,
 }) => {
   const t = UI_COPY[language].live;
 
@@ -951,6 +954,14 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
           </button>
         ))}
       </div>
+
+      <TanzaniaBannerAdStrip
+        visible={showTanzaniaAds}
+        language={language}
+        placement="livetv_directory"
+        initialBannerIndex={2}
+        className="max-w-5xl mx-auto pt-2"
+      />
     </section>
   );
 };

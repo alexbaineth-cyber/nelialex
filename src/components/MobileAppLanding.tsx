@@ -22,6 +22,7 @@ import {
   getBestAppLaunchHref,
   parseCurrentDeepLinkTarget,
 } from '../lib/deepLink';
+import { TanzaniaBannerAdStrip, TanzaniaShowcasePair } from './TanzaniaSponsorAd';
 
 interface GitHubLatestRelease {
   tagName: string | null;
@@ -43,6 +44,7 @@ interface MobileAppLandingProps {
   resolvingDeepLink?: boolean;
   onChangeLanguage: (lang: LanguageCode) => void;
   onVisitWebsite?: () => void;
+  showTanzaniaAds?: boolean;
 }
 
 const GITHUB_RELEASES_URL = 'https://github.com/baynith1/Nelitv/releases';
@@ -61,6 +63,7 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
   resolvingDeepLink = false,
   onChangeLanguage,
   onVisitWebsite,
+  showTanzaniaAds = false,
 }) => {
   const isSw = language === 'sw';
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
@@ -564,6 +567,21 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
             ))}
           </div>
         </section>
+
+        {showTanzaniaAds && (
+          <div className="space-y-6">
+            <TanzaniaBannerAdStrip
+              visible={showTanzaniaAds}
+              language={language}
+              placement="mobile_landing_banner"
+            />
+            <TanzaniaShowcasePair
+              visible={showTanzaniaAds}
+              language={language}
+              placement="mobile_landing_showcase"
+            />
+          </div>
+        )}
 
         {/* Bottom Prompt: Access Full Website on Desktop or Visit Website */}
         <section

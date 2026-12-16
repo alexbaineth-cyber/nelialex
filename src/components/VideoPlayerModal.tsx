@@ -55,6 +55,7 @@ import {
   WebKitAirPlayVideoElement,
 } from '../lib/casting';
 import { NeliLogoMark, PosterVisual } from './BrandMark';
+import { TanzaniaPlayerOverlayAd } from './TanzaniaSponsorAd';
 
 interface VideoPlayerModalProps {
   item: MediaItem;
@@ -75,6 +76,7 @@ interface VideoPlayerModalProps {
     episodeId?: string
   ) => void;
   onClose: () => void;
+  showTanzaniaAds?: boolean;
 }
 
 const QUALITIES = ['Auto', '1080p', '720p', '480p', '360p'] as const;
@@ -242,6 +244,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   onToggleMinimize,
   onSaveProgress,
   onClose,
+  showTanzaniaAds = false,
 }) => {
   const t = UI_COPY[language].player;
   const containerRef = useRef<HTMLDivElement>(null);
@@ -372,6 +375,44 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   bufferBoostRef.current = bufferBoostEnabled;
   const prefetchedRangesRef = useRef<Set<string>>(new Set());
   const disabledPrefetchUrlsRef = useRef<Set<string>>(new Set());
+
+  // Tanzania-only in-player ad overlay: appears on first play OR pause, disappears immediately on unpause
+  const [playerAdVisible, setPlayerAdVisible] = useState(false);
+  const hasStartedPlaybackAdRef = useRef(false);
+  const wasPausedForAdRef = useRef(false);
+
+  useEffect(() => {
+    hasStartedPlaybackAdRef.current = false;
+    wasPausedForAdRef.current = false;
+    setPlayerAdVisible(false);
+  }, [item.id, activeEpisodeId]);
+
+  const handlePlayerAdOnPlay = useCallback(() => {
+    if (!showTanzaniaAds) return;
+    if (!hasStartedPlaybackAdRef.current) {
+      hasStartedPlaybackAdRef.current = true;
+      wasPausedForAdRef.current = false;
+      setPlayerAdVisible(true);
+    } else if (wasPausedForAdRef.current) {
+      wasPausedForAdRef.current = false;
+      setPlayerAdVisible(false);
+    }
+  }, [showTanzaniaAds]);
+
+  const handlePlayerAdOnPause = useCallback(() => {
+    if (!showTanzaniaAds || videoError) return;
+    if (!hasStartedPlaybackAdRef.current) {
+      hasStartedPlaybackAdRef.current = true;
+    }
+    wasPausedForAdRef.current = true;
+    setPlayerAdVisible(true);
+  }, [showTanzaniaAds, videoError]);
+
+  useEffect(() => {
+    if (showTanzaniaAds && resolvedStream?.kind === 'iframe') {
+      handlePlayerAdOnPlay();
+    }
+  }, [handlePlayerAdOnPlay, resolvedStream?.kind, showTanzaniaAds]);
 
   const pipSupported =
     typeof document !== 'undefined' &&
@@ -1282,7 +1323,15 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       remoteControllerRef.current.playOrPause();
       return;
     }
-    setIsPlaying((p) => !p);
+    setIsPlaying((prev) => {
+      const next = !prev;
+      if (next) {
+        handlePlayerAdOnPlay();
+      } else {
+        handlePlayerAdOnPause();
+      }
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -1804,12 +1853,19 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                     setBufferPercent(100);
                     setIsBuffering(false);
                   }}
-                  onPlay={() => setIsPlaying(true)}
-                  onPause={() => setIsPlaying(false)}
+                  onPlay={() => {
+                    setIsPlaying(true);
+                    handlePlayerAdOnPlay();
+                  }}
+                  onPause={() => {
+                    setIsPlaying(false);
+                    handlePlayerAdOnPause();
+                  }}
                   onPlaying={() => {
                     setBufferPercent(100);
                     setIsBuffering(false);
                     setIsPlaying(true);
+                    handlePlayerAdOnPlay();
                   }}
                   onTimeUpdate={(e) => {
                     setCurrentTime(e.currentTarget.currentTime);
@@ -2005,14 +2061,17 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             }}
             onPlay={() => {
               setIsPlaying(true);
+              handlePlayerAdOnPlay();
             }}
             onPause={() => {
               setIsPlaying(false);
+              handlePlayerAdOnPause();
             }}
             onPlaying={() => {
               setBufferPercent(100);
               setIsBuffering(false);
               setIsPlaying(true);
+              handlePlayerAdOnPlay();
             }}
             onTimeUpdate={(e) => {
               setCurrentTime(e.currentTarget.currentTime);
@@ -2527,23 +2586,76 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 </div>
               </div>
             ) : !isPlaying ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  togglePlayPause();
-                }}
-                aria-label="Play"
-                className="pointer-events-auto flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-black/75 backdrop-blur-md border border-white/25 shadow-2xl transition-transform hover:scale-105"
-              >
-                <NeliLogoMark size={44} className="rounded-xl sm:scale-110" />
-              </button>
+              !(showTanzaniaAds && playerAdVisible) && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    togglePlayPause();
+                  }}
+                  aria-label="Play"
+                  className="pointer-events-auto flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-black/75 backdrop-blur-md border border-white/25 shadow-2xl transition-transform hover:scale-105"
+                >
+                  <NeliLogoMark size={44} className="rounded-xl sm:scale-110" />
+                </button>
+              )
             ) : (
               <div className="opacity-15">
                 <NeliLogoMark size={56} className="rounded-xl" />
               </div>
             )}
           </div>
+        )}
+
+        {/* Tanzania-Only In-Player Showcase Ad: centered at play/pause stage when paused; corner on initial play; vanishes on unpause or X */}
+        {!isMinimized && showTanzaniaAds && playerAdVisible && (
+          !isPlaying ? (
+            <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-4">
+              <TanzaniaPlayerOverlayAd
+                visible={playerAdVisible}
+                centered
+                language={language}
+                placement="video_player_modal"
+                mediaTitle={item.title}
+                onClose={() => setPlayerAdVisible(false)}
+                onTapAd={() => {
+                  if (videoRef.current && !videoRef.current.paused) {
+                    videoRef.current.pause();
+                  }
+                  wasPausedForAdRef.current = true;
+                  setIsPlaying(false);
+                }}
+              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  togglePlayPause();
+                }}
+                aria-label={language === 'sw' ? 'Endelea Kutazama' : 'Resume Video'}
+                className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#F41E83] hover:bg-[#e01977] px-4 py-2 text-xs font-bold text-white shadow-xl ring-2 ring-white/20 transition-transform active:scale-95"
+              >
+                <Play className="h-3.5 w-3.5 fill-white" />
+                <span>{language === 'sw' ? 'Endelea Kutazama' : 'Resume Video'}</span>
+              </button>
+            </div>
+          ) : (
+            <TanzaniaPlayerOverlayAd
+              visible={playerAdVisible}
+              language={language}
+              placement="video_player_modal"
+              mediaTitle={item.title}
+              onClose={() => setPlayerAdVisible(false)}
+              onTapAd={() => {
+                if (videoRef.current && !videoRef.current.paused) {
+                  videoRef.current.pause();
+                }
+                wasPausedForAdRef.current = true;
+                setIsPlaying(false);
+              }}
+              className="absolute bottom-24 sm:bottom-28 left-3 sm:left-6 z-30"
+            />
+          )
         )}
 
         {/* Configurable Per-Movie Embedded Ad Skip Button (Visible ONLY during first skipWindowSeconds) */}

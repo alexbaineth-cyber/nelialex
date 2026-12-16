@@ -41,6 +41,11 @@ import {
   useAgeVerification,
 } from '../lib/ageVerification';
 import { trackTrailerView } from '../lib/analytics';
+import {
+  TanzaniaBannerAdStrip,
+  TanzaniaLeaderboardSlider728x90,
+  TanzaniaShowcasePair,
+} from './TanzaniaSponsorAd';
 
 interface HomeViewProps {
   catalog: MediaItem[];
@@ -60,6 +65,7 @@ interface HomeViewProps {
   onRequestAgeVerify?: () => void;
   tmdbSignal?: TmdbDiscoverySignal;
   isGlobalPlayerOpen?: boolean;
+  showTanzaniaAds?: boolean;
 }
 
 function formatCompactSliderTitle(rawTitle: string, maxChars = 32): string {
@@ -277,6 +283,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onRequestAgeVerify,
   tmdbSignal,
   isGlobalPlayerOpen = false,
+  showTanzaniaAds = false,
 }) => {
   const t = UI_COPY[language];
   const { verified: isAgeVerified } = useAgeVerification();
@@ -866,6 +873,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             )}
           </div>
+
+          {showTanzaniaAds && (
+            <div className="mt-5 pt-2">
+              <TanzaniaLeaderboardSlider728x90
+                visible={showTanzaniaAds}
+                language={language}
+                placement="home_hero_slider_728x90"
+              />
+            </div>
+          )}
         </div>
 
         {/* Full-Width Bottom Progress Bar (trailer plays until this line completes, 60s or 30s for short trailers) */}
@@ -965,31 +982,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </HorizontalRail>
         )}
 
-        {recentlyAddedItems.length > 0 && (
-          <HorizontalRail
-            title={
-              language === 'sw'
-                ? `${t.sections.recentlyAdded} · Mpya Kwenye App`
-                : `${t.sections.recentlyAdded} · What's New`
-            }
-            actionLabel={t.sections.seeAll}
-            onAction={() => onNavigate('movies')}
-          >
-            {recentlyAddedItems.map((item) => (
-              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
-                <MediaCard
-                  item={item}
-                  catalog={catalog}
-                  language={language}
-                  isSaved={savedIds.includes(item.id)}
-                  onOpenDetails={onOpenDetails}
-                  onPlay={onPlay}
-                  onToggleSave={onToggleSave}
-                />
-              </div>
-            ))}
-          </HorizontalRail>
-        )}
+        <TanzaniaBannerAdStrip
+          visible={showTanzaniaAds}
+          language={language}
+          placement="home_mid_banner"
+          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
+        />
 
         {continueItems.length > 0 && (
           <section className="group/rail relative">
@@ -1065,6 +1063,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   language={language}
                   isSaved={savedIds.includes(item.id)}
                   rankNumber={idx + 1}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+              </div>
+            ))}
+          </HorizontalRail>
+        )}
+
+        {recentlyAddedItems.length > 0 && (
+          <HorizontalRail
+            title={
+              language === 'sw'
+                ? `${t.sections.recentlyAdded} · Mpya Kwenye App`
+                : `${t.sections.recentlyAdded} · What's New`
+            }
+            actionLabel={t.sections.seeAll}
+            onAction={() => onNavigate('movies')}
+          >
+            {recentlyAddedItems.map((item) => (
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
+                <MediaCard
+                  item={item}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(item.id)}
                   onOpenDetails={onOpenDetails}
                   onPlay={onPlay}
                   onToggleSave={onToggleSave}
@@ -1235,6 +1259,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </HorizontalRail>
           </section>
         )}
+
+        <TanzaniaShowcasePair
+          visible={showTanzaniaAds}
+          language={language}
+          placement="home_showcase"
+          className="px-4 sm:px-6 lg:px-10"
+        />
 
         {/* Live TV Channels Rail */}
         <HorizontalRail

@@ -18,6 +18,7 @@ import {
 } from '../data/catalog';
 import { MediaCard } from './MediaCard';
 import { matchesGenreFilter, scoreMediaSearchMatch } from '../lib/searchMatch';
+import { TanzaniaBannerAdStrip } from './TanzaniaSponsorAd';
 
 interface CatalogViewProps {
   contentType: Extract<ContentCategory, 'movie' | 'series' | 'anime' | 'short_drama'>;
@@ -29,6 +30,7 @@ interface CatalogViewProps {
   onOpenDetails: (item: MediaItem) => void;
   onPlay: (item: MediaItem, episodeId?: string) => void;
   onToggleSave: (mediaId: string) => void;
+  showTanzaniaAds?: boolean;
 }
 
 const PAGE_SIZE = 48;
@@ -43,6 +45,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   onOpenDetails,
   onPlay,
   onToggleSave,
+  showTanzaniaAds = false,
 }) => {
   const t = UI_COPY[language].catalog;
   const [query, setQuery] = useState('');
@@ -468,6 +471,13 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
           </button>
         </div>
       )}
+      <TanzaniaBannerAdStrip
+        visible={showTanzaniaAds}
+        language={language}
+        placement={`catalog_${contentType}`}
+        initialBannerIndex={1}
+        className="max-w-5xl mx-auto pt-2"
+      />
     </section>
   );
 };

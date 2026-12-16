@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Bookmark, Check, Code2, Download, Play, Share2, Smartphone, Star } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Bookmark, Check, Code2, Download, Play, Share2, Smartphone, Star, Volume2, VolumeX } from 'lucide-react';
 import { Episode, LanguageCode, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { resolveAudioOptionsForItem } from '../data/catalog';
@@ -7,6 +7,7 @@ import { makeOfflineRecordKey, OfflineMediaRecord } from '../lib/offlineDownload
 import { CastCredit, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
 import { AppDownloadModal } from './AppDownloadModal';
+import { TanzaniaBannerAdStrip } from './TanzaniaSponsorAd';
 
 interface MovieDetailsViewProps {
   item: MediaItem;
@@ -25,6 +26,8 @@ interface MovieDetailsViewProps {
   onSaveFileToDevice?: (item: MediaItem, episodeId?: string) => void;
   onShare: (item: MediaItem, initialTab?: 'share' | 'embed') => void;
   onOpenCastPerson?: (actorName: string, actorId?: string) => void;
+  showTanzaniaAds?: boolean;
+  isGlobalPlayerOpen?: boolean;
 }
 
 export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
@@ -44,6 +47,8 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
   onSaveFileToDevice: _onSaveFileToDevice,
   onShare,
   onOpenCastPerson,
+  showTanzaniaAds = false,
+  isGlobalPlayerOpen = false,
 }) => {
   const t = UI_COPY[language].details;
   const heroCopy = UI_COPY[language].hero;
@@ -52,6 +57,14 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
   const [showAppDownloadModal, setShowAppDownloadModal] = useState(false);
 
   const [enrichedItem, setEnrichedItem] = useState<MediaItem>(item);
+  const [previewYoutubeKeys, setPreviewYoutubeKeys] = useState<string[]>([]);
+  const [previewKeyIdx, setPreviewKeyIdx] = useState(0);
+  const [previewIframeReady, setPreviewIframeReady] = useState(false);
+  const [previewMuted, setPreviewMuted] = useState(true);
+  const trailerPreviewCacheRef = useRef<Map<string, string[]>>(new Map());
+  const previewIframeRef = useRef<HTMLIFrameElement | null>(null);
+  const isTrailerPaused = isGlobalPlayerOpen || showAppDownloadModal;
+  const activePreviewYoutubeKey = previewYoutubeKeys[previewKeyIdx] || null;
 
   useEffect(() => {
     setEnrichedItem(item);
@@ -150,6 +163,129 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
 
   const primaryEpisodeId = seasonEpisodes[0]?.id;
 
+  // Auto-fetch YouTube trailer for the Movie Details backdrop stage
+  useEffect(() => {
+    setPreviewYoutubeKeys([]);
+    setPreviewKeyIdx(0);
+    setPreviewIframeReady(false);
+    setPreviewMuted(true);
+
+    let cancelled = false;
+    const targetKind = item.kind;
+    const targetTmdbId = enrichedItem.tmdbId || item.tmdbId;
+    const targetTitle = enrichedItem.title || item.title;
+    const targetYear = enrichedItem.year || item.year;
+    const cacheKey = `${targetKind}:${targetTmdbId || item.id}:${targetYear}`;
+
+    const cached = trailerPreviewCacheRef.current.get(cacheKey);
+    if (cached) {
+      setPreviewYoutubeKeys(cached);
+      return undefined;
+    }
+
+    const params = new URLSearchParams({
+      kind: targetKind,
+      title: targetTitle,
+      year: String(targetYear),
+    });
+    if (targetTmdbId) {
+      params.set('tmdbId', String(targetTmdbId));
+    }
+
+    fetch(`/api/tmdb/trailer?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then(
+        (
+          data: {
+            youtubeKeys?: string[];
+            youtubeKey?: string | null;
+          } | null
+        ) => {
+          if (cancelled || !data) return;
+          const keys = Array.from(
+            new Set(
+              [
+                ...(Array.isArray(data.youtubeKeys) ? data.youtubeKeys : []),
+                ...(data.youtubeKey ? [data.youtubeKey] : []),
+              ].filter(Boolean)
+            )
+          );
+          trailerPreviewCacheRef.current.set(cacheKey, keys);
+          if (keys.length > 0) {
+            setPreviewYoutubeKeys(keys);
+            setPreviewKeyIdx(0);
+          }
+        }
+      )
+      .catch(() => {
+        // Keep static backdrop if trailer lookup fails
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [item.id, item.kind, item.tmdbId, enrichedItem.tmdbId, enrichedItem.title, enrichedItem.year, item.title, item.year]);
+
+  // Reset ready/mute state when pausing/unmounting trailer iframe
+  useEffect(() => {
+    if (isTrailerPaused) {
+      setPreviewIframeReady(false);
+      setPreviewMuted(true);
+    }
+  }, [isTrailerPaused]);
+
+  // Listen for YouTube IFrame errors (100/101/150) and cycle to next trailer key cleanly
+  useEffect(() => {
+    if (!activePreviewYoutubeKey || isTrailerPaused) return undefined;
+
+    const handleYtMessage = (event: MessageEvent) => {
+      if (!event.origin.includes('youtube.com')) return;
+      try {
+        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        if (data?.event === 'onError' && (data.info === 100 || data.info === 101 || data.info === 150)) {
+          setPreviewIframeReady(false);
+          setPreviewKeyIdx((prev) => prev + 1);
+        }
+      } catch {
+        // Ignore non-JSON YouTube messages
+      }
+    };
+
+    window.addEventListener('message', handleYtMessage);
+    return () => window.removeEventListener('message', handleYtMessage);
+  }, [activePreviewYoutubeKey, isTrailerPaused]);
+
+  const registerYouTubeIframeListener = () => {
+    setPreviewIframeReady(true);
+    const frameWindow = previewIframeRef.current?.contentWindow;
+    if (!frameWindow) return;
+    try {
+      frameWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), 'https://www.youtube.com');
+      frameWindow.postMessage(
+        JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onError'] }),
+        'https://www.youtube.com'
+      );
+    } catch {
+      // Ignore postMessage restriction if iframe unmounted
+    }
+  };
+
+  const toggleBackdropTrailerMute = () => {
+    const nextMuted = !previewMuted;
+    setPreviewMuted(nextMuted);
+    const frameWindow = previewIframeRef.current?.contentWindow;
+    if (frameWindow) {
+      frameWindow.postMessage(
+        JSON.stringify({
+          event: 'command',
+          func: nextMuted ? 'mute' : 'unMute',
+          args: [],
+        }),
+        'https://www.youtube.com'
+      );
+    }
+  };
+
   // Strictly recommend ONLY titles that exist inside the 83-movie catalog
   const similarItems = useMemo(() => {
     const mainGenre = enrichedItem.genres[0];
@@ -182,8 +318,27 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
               variant="backdrop"
               className="object-cover object-top"
             />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0F]/94 via-[#0A0A0F]/55 to-transparent" />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/30 to-transparent" />
+            {activePreviewYoutubeKey && !isTrailerPaused && (
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 overflow-hidden transition-opacity duration-700 ${
+                  previewIframeReady ? 'opacity-100' : 'opacity-0'
+                }`}
+              >
+                <iframe
+                  ref={previewIframeRef}
+                  key={`${enrichedItem.id}-${activePreviewYoutubeKey}`}
+                  src={`https://www.youtube.com/embed/${encodeURIComponent(activePreviewYoutubeKey)}?autoplay=1&mute=1&controls=0&loop=1&playlist=${encodeURIComponent(activePreviewYoutubeKey)}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1`}
+                  title={`${enrichedItem.title} trailer preview`}
+                  allow="autoplay; encrypted-media; picture-in-picture"
+                  tabIndex={-1}
+                  onLoad={registerYouTubeIframeListener}
+                  className="h-full w-full scale-[1.24] border-0 pointer-events-none"
+                />
+              </div>
+            )}
+            <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#0A0A0F]/94 via-[#0A0A0F]/60 to-transparent" />
+            <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#0A0A0F] via-[#0A0A0F]/35 to-[#0A0A0F]/45" />
           </div>
 
           <div className="relative z-10 mx-auto max-w-[1440px] px-3 sm:px-6 lg:px-10 py-6 sm:py-8 lg:py-12 min-h-[420px] sm:min-h-[490px] lg:min-h-[550px] flex flex-col justify-between">
@@ -196,6 +351,30 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 <ArrowLeft className="h-4 w-4" />
                 <span>{t.back}</span>
               </button>
+
+              {activePreviewYoutubeKey && previewIframeReady && !isTrailerPaused && (
+                <button
+                  type="button"
+                  onClick={toggleBackdropTrailerMute}
+                  aria-label={previewMuted ? 'Unmute trailer preview' : 'Mute trailer preview'}
+                  className="inline-flex items-center gap-2 rounded-full bg-black/60 hover:bg-black/85 backdrop-blur-md border border-white/15 px-3.5 py-2 text-xs font-semibold text-white transition-colors min-h-[40px]"
+                >
+                  {previewMuted ? (
+                    <VolumeX className="h-4 w-4 text-zinc-200" />
+                  ) : (
+                    <Volume2 className="h-4 w-4 text-[#F41E83]" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {previewMuted
+                      ? language === 'sw'
+                        ? 'Washa Sauti ya Trailer'
+                        : 'Unmute Trailer'
+                      : language === 'sw'
+                      ? 'Zima Sauti ya Trailer'
+                      : 'Mute Trailer'}
+                  </span>
+                </button>
+              )}
             </div>
 
             {/* Portrait Poster + Details Alignment */}
@@ -595,6 +774,14 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             </div>
           </aside>
         </div>
+
+        <TanzaniaBannerAdStrip
+          visible={showTanzaniaAds}
+          language={language}
+          placement="details_page"
+          initialBannerIndex={0}
+          className="max-w-5xl mx-auto pt-4"
+        />
 
         {/* Similar Titles Row (Strictly from the 83 real NeliPlay catalog movies) */}
         {similarItems.length > 0 && (

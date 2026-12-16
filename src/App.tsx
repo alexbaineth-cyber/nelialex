@@ -12,6 +12,7 @@ import {
   resolveAudioOptionsForItem,
 } from './data/catalog';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from './data/translations';
+import { isTanzaniaCountry } from './data/tanzaniaAds';
 import {
   AudioTrackOption,
   CastMember,
@@ -1602,6 +1603,10 @@ export default function App() {
 
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
+  const showTanzaniaAds = useMemo(
+    () => isTanzaniaCountry(detectedRegion.countryCode, detectedRegion.countryName),
+    [detectedRegion.countryCode, detectedRegion.countryName]
+  );
 
   // Standalone Embeddable Player (/embed/:token or /embed/live/:token) — zero shell chrome, bypasses mobile gate & splash
   if (activePage === 'embed') {
@@ -1622,6 +1627,7 @@ export default function App() {
         resolvingDeepLink={resolvingDeepLink}
         onChangeLanguage={handleSelectLanguage}
         onVisitWebsite={() => setAllowMobileWeb(true)}
+        showTanzaniaAds={showTanzaniaAds}
       />
     );
   }
@@ -1681,6 +1687,8 @@ export default function App() {
                 onSaveFileToDevice={handleSaveFileToDevice}
                 onShare={handleShare}
                 onOpenCastPerson={handleOpenCastDirectory}
+                showTanzaniaAds={showTanzaniaAds}
+                isGlobalPlayerOpen={Boolean(playerState)}
               />
             ) : (
               <>
@@ -1709,6 +1717,7 @@ export default function App() {
                       })
                     }
                     isGlobalPlayerOpen={Boolean(playerState)}
+                    showTanzaniaAds={showTanzaniaAds}
                   />
                 )}
 
@@ -1723,6 +1732,7 @@ export default function App() {
                     onOpenDetails={handleOpenDetails}
                     onPlay={handleOpenPlay}
                     onToggleSave={handleToggleSave}
+                    showTanzaniaAds={showTanzaniaAds}
                   />
                 )}
 
@@ -1737,6 +1747,7 @@ export default function App() {
                     onOpenDetails={handleOpenDetails}
                     onPlay={handleOpenPlay}
                     onToggleSave={handleToggleSave}
+                    showTanzaniaAds={showTanzaniaAds}
                   />
                 )}
 
@@ -1751,6 +1762,7 @@ export default function App() {
                     onOpenDetails={handleOpenDetails}
                     onPlay={handleOpenPlay}
                     onToggleSave={handleToggleSave}
+                    showTanzaniaAds={showTanzaniaAds}
                   />
                 )}
 
@@ -1765,6 +1777,7 @@ export default function App() {
                     onOpenDetails={handleOpenDetails}
                     onPlay={handleOpenPlay}
                     onToggleSave={handleToggleSave}
+                    showTanzaniaAds={showTanzaniaAds}
                   />
                 )}
 
@@ -1808,6 +1821,7 @@ export default function App() {
                     onSelectChannel={handleSelectChannel}
                     onBackToGrid={handleBackToLiveGrid}
                     onShareChannel={handleShareLiveChannel}
+                    showTanzaniaAds={showTanzaniaAds}
                   />
                 )}
 
@@ -1992,6 +2006,7 @@ export default function App() {
             defaultSubtitle={preferences.defaultSubtitle}
             autoplayNext={preferences.autoplayNext}
             isMinimized={isPlayerMinimized}
+            showTanzaniaAds={showTanzaniaAds}
             onToggleMinimize={() => setIsPlayerMinimized((prev) => !prev)}
             onSaveProgress={handleSaveProgress}
             onClose={() => {
