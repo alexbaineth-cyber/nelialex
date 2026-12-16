@@ -210,6 +210,11 @@ export function updateDocumentSeo(options: {
       desc: 'Watch vertical 9:16 short dramas, serialized mini-episodes, and trending reels on NeliPlay.',
       path: '/short-dramas',
     },
+    cast: {
+      title: 'Cast, Actors & Directors Directory | NeliPlay',
+      desc: 'Explore movie stars, K-drama and C-drama actors, anime voice cast, Swahili stars, and directors on NeliPlay.',
+      path: '/cast',
+    },
     live: {
       title: 'Live TV Channels — News, Movies & Kids | NeliPlay',
       desc: 'Watch live news, kids, lifestyle, and movie TV channels online in HD on NeliPlay.',
@@ -224,6 +229,11 @@ export function updateDocumentSeo(options: {
       title: 'My List, Watchlist & Downloads | NeliPlay',
       desc: 'Manage your NeliPlay watchlist, history, offline downloads, and 10 international language settings.',
       path: '/my-list',
+    },
+    embed: {
+      title: 'NeliPlay Embedded Video Player',
+      desc: 'Stream HD movies, series, and live TV via the official NeliPlay embeddable video player.',
+      path: '/embed',
     },
     admin: {
       title: 'NeliPlay',

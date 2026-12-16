@@ -234,7 +234,7 @@ export function trackSearchQuery(query: string, resultCount?: number): void {
 
 export function trackShareTelemetry(
   mediaId: string,
-  method: 'whatsapp' | 'facebook' | 'copy' | 'native' | 'app',
+  method: 'whatsapp' | 'facebook' | 'copy' | 'native' | 'app' | 'embed',
   title?: string
 ): void {
   sendGtagEvent('share', {

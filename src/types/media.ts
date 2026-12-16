@@ -6,9 +6,11 @@ export type PageView =
   | 'series'
   | 'anime'
   | 'short_drama'
+  | 'cast'
   | 'live'
   | 'saved'
   | 'search'
+  | 'embed'
   | 'admin';
 
 export type MediaKind = 'movie' | 'series';
@@ -55,6 +57,35 @@ export interface CastMember {
   roleEn: string;
   profileImage?: string;
   palette: [string, string];
+}
+
+export type CastCategoryId =
+  | 'all'
+  | 'featured'
+  | 'trending'
+  | 'action'
+  | 'asian'
+  | 'drama_romance'
+  | 'anime'
+  | 'directors'
+  | 'swahili_africa';
+
+export interface CastDirectoryEntry {
+  id: string;
+  tmdbPersonId?: number;
+  name: string;
+  roleEn: string;
+  roleSw: string;
+  knownForDepartment?: string;
+  profileImage?: string;
+  popularity?: number;
+  categories: string[];
+  knownTitles: string[];
+  playableCount: number;
+  playableWatchIds?: string[];
+  placeOfBirth?: string | null;
+  birthday?: string | null;
+  biography?: string;
 }
 
 export interface Episode {
@@ -181,6 +212,7 @@ export interface MediaItem {
   audioTracks?: AudioTrackOption[];
   playbackVersions?: PlaybackVersion[];
   cast: CastMember[];
+  actorNames?: string[];
   episodes?: Episode[];
   totalEpisodes?: number;
   remarks?: string;

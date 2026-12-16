@@ -3923,6 +3923,90 @@
           "en": "The Wave — Now streaming on NeliPlay."
         }
       ]
+    },
+    {
+      "id": "rapunzel-fairy-tale",
+      "order": 1,
+      "contentId": "NP191",
+      "watchId": "W191",
+      "shareId": "S191",
+      "kind": "movie",
+      "contentType": "movie",
+      "categoryLabel": "Baynith Cinema · NeliPlay Originals",
+      "sourceProvider": "Baynith Cinema · NeliPlay Originals",
+      "title": "Rapunzel (Fairy Tale)",
+      "originalTitle": "Rapunzel 2026 - The Fairy Tale",
+      "subtitleEn": "Rapunzel 2026 - The Fairy Tale",
+      "subtitleSw": "Rapunzel 2026 - Hadithi ya Kifalme",
+      "alternativeTitles": [
+        "Rapunzel 2026 - The Fairy Tale",
+        "Rapunzel",
+        "Baynith Cinema",
+        "NeliPlay Originals"
+      ],
+      "year": 2026,
+      "country": "United States, Tanzania",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Animation",
+        "Family"
+      ],
+      "language": "English",
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "swahiliNarrated": false,
+      "rating": 8.6,
+      "votes": "1.4k",
+      "durationMinutes": 18,
+      "durationLabel": "18m",
+      "ageRating": "PG-13",
+      "synopsisSw": "Msichana mmoja anagundua kuwa hatima yake imefungamanishwa na taji la ajabu na ufalme wenye nguvu. Katika safari yake, anakabiliana na hatari, siri nzito, maamuzi magumu, na safari isiyosahaulika itakayobadilisha maisha yake milele.",
+      "synopsisEn": "A young woman discovers that her destiny is connected to a mysterious crown and a powerful kingdom. Along the way, she faces danger, secrets, difficult choices, and an unforgettable journey that will change her life forever.",
+      "image": "https://bkluqzyrlerhfvxrfdmn.supabase.co/storage/v1/render/image/public/film-posters/43221322-5965-417e-8fcd-74684353c8ed/5d648aa0-419a-44df-bfd1-65494892ffd4/poster-1790032328077000.webp?width=217&resize=contain&quality=84&format=webp",
+      "providerPoster": "https://bkluqzyrlerhfvxrfdmn.supabase.co/storage/v1/render/image/public/film-posters/43221322-5965-417e-8fcd-74684353c8ed/5d648aa0-419a-44df-bfd1-65494892ffd4/poster-1790032328077000.webp?width=217&resize=contain&quality=84&format=webp",
+      "backdropImage": "https://bkluqzyrlerhfvxrfdmn.supabase.co/storage/v1/render/image/public/film-posters/43221322-5965-417e-8fcd-74684353c8ed/5d648aa0-419a-44df-bfd1-65494892ffd4/backdrop-1790032330825000.webp?width=750&resize=contain&quality=84&format=webp",
+      "artworkTheme": {
+        "gradientFrom": "#2A1635",
+        "gradientVia": "#412054",
+        "gradientTo": "#0A0A0F",
+        "accent": "#F41E83",
+        "motif": "horizon"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "rightsVerified": true,
+      "rightsStatus": "verified",
+      "visibility": "public",
+      "updatedAt": 1765842600000,
+      "streamUrl": "https://vz-196a2bbd-dad.b-cdn.net/bcdn_token=HS256-T8TsKUjiasufHCVEpwGQLK4xmb6FjPZnLEpuHATtfEI&token_path=%2F829ff5ae-0277-47d0-a534-f555da967d54%2F&expires=1797381151/829ff5ae-0277-47d0-a534-f555da967d54/240p/video.m3u8",
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "English · Subtitles: English",
+          "languageName": "English",
+          "streamUrl": "https://vz-196a2bbd-dad.b-cdn.net/bcdn_token=HS256-T8TsKUjiasufHCVEpwGQLK4xmb6FjPZnLEpuHATtfEI&token_path=%2F829ff5ae-0277-47d0-a534-f555da967d54%2F&expires=1797381151/829ff5ae-0277-47d0-a534-f555da967d54/240p/video.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Baynith Cinema · NeliPlay Originals",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "subtitleLanguage": "English",
+          "providerName": "Baynith Cinema · NeliPlay Originals",
+          "sourceStatus": "active"
+        }
+      ],
+      "castIds": [],
+      "subtitles": [
+        {
+          "startSec": 0,
+          "endSec": 10,
+          "sw": "Rapunzel (Fairy Tale) — Baynith Cinema & NeliPlay Originals.",
+          "en": "Rapunzel (Fairy Tale) — A Baynith Cinema & NeliPlay Originals Presentation."
+        }
+      ]
     }
   ],
   "liveChannels": [

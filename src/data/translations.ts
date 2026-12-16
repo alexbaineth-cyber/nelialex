@@ -28,6 +28,7 @@ export interface UiDictionary {
     series: string;
     anime: string;
     shortDrama: string;
+    cast: string;
     live: string;
     saved: string;
     search: string;
@@ -139,6 +140,7 @@ export interface UiDictionary {
     downloadAllEpisodes: string;
     downloaded: string;
     share: string;
+    embed: string;
     back: string;
     cast: string;
     synopsis: string;
@@ -172,6 +174,20 @@ export interface UiDictionary {
     playMainLanguage: string;
     playSwahiliLanguage: string;
   };
+  cast: {
+    title: string;
+    subtitle: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    playableHere: string;
+    filmography: string;
+    biography: string;
+    origin: string;
+    watchOnNeliPlay: string;
+    backToCast: string;
+    noActors: string;
+    titlesCount: string;
+  };
 }
 
 const EN_COPY: UiDictionary = {
@@ -181,6 +197,7 @@ const EN_COPY: UiDictionary = {
     series: 'Series',
     anime: 'Anime',
     shortDrama: 'Short Dramas',
+    cast: 'Cast',
     live: 'Live TV',
     saved: 'Account',
     search: 'Search',
@@ -292,6 +309,7 @@ const EN_COPY: UiDictionary = {
     downloadAllEpisodes: 'Download All Episodes',
     downloaded: 'Saved Offline',
     share: 'Share',
+    embed: 'Embed',
     back: 'Back',
     cast: 'Cast',
     synopsis: 'Synopsis',
@@ -325,6 +343,20 @@ const EN_COPY: UiDictionary = {
     playMainLanguage: 'Play in Main Language',
     playSwahiliLanguage: 'Play in Swahili (Narrated)',
   },
+  cast: {
+    title: 'Cast & Stars',
+    subtitle: 'Browse actors, actresses, directors, and voice talent by category and jump straight into their playable NeliPlay titles.',
+    searchPlaceholder: 'Search actor, director, or movie star...',
+    allCategories: 'All Cast',
+    playableHere: 'Playable on NeliPlay',
+    filmography: 'Movies & Series',
+    biography: 'Biography',
+    origin: 'Origin',
+    watchOnNeliPlay: 'Available to Stream on NeliPlay',
+    backToCast: 'Back to Cast',
+    noActors: 'No cast members matched your filter',
+    titlesCount: 'titles',
+  },
 };
 
 const SW_COPY: UiDictionary = {
@@ -334,6 +366,7 @@ const SW_COPY: UiDictionary = {
     series: 'Mfululizo',
     anime: 'Anime',
     shortDrama: 'Short Dramas',
+    cast: 'Waigizaji',
     live: 'Live TV',
     saved: 'Akaunti',
     search: 'Tafuta',
@@ -445,6 +478,7 @@ const SW_COPY: UiDictionary = {
     downloadAllEpisodes: 'Pakua Vipindi Vyote',
     downloaded: 'Imepakuliwa',
     share: 'Shiriki',
+    embed: 'Weka Kwenye Tovuti',
     back: 'Rudi Nyuma',
     cast: 'Wachezaji',
     synopsis: 'Muhtasari',
@@ -478,6 +512,20 @@ const SW_COPY: UiDictionary = {
     playMainLanguage: 'Cheza kwa Lugha Kuu',
     playSwahiliLanguage: 'Cheza kwa Kiswahili',
   },
+  cast: {
+    title: 'Waigizaji & Mastaa',
+    subtitle: 'Chagua kundi la waigizaji, waongozaji na wasanii wa sauti kisha utazame filamu na tamthilia zao moja kwa moja kwenye NeliPlay.',
+    searchPlaceholder: 'Tafuta jina la muigizaji au muongozaji...',
+    allCategories: 'Waigizaji Wote',
+    playableHere: 'Zinapatikana NeliPlay',
+    filmography: 'Filamu & Tamthilia',
+    biography: 'Wasifu',
+    origin: 'Asili',
+    watchOnNeliPlay: 'Tazama Moja kwa Moja NeliPlay',
+    backToCast: 'Rudi kwa Waigizaji',
+    noActors: 'Hakuna muigizaji aliyepatikana kwa kigezo hiki',
+    titlesCount: 'kazi',
+  },
 };
 
 function createIntlCopy(
@@ -488,6 +536,7 @@ function createIntlCopy(
     saved: Partial<UiDictionary['saved']>;
     details: Partial<UiDictionary['details']>;
     player: Partial<UiDictionary['player']>;
+    cast: Partial<UiDictionary['cast']>;
   }>
 ): UiDictionary {
   return {
@@ -498,6 +547,7 @@ function createIntlCopy(
     saved: { ...EN_COPY.saved, ...overrides.saved },
     details: { ...EN_COPY.details, ...overrides.details },
     player: { ...EN_COPY.player, ...overrides.player },
+    cast: { ...EN_COPY.cast, ...overrides.cast },
   };
 }
 
@@ -505,67 +555,67 @@ export const UI_COPY: Record<LanguageCode, UiDictionary> = {
   en: EN_COPY,
   sw: SW_COPY,
   fr: createIntlCopy({
-    nav: { home: 'Accueil', movies: 'Films', series: 'Séries', live: 'TV en direct', saved: 'Compte', search: 'Rechercher', signIn: 'Connexion', languageButton: 'Langue' },
+    nav: { home: 'Accueil', movies: 'Films', series: 'Séries', cast: 'Acteurs', live: 'TV en direct', saved: 'Compte', search: 'Rechercher', signIn: 'Connexion', languageButton: 'Langue' },
     hero: { watchNow: 'Regarder', addToList: 'Ma liste', inMyList: 'Dans ma liste', details: 'Détails', movie: 'Film', series: 'Série' },
     sections: { continueWatching: 'Reprendre', newMovies: 'Nouveaux films', popularSeries: 'Séries populaires', mostWatched: 'Les plus vus', topOfWeek: 'Top de la semaine', liveChannels: 'Chaînes TV', browseByCountry: 'Par pays', seeAll: 'Tout voir' },
     saved: { title: 'Mon compte', myListTab: 'Ma liste', historyTab: 'Historique', downloadsTab: 'Téléchargements', settingsTab: 'Paramètres', languageLabel: 'Langue d’affichage', signOut: 'Déconnexion' },
-    details: { watchNow: 'Regarder', back: 'Retour', synopsis: 'Synopsis', cast: 'Distribution', episodes: 'Épisodes', similar: 'Titres similaires', share: 'Partager' },
+    details: { watchNow: 'Regarder', back: 'Retour', synopsis: 'Synopsis', cast: 'Distribution', episodes: 'Épisodes', similar: 'Titres similaires', share: 'Partager', embed: 'Intégrer' },
     player: { chooseAudioTitle: 'Choisir la langue audio', playMainLanguage: 'Lire en langue principale', playSwahiliLanguage: 'Lire en swahili' },
   }),
   es: createIntlCopy({
-    nav: { home: 'Inicio', movies: 'Películas', series: 'Series', live: 'TV en vivo', saved: 'Cuenta', search: 'Buscar', signIn: 'Iniciar sesión', languageButton: 'Idioma' },
+    nav: { home: 'Inicio', movies: 'Películas', series: 'Series', cast: 'Reparto', live: 'TV en vivo', saved: 'Cuenta', search: 'Buscar', signIn: 'Iniciar sesión', languageButton: 'Idioma' },
     hero: { watchNow: 'Ver ahora', addToList: 'Mi lista', inMyList: 'En mi lista', details: 'Detalles', movie: 'Película', series: 'Serie' },
     sections: { continueWatching: 'Seguir viendo', newMovies: 'Películas nuevas', popularSeries: 'Series populares', mostWatched: 'Más vistas', topOfWeek: 'Top de la semana', liveChannels: 'Canales en vivo', browseByCountry: 'Por país', seeAll: 'Ver todo' },
     saved: { title: 'Mi cuenta', myListTab: 'Mi lista', historyTab: 'Historial', downloadsTab: 'Descargas', settingsTab: 'Ajustes', languageLabel: 'Idioma', signOut: 'Cerrar sesión' },
-    details: { watchNow: 'Ver ahora', back: 'Volver', synopsis: 'Sinopsis', cast: 'Reparto', episodes: 'Episodios', similar: 'Similares', share: 'Compartir' },
+    details: { watchNow: 'Ver ahora', back: 'Volver', synopsis: 'Sinopsis', cast: 'Reparto', episodes: 'Episodios', similar: 'Similares', share: 'Compartir', embed: 'Insertar' },
     player: { chooseAudioTitle: 'Seleccionar idioma de audio', playMainLanguage: 'Reproducir en idioma principal', playSwahiliLanguage: 'Reproducir en suajili' },
   }),
   pt: createIntlCopy({
-    nav: { home: 'Início', movies: 'Filmes', series: 'Séries', live: 'TV ao vivo', saved: 'Conta', search: 'Pesquisar', signIn: 'Entrar', languageButton: 'Idioma' },
+    nav: { home: 'Início', movies: 'Filmes', series: 'Séries', cast: 'Elenco', live: 'TV ao vivo', saved: 'Conta', search: 'Pesquisar', signIn: 'Entrar', languageButton: 'Idioma' },
     hero: { watchNow: 'Assistir', addToList: 'Minha lista', inMyList: 'Na lista', details: 'Detalhes', movie: 'Filme', series: 'Série' },
     sections: { continueWatching: 'Continuar assistindo', newMovies: 'Filmes novos', popularSeries: 'Séries populares', mostWatched: 'Mais assistidos', topOfWeek: 'Top da semana', liveChannels: 'TV ao vivo', browseByCountry: 'Por país', seeAll: 'Ver tudo' },
     saved: { title: 'Minha conta', myListTab: 'Minha lista', historyTab: 'Histórico', downloadsTab: 'Downloads', settingsTab: 'Configurações', languageLabel: 'Idioma', signOut: 'Sair' },
-    details: { watchNow: 'Assistir', back: 'Voltar', synopsis: 'Sinopse', cast: 'Elenco', episodes: 'Episódios', similar: 'Semelhantes', share: 'Compartilhar' },
+    details: { watchNow: 'Assistir', back: 'Voltar', synopsis: 'Sinopse', cast: 'Elenco', episodes: 'Episódios', similar: 'Semelhantes', share: 'Compartilhar', embed: 'Incorporar' },
     player: { chooseAudioTitle: 'Selecionar idioma do áudio', playMainLanguage: 'Reproduzir no idioma principal', playSwahiliLanguage: 'Reproduzir em suaíli' },
   }),
   ar: createIntlCopy({
-    nav: { home: 'الرئيسية', movies: 'أفلام', series: 'مسلسلات', live: 'بث مباشر', saved: 'الحساب', search: 'بحث', signIn: 'تسجيل الدخول', languageButton: 'اللغة' },
+    nav: { home: 'الرئيسية', movies: 'أفلام', series: 'مسلسلات', cast: 'الممثلون', live: 'بث مباشر', saved: 'الحساب', search: 'بحث', signIn: 'تسجيل الدخول', languageButton: 'اللغة' },
     hero: { watchNow: 'شاهد الآن', addToList: 'قائمتي', inMyList: 'في قائمتي', details: 'التفاصيل', movie: 'فيلم', series: 'مسلسل' },
     sections: { continueWatching: 'متابعة المشاهدة', newMovies: 'أفلام جديدة', popularSeries: 'مسلسلات شائعة', mostWatched: 'الأكثر مشاهدة', topOfWeek: 'الأفضل هذا الأسبوع', liveChannels: 'قنوات البث المباشر', browseByCountry: 'تصفح حسب الدولة', seeAll: 'عرض الكل' },
     saved: { title: 'حسابي', myListTab: 'قائمتي', historyTab: 'السجل', downloadsTab: 'التنزيلات', settingsTab: 'الإعدادات', languageLabel: 'لغة العرض', signOut: 'تسجيل الخروج' },
-    details: { watchNow: 'شاهد الآن', back: 'رجوع', synopsis: 'القصة', cast: 'طاقم العمل', episodes: 'الحلقات', similar: 'عناوين مشابهة', share: 'مشاركة' },
+    details: { watchNow: 'شاهد الآن', back: 'رجوع', synopsis: 'القصة', cast: 'طاقم العمل', episodes: 'الحلقات', similar: 'عناوين مشابهة', share: 'مشاركة', embed: 'تضمين' },
     player: { chooseAudioTitle: 'اختر لغة الصوت', playMainLanguage: 'التشغيل باللغة الأساسية', playSwahiliLanguage: 'التشغيل بالسواحلية' },
   }),
   zh: createIntlCopy({
-    nav: { home: '首页', movies: '电影', series: '剧集', live: '直播电视', saved: '账户', search: '搜索', signIn: '登录', languageButton: '语言' },
+    nav: { home: '首页', movies: '电影', series: '剧集', cast: '演员表', live: '直播电视', saved: '账户', search: '搜索', signIn: '登录', languageButton: '语言' },
     hero: { watchNow: '立即观看', addToList: '我的片单', inMyList: '已收藏', details: '详情', movie: '电影', series: '剧集' },
     sections: { continueWatching: '继续观看', newMovies: '最新电影', popularSeries: '热门剧集', mostWatched: '最多观看', topOfWeek: '本周精选', liveChannels: '直播频道', browseByCountry: '按国家浏览', seeAll: '查看全部' },
     saved: { title: '我的账户', myListTab: '我的片单', historyTab: '观看历史', downloadsTab: '离线缓存', settingsTab: '设置', languageLabel: '显示语言', signOut: '退出登录' },
-    details: { watchNow: '立即观看', back: '返回', synopsis: '剧情简介', cast: '演员表', episodes: '剧集列表', similar: '更多推荐', share: '分享' },
+    details: { watchNow: '立即观看', back: '返回', synopsis: '剧情简介', cast: '演员表', episodes: '剧集列表', similar: '更多推荐', share: '分享', embed: '嵌入' },
     player: { chooseAudioTitle: '选择配音语言', playMainLanguage: '使用主语言播放', playSwahiliLanguage: '使用斯瓦希里语配音播放' },
   }),
   hi: createIntlCopy({
-    nav: { home: 'होम', movies: 'फ़िल्में', series: 'सीरीज़', live: 'लाइव टीवी', saved: 'खाता', search: 'खोजें', signIn: 'साइन इन', languageButton: 'भाषा' },
+    nav: { home: 'होम', movies: 'फ़िल्में', series: 'सीरीज़', cast: 'कलाकार', live: 'लाइव टीवी', saved: 'खाता', search: 'खोजें', signIn: 'साइन इन', languageButton: 'भाषा' },
     hero: { watchNow: 'अभी देखें', addToList: 'मेरी सूची', inMyList: 'सूची में', details: 'विवरण', movie: 'फ़िल्म', series: 'सीरीज़' },
     sections: { continueWatching: 'देखना जारी रखें', newMovies: 'नई फ़िल्में', popularSeries: 'लोकप्रिय सीरीज़', mostWatched: 'सबसे अधिक देखी गई', topOfWeek: 'सप्ताह के शीर्ष', liveChannels: 'लाइव टीवी चैनल', browseByCountry: 'देश के अनुसार देखें', seeAll: 'सभी देखें' },
     saved: { title: 'मेरा खाता', myListTab: 'मेरी सूची', historyTab: 'इतिहास', downloadsTab: 'डाउनलोड', settingsTab: 'सेटिंग्स', languageLabel: 'प्रदर्शन भाषा', signOut: 'साइन आउट' },
-    details: { watchNow: 'अभी देखें', back: 'वापस', synopsis: 'सारांश', cast: 'कलाकार', episodes: 'एपिसोड', similar: 'मिलती-जुलती फ़िल्में', share: 'शेयर करें' },
+    details: { watchNow: 'अभी देखें', back: 'वापस', synopsis: 'सारांश', cast: 'कलाकार', episodes: 'एपिसोड', similar: 'मिलती-जुलती फ़िल्में', share: 'शेयर करें', embed: 'एम्बेड' },
     player: { chooseAudioTitle: 'ऑडियो भाषा चुनें', playMainLanguage: 'मुख्य भाषा में चलाएं', playSwahiliLanguage: 'स्वाहिली डब में चलाएं' },
   }),
   ko: createIntlCopy({
-    nav: { home: '홈', movies: '영화', series: '시리즈', live: '라이브 TV', saved: '계정', search: '검색', signIn: '로그인', languageButton: '언어' },
+    nav: { home: '홈', movies: '영화', series: '시리즈', cast: '출연진', live: '라이브 TV', saved: '계정', search: '검색', signIn: '로그인', languageButton: '언어' },
     hero: { watchNow: '지금 시청', addToList: '내 목록', inMyList: '목록에 추가됨', details: '상세 정보', movie: '영화', series: '시리즈' },
     sections: { continueWatching: '이어서 시청하기', newMovies: '최신 영화', popularSeries: '인기 시리즈', mostWatched: '가장 많이 본 콘텐츠', topOfWeek: '금주의 베스트', liveChannels: '라이브 채널', browseByCountry: '국가별 탐색', seeAll: '전체 보기' },
     saved: { title: '내 계정', myListTab: '내 목록', historyTab: '시청 기록', downloadsTab: '저장된 콘텐츠', settingsTab: '설정', languageLabel: '표시 언어', signOut: '로그아웃' },
-    details: { watchNow: '지금 시청', back: '뒤로', synopsis: '줄거리', cast: '출연진', episodes: '에피소드', similar: '비슷한 콘텐츠', share: '공유' },
+    details: { watchNow: '지금 시청', back: '뒤로', synopsis: '줄거리', cast: '출연진', episodes: '에피소드', similar: '비슷한 콘텐츠', share: '공유', embed: '임베드' },
     player: { chooseAudioTitle: '오디오 언어 선택', playMainLanguage: '원본/기본 언어로 재생', playSwahiliLanguage: '스와힐리어 더빙으로 재생' },
   }),
   de: createIntlCopy({
-    nav: { home: 'Start', movies: 'Filme', series: 'Serien', live: 'Live-TV', saved: 'Konto', search: 'Suche', signIn: 'Anmelden', languageButton: 'Sprache' },
+    nav: { home: 'Start', movies: 'Filme', series: 'Serien', cast: 'Besetzung', live: 'Live-TV', saved: 'Konto', search: 'Suche', signIn: 'Anmelden', languageButton: 'Sprache' },
     hero: { watchNow: 'Jetzt ansehen', addToList: 'Meine Liste', inMyList: 'Auf meiner Liste', details: 'Details', movie: 'Film', series: 'Serie' },
     sections: { continueWatching: 'Weiterschauen', newMovies: 'Neue Filme', popularSeries: 'Beliebte Serien', mostWatched: 'Meistgesehen', topOfWeek: 'Top der Woche', liveChannels: 'Live-TV-Sender', browseByCountry: 'Nach Land', seeAll: 'Alle ansehen' },
     saved: { title: 'Mein Konto', myListTab: 'Meine Liste', historyTab: 'Verlauf', downloadsTab: 'Downloads', settingsTab: 'Einstellungen', languageLabel: 'Anzeigesprache', signOut: 'Abmelden' },
-    details: { watchNow: 'Jetzt ansehen', back: 'Zurück', synopsis: 'Handlung', cast: 'Besetzung', episodes: 'Episoden', similar: 'Ähnliche Titel', share: 'Teilen' },
+    details: { watchNow: 'Jetzt ansehen', back: 'Zurück', synopsis: 'Handlung', cast: 'Besetzung', episodes: 'Episoden', similar: 'Ähnliche Titel', share: 'Teilen', embed: 'Einbetten' },
     player: { chooseAudioTitle: 'Audiosprache wählen', playMainLanguage: 'In Hauptsprache abspielen', playSwahiliLanguage: 'Auf Swahili abspielen' },
   }),
 };

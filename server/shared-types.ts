@@ -112,6 +112,7 @@ export interface ServerMediaRecord {
   synopsisSw?: string;
   originalSynopsis?: string;
   castIds?: string[];
+  actorNames?: string[];
   episodes?: ServerEpisodeRecord[];
   totalEpisodes?: number;
   remarks?: string;

@@ -105,6 +105,12 @@ const ShareTitleModal = lazy(() =>
 const FloatingNeliAI = lazy(() =>
   import('./components/FloatingNeliAI').then((m) => ({ default: m.FloatingNeliAI }))
 );
+const CastDirectoryView = lazy(() =>
+  import('./components/CastDirectoryView').then((m) => ({ default: m.CastDirectoryView }))
+);
+const EmbedPlayerView = lazy(() =>
+  import('./components/EmbedPlayerView').then((m) => ({ default: m.EmbedPlayerView }))
+);
 
 const STORAGE_KEYS = {
   saved: 'neliplay_saved_ids_v2',
@@ -407,6 +413,18 @@ function resolveInitialRoute(
   }
   const path = decodedPath.replace(/\/+$/, '').toLowerCase() || '/';
 
+  // 0. Embeddable External Video Player (/embed/:watchId or /embed/live/:watchId)
+  if (path === '/embed' || path.startsWith('/embed/')) {
+    return {
+      page: 'embed',
+      item: null,
+      liveChannel: null,
+      filters: { ...DEFAULT_FILTERS },
+      hasWatchToken: false,
+      candidateTokens: [],
+    };
+  }
+
   // 1. Live TV Watch Page (/live/:watchId or /live/:contentId)
   if (path.startsWith('/live/')) {
     const token = path.slice('/live/'.length).split('/')[0].trim();
@@ -528,6 +546,9 @@ function resolveInitialRoute(
   if (path === '/short-dramas' || path === '/short_drama') {
     return { page: 'short_drama', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
+  if (path === '/cast' || path.startsWith('/cast/')) {
+    return { page: 'cast', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken: false, candidateTokens: [] };
+  }
   if (path === '/live') {
     return { page: 'live', item: null, liveChannel: null, filters: { ...DEFAULT_FILTERS }, hasWatchToken, candidateTokens };
   }
@@ -609,7 +630,21 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showRecommendation, setShowRecommendation] = useState(false);
   const [showAppDownload, setShowAppDownload] = useState(false);
-  const [shareModalItem, setShareModalItem] = useState<MediaItem | null>(null);
+  const [shareModalState, setShareModalState] = useState<{
+    item: MediaItem;
+    initialTab?: 'share' | 'embed';
+  } | null>(null);
+  const [castTargetActor, setCastTargetActor] = useState<{
+    name?: string;
+    id?: string;
+  } | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const params = new URLSearchParams(window.location.search);
+    const personName = params.get('person') || undefined;
+    const personId = params.get('personId') || undefined;
+    if (!personName && !personId) return null;
+    return { name: personName, id: personId };
+  });
   const [allowMobileWeb, setAllowMobileWeb] = useState(false);
   const [isInstalledApp, setIsInstalledApp] = useState(() => isInstalledAppContext());
   const { verified: isAgeVerified } = useAgeVerification();
@@ -935,6 +970,10 @@ export default function App() {
       setDetailsItem(next.item);
       setActiveWatchChannel(next.liveChannel);
       setCatalogFilters(next.filters);
+      const params = new URLSearchParams(window.location.search);
+      const pName = params.get('person') || undefined;
+      const pId = params.get('personId') || undefined;
+      setCastTargetActor(pName || pId ? { name: pName, id: pId } : null);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
@@ -1108,6 +1147,7 @@ export default function App() {
     userNavigatedRef.current = true;
     setDetailsItem(null);
     setActiveWatchChannel(null);
+    setCastTargetActor(null);
     setActivePage(page);
     if (page === 'movies' || page === 'series' || page === 'anime' || page === 'short_drama') {
       setCatalogFilters({ ...DEFAULT_FILTERS });
@@ -1118,9 +1158,11 @@ export default function App() {
       series: '/series',
       anime: '/anime',
       short_drama: '/short-dramas',
+      cast: '/cast',
       live: '/live',
       search: '/search',
       saved: '/my-list',
+      embed: '/embed',
       admin: '/123/admin',
     };
     pushPath(pathMap[page]);
@@ -1242,9 +1284,11 @@ export default function App() {
       series: '/series',
       anime: '/anime',
       short_drama: '/short-dramas',
+      cast: '/cast',
       live: '/live',
       search: '/search',
       saved: '/my-list',
+      embed: '/embed',
       admin: '/123/admin',
     };
     pushPath(pathMap[activePage]);
@@ -1352,8 +1396,26 @@ export default function App() {
     [catalog]
   );
 
-  const handleShare = useCallback((item: MediaItem) => {
-    setShareModalItem(item);
+  const handleShare = useCallback((item: MediaItem, initialTab: 'share' | 'embed' = 'share') => {
+    setShareModalState({ item, initialTab });
+  }, []);
+
+  const handleOpenCastDirectory = useCallback((actorName?: string, actorId?: string) => {
+    userNavigatedRef.current = true;
+    setDetailsItem(null);
+    setActiveWatchChannel(null);
+    setActivePage('cast');
+    if (actorName || actorId) {
+      setCastTargetActor({ name: actorName, id: actorId });
+      const params = new URLSearchParams();
+      if (actorName) params.set('person', actorName);
+      if (actorId) params.set('personId', actorId);
+      pushPath(`/cast?${params.toString()}`);
+    } else {
+      setCastTargetActor(null);
+      pushPath('/cast');
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   const handleShareLiveChannel = useCallback(async (channel: LiveChannel) => {
@@ -1540,6 +1602,15 @@ export default function App() {
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
 
+  // Standalone Embeddable Player (/embed/:token or /embed/live/:token) — zero shell chrome, bypasses mobile gate & splash
+  if (activePage === 'embed') {
+    return (
+      <Suspense fallback={<div className="h-[100dvh] w-screen bg-black" />}>
+        <EmbedPlayerView />
+      </Suspense>
+    );
+  }
+
   if (isMobileViewport && !allowMobileWeb && !isInstalledApp) {
     return (
       <MobileAppLanding
@@ -1608,6 +1679,7 @@ export default function App() {
                 onDownloadSelectedEpisodes={handleDownloadSelectedEpisodes}
                 onSaveFileToDevice={handleSaveFileToDevice}
                 onShare={handleShare}
+                onOpenCastPerson={handleOpenCastDirectory}
               />
             ) : (
               <>
@@ -1695,6 +1767,23 @@ export default function App() {
                   />
                 )}
 
+                {activePage === 'cast' && (
+                  <CastDirectoryView
+                    catalog={enrichedCatalog}
+                    language={language}
+                    savedIds={savedIds}
+                    initialActorName={castTargetActor?.name}
+                    initialActorId={castTargetActor?.id}
+                    onClearInitialActor={() => {
+                      setCastTargetActor(null);
+                      pushPath('/cast');
+                    }}
+                    onOpenDetails={handleOpenDetails}
+                    onPlay={handleOpenPlay}
+                    onToggleSave={handleToggleSave}
+                  />
+                )}
+
                 {activePage === 'search' && (
                   <SearchView
                     catalog={catalog}
@@ -1706,6 +1795,7 @@ export default function App() {
                     onPlay={handleOpenPlay}
                     onToggleSave={handleToggleSave}
                     onSelectChannel={handleSelectChannel}
+                    onOpenCastDirectory={handleOpenCastDirectory}
                   />
                 )}
 
@@ -1802,6 +1892,13 @@ export default function App() {
               className="hover:text-zinc-300 transition-colors"
             >
               {navCopy.anime}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleNavigate('cast')}
+              className="hover:text-zinc-300 transition-colors"
+            >
+              {navCopy.cast}
             </button>
             <button
               type="button"
@@ -1913,12 +2010,13 @@ export default function App() {
         </Suspense>
       )}
 
-      {shareModalItem && (
+      {shareModalState && (
         <Suspense fallback={null}>
           <ShareTitleModal
-            item={shareModalItem}
+            item={shareModalState.item}
+            initialTab={shareModalState.initialTab}
             language={language}
-            onClose={() => setShareModalItem(null)}
+            onClose={() => setShareModalState(null)}
           />
         </Suspense>
       )}
@@ -1928,7 +2026,7 @@ export default function App() {
         !(playerState && !isPlayerMinimized) &&
         !pendingAudioChoice &&
         !showAppDownload &&
-        !shareModalItem &&
+        !shareModalState &&
         activePage !== 'admin' && (
           <Suspense fallback={null}>
             <FloatingNeliAI

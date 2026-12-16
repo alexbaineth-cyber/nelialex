@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { LanguageCode, LiveChannel, MediaItem } from '../types/media';
 import { NeliBrandWordmark, NeliLogoMark, PosterVisual } from './BrandMark';
-import { PWAInstallButton } from './PWAInstallButton';
 import {
   DeepLinkTarget,
   attemptAutoLaunchNeliPlayApp,
@@ -321,38 +320,33 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2 pt-0.5">
+            <div className="space-y-2.5 pt-0.5">
+              <p className="text-xs font-medium text-zinc-300 leading-relaxed">
+                {isSw
+                  ? 'Pakua NeliPlay App kutazama chaneli hii ya Live TV moja kwa moja ndani ya app.'
+                  : 'Watch this live channel in the NeliPlay App — download our app to stream now.'}
+              </p>
+
               <a
-                href={appLaunchHref}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white shadow-lg transition-colors min-h-[46px]"
+                href={releaseInfo.apkDownloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={releaseInfo.apkName || undefined}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white shadow-lg transition-colors min-h-[48px]"
               >
-                <ExternalLink className="h-4 w-4 shrink-0" />
-                <span>{isSw ? 'Fungua Ndani ya NeliPlay App' : 'Open Directly in NeliPlay App'}</span>
+                <Download className="h-4 w-4 shrink-0" />
+                <span>{isSw ? 'Pakua NeliPlay App' : 'Download NeliPlay App'}</span>
               </a>
 
-              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
-                {onVisitWebsite && (
-                  <button
-                    type="button"
-                    onClick={onVisitWebsite}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-3 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
-                  >
-                    <Tv className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isSw ? 'Tazama Kwenye Simu' : 'Watch Live Here'}</span>
-                  </button>
-                )}
-
-                <a
-                  href={releaseInfo.apkDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download={releaseInfo.apkName || undefined}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/8 hover:bg-white/14 px-3 py-2.5 text-xs font-semibold text-white min-h-[42px] transition-colors"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
-                  <span>{isSw ? 'Pakua App (APK)' : 'Download APK'}</span>
-                </a>
-              </div>
+              <a
+                href={appLaunchHref}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/14 bg-white/8 hover:bg-white/14 px-4 py-2.5 text-xs font-semibold text-white transition-colors min-h-[44px]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {isSw ? 'Tayari unayo? Fungua Kwenye NeliPlay App' : 'Already have it? Open in NeliPlay App'}
+                </span>
+              </a>
             </div>
           </section>
         )}
@@ -385,49 +379,33 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2 pt-0.5">
+            <div className="space-y-2.5 pt-0.5">
+              <p className="text-xs font-medium text-zinc-300 leading-relaxed">
+                {isSw
+                  ? 'Ili kutazama filamu hii kwenye simu yako, pakua NeliPlay App sasa.'
+                  : 'Watch this movie in the NeliPlay App — download our app to watch now.'}
+              </p>
+
               <a
-                href={appLaunchHref}
-                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white shadow-lg transition-colors min-h-[46px]"
+                href={releaseInfo.apkDownloadUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                download={releaseInfo.apkName || undefined}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white shadow-lg transition-colors min-h-[48px]"
               >
-                <ExternalLink className="h-4 w-4 shrink-0" />
-                <span>
-                  {isSw ? 'Fungua Moja kwa Moja Ndani ya App' : 'Open Directly in NeliPlay App'}
-                </span>
+                <Download className="h-4 w-4 shrink-0" />
+                <span>{isSw ? 'Pakua NeliPlay App' : 'Download NeliPlay App'}</span>
               </a>
 
-              <div className="grid grid-cols-1 min-[360px]:grid-cols-2 gap-2">
-                <a
-                  href={releaseInfo.apkDownloadUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  download={releaseInfo.apkName || undefined}
-                  className="flex items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/8 hover:bg-white/14 px-3 py-2.5 text-xs font-semibold text-white min-h-[42px] transition-colors"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
-                  <span>{isSw ? 'Pakua NeliPlay App' : 'Download APK'}</span>
-                </a>
-
-                {onVisitWebsite ? (
-                  <button
-                    type="button"
-                    onClick={onVisitWebsite}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-3 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
-                  >
-                    <Globe className="h-3.5 w-3.5 shrink-0" />
-                    <span>{isSw ? 'Tazama Hapa' : 'Watch on Web'}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={handleCopyWebsiteUrl}
-                    className="flex items-center justify-center gap-1.5 rounded-lg bg-white text-[#09090D] hover:bg-zinc-200 px-3 py-2.5 text-xs font-bold min-h-[42px] transition-colors"
-                  >
-                    <Copy className="h-3.5 w-3.5 shrink-0" />
-                    <span>{copiedUrl ? 'Copied' : isSw ? 'Nakili Link' : 'Website URL'}</span>
-                  </button>
-                )}
-              </div>
+              <a
+                href={appLaunchHref}
+                className="flex w-full items-center justify-center gap-2 rounded-lg border border-white/14 bg-white/8 hover:bg-white/14 px-4 py-2.5 text-xs font-semibold text-white transition-colors min-h-[44px]"
+              >
+                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {isSw ? 'Tayari unayo? Fungua Kwenye NeliPlay App' : 'Already have it? Open in NeliPlay App'}
+                </span>
+              </a>
 
               <div className="flex items-center justify-between gap-2 rounded-md border border-white/8 bg-[#0B0B10] px-3 py-1.5 text-[11px] text-zinc-400">
                 <span className="truncate font-mono-tabular">{currentWebsiteDisplay}</span>
@@ -508,18 +486,8 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
                 className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] active:scale-[0.99] px-5 py-3.5 text-sm font-bold text-white shadow-lg transition-all min-h-[48px]"
               >
                 <Download className="h-4.5 w-4.5 shrink-0" />
-                <span>
-                  {releaseInfo.hasDirectApk && releaseInfo.tagName
-                    ? isSw
-                      ? `Pakua App Sasa (${releaseInfo.tagName})`
-                      : `Official Download (${releaseInfo.tagName})`
-                    : isSw
-                    ? 'Pakua App Moja kwa Moja'
-                    : 'Direct Install NeliPlay APK'}
-                </span>
+                <span>{isSw ? 'Pakua NeliPlay App' : 'Download NeliPlay App'}</span>
               </a>
-
-              <PWAInstallButton variant="card" />
 
               <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-zinc-400">
                 <span className="inline-flex items-center gap-1.5">

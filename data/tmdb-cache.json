@@ -1,12 +1,14 @@
 {
   "hn-202253": {
     "tmdbId": null,
-    "matchedAt": 1796891244443,
+    "querySignature": "movie:2026:assassinate my husband? that'll cost extra!|cishafujundejiaqian|刺杀夫君？得加钱！",
+    "matchedAt": 1797378658032,
     "status": "unmatched"
   },
   "hn-202252": {
     "tmdbId": null,
-    "matchedAt": 1796891244540,
+    "querySignature": "movie:2026:king of feng shui: season 2|fengshuizhiwangdierji|风水之王第二季",
+    "matchedAt": 1797378658320,
     "status": "unmatched"
   },
   "hn-153405": {
@@ -52,7 +54,8 @@
   },
   "hn-202250": {
     "tmdbId": null,
-    "matchedAt": 1796891245264,
+    "querySignature": "movie:2026:the young lady gives too much: season 3|daxiaojietageidetaiduoliaodisanji|大小姐她给的太多了第三季",
+    "matchedAt": 1797378658613,
     "status": "unmatched"
   },
   "hn-198643": {
@@ -78,12 +81,14 @@
   },
   "hn-202248": {
     "tmdbId": null,
-    "matchedAt": 1796891245719,
+    "querySignature": "movie:2026:sleepless spring mountain|chunshanbumian|春山不眠",
+    "matchedAt": 1797378654025,
     "status": "unmatched"
   },
   "hn-202247": {
     "tmdbId": null,
-    "matchedAt": 1796891245815,
+    "querySignature": "movie:2026:phoenix reborn: an empress in the modern city|fenghuanjinchaozhidayuhuanghoudedushiriji|凤还今朝之大虞皇后的都市日记",
+    "matchedAt": 1797378654310,
     "status": "unmatched"
   },
   "hn-202246": {
@@ -107,12 +112,14 @@
   },
   "hn-202244": {
     "tmdbId": null,
-    "matchedAt": 1796891246195,
+    "querySignature": "movie:2026:madam, your secret identities are exposed|furennindemajiacangbuzhula|夫人，您的马甲藏不住啦",
+    "matchedAt": 1797378654597,
     "status": "unmatched"
   },
   "hn-202243": {
     "tmdbId": null,
-    "matchedAt": 1796891246291,
+    "querySignature": "movie:2026:the boldest censor has one mission|diyizhichenzhibanyijianshi|第一直臣只办一件事",
+    "matchedAt": 1797378658900,
     "status": "unmatched"
   },
   "hn-201507": {
@@ -137,7 +144,8 @@
   },
   "hn-202240": {
     "tmdbId": null,
-    "matchedAt": 1796891246827,
+    "querySignature": "movie:2026:husband breaks vow and takes concubine, i write a divorce letter and head south|fujunhuiyuenaqiewoyizhihelifujiangnan|夫君毁约纳妾，我一纸和离赴江南",
+    "matchedAt": 1797378659190,
     "status": "unmatched"
   },
   "hn-199136": {
@@ -415,7 +423,8 @@
   },
   "hn-201428": {
     "tmdbId": null,
-    "matchedAt": 1796892413992,
+    "querySignature": "series:2026:creepy descent: i became a mobile sanctuary|guiyijianglinwochengliaoyidongbihusuo|诡异降临：我成了移动庇护所",
+    "matchedAt": 1797378755474,
     "status": "unmatched"
   },
   "hn-200543": {
@@ -1071,7 +1080,8 @@
   },
   "hn-202357": {
     "tmdbId": null,
-    "matchedAt": 1796977446864,
+    "querySignature": "movie:2026:a fleeting glance, a vow for eternity|chujianjinghongxulaishixiangshou|初见惊鸿，许来世相守",
+    "matchedAt": 1797378656720,
     "status": "unmatched"
   },
   "hn-202356": {
@@ -1101,8 +1111,8 @@
   },
   "hn-155869": {
     "tmdbId": null,
-    "querySignature": "movie:2026:the culinary god consort is not to be trifled with|chushenwangfeibuhaore|厨神王妃不好惹",
-    "matchedAt": 1797254861531,
+    "querySignature": "movie:2026:don't mess with the culinary princess|chushenwangfeibuhaore|厨神王妃不好惹",
+    "matchedAt": 1797378688045,
     "status": "unmatched"
   },
   "hn-202351": {
@@ -1486,7 +1496,8 @@
   },
   "hn-202302": {
     "tmdbId": null,
-    "matchedAt": 1796977499416,
+    "querySignature": "series:2026:conquering bosses in the world of urban legends|wozaiguaitanshijiegonglueboss|我在怪谈世界攻略boss",
+    "matchedAt": 1797378754924,
     "status": "unmatched"
   },
   "hn-202301": {
@@ -1983,7 +1994,8 @@
   },
   "hn-202477": {
     "tmdbId": null,
-    "matchedAt": 1797108333352,
+    "querySignature": "movie:2026:he sheds his cold armor for her|taweitaxiexialengyingkaijia|他为她卸下冷硬铠甲",
+    "matchedAt": 1797378655647,
     "status": "unmatched"
   },
   "hn-202476": {
@@ -2007,13 +2019,28 @@
     "status": "unmatched"
   },
   "hn-202473": {
-    "tmdbId": null,
-    "matchedAt": 1797108357441,
-    "status": "unmatched"
+    "tmdbId": 1339210,
+    "mediaType": "movie",
+    "title": "Affection",
+    "originalTitle": "Affection",
+    "originalLanguage": "English",
+    "overview": "Afflicted by a mysterious condition that resets her memory, Ellie becomes trapped in a cyclical nightmare with a man who claims to be her husband. She soon must uncover the horrifying truth of her existence—before she forgets it all again.",
+    "poster": "https://image.tmdb.org/t/p/w500/3b3wC8JFjURlMsFj9gqbv0SyTJs.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/a7VEgrESjAnoAUgonPEDXkzol2f.jpg",
+    "genres": [
+      "Horror",
+      "Sci-Fi"
+    ],
+    "year": 2026,
+    "rating": 5.5,
+    "querySignature": "movie:2026:affection|yongqing|用情",
+    "matchedAt": 1797378651666,
+    "status": "matched"
   },
   "hn-202472": {
     "tmdbId": null,
-    "matchedAt": 1797108357450,
+    "querySignature": "movie:2026:supreme crown prince season 2|jipinhuangtaizidi2ji|极品皇太子第二季",
+    "matchedAt": 1797378655934,
     "status": "unmatched"
   },
   "hn-202470": {
@@ -2023,7 +2050,8 @@
   },
   "hn-202469": {
     "tmdbId": null,
-    "matchedAt": 1797108357465,
+    "querySignature": "movie:2026:wishing you sunshine|xunixiangyang|许你向阳",
+    "matchedAt": 1797378651948,
     "status": "unmatched"
   },
   "hn-202468": {
@@ -2033,17 +2061,20 @@
   },
   "hn-202467": {
     "tmdbId": null,
-    "matchedAt": 1797108357579,
+    "querySignature": "movie:2026:only you|xiaoyeyeyao|小也也要",
+    "matchedAt": 1797378652239,
     "status": "unmatched"
   },
   "hn-202466": {
     "tmdbId": null,
-    "matchedAt": 1797108357677,
+    "querySignature": "movie:2026:seventies young bride, backed by in-laws to reach the top|qilingxiaoxifupojiachengyaobubugao|七零小媳妇，婆家撑腰步步高",
+    "matchedAt": 1797378652539,
     "status": "unmatched"
   },
   "hn-202465": {
     "tmdbId": null,
-    "matchedAt": 1797108357775,
+    "querySignature": "movie:2026:riding the moon with you|yujunchaochaofumingyue|与君朝朝赴明月",
+    "matchedAt": 1797378656234,
     "status": "unmatched"
   },
   "hn-202464": {
@@ -2053,12 +2084,14 @@
   },
   "hn-202463": {
     "tmdbId": null,
-    "matchedAt": 1797108357879,
+    "querySignature": "movie:2026:seeing you as home|jiannirugui|见你如归",
+    "matchedAt": 1797378652821,
     "status": "unmatched"
   },
   "hn-202462": {
     "tmdbId": null,
-    "matchedAt": 1797108357887,
+    "querySignature": "movie:2026:hidden under the wig at reunion lies the truth of the past farewell|zhongfengshidejiafaxiacangzhuodangnianlibiedezhenxiang|重逢时的假发下，藏着当年离别的真相",
+    "matchedAt": 1797378653547,
     "status": "unmatched"
   },
   "hn-202461": {
@@ -3219,14 +3252,14 @@
   },
   "hn-202458": {
     "tmdbId": null,
-    "querySignature": "movie:2026:infinite disciple return: disciples, please be more reserved|shoutuwuxianfanhuantudimenjinchiyidian|收徒无线返还，徒弟们矜持一点",
-    "matchedAt": 1797254861413,
+    "querySignature": "movie:2026:infinite returns: behave, my disciples!|shoutuwuxianfanhuantudimenjinchiyidian|收徒无线返还，徒弟们矜持一点",
+    "matchedAt": 1797378687935,
     "status": "unmatched"
   },
   "hn-202457": {
     "tmdbId": null,
-    "querySignature": "movie:2026:deep love of the cinnabar spot|qingshenzhushaluo|情深朱砂落",
-    "matchedAt": 1797254861040,
+    "querySignature": "movie:2026:cinnabar mark of deep love|qingshenzhushaluo|情深朱砂落",
+    "matchedAt": 1797378687106,
     "status": "unmatched"
   },
   "hn-202456": {
@@ -3602,8 +3635,8 @@
   },
   "hn-202044": {
     "tmdbId": null,
-    "querySignature": "series:2026:switch jeju life|qiehuanbajizhoushenghuo|切换吧济州生活",
-    "matchedAt": 1797254870629,
+    "querySignature": "series:2026:switch to jeju life|qiehuanbajizhoushenghuo|切换吧济州生活",
+    "matchedAt": 1797378689489,
     "status": "unmatched"
   },
   "hn-153587": {
@@ -3627,8 +3660,8 @@
   },
   "hn-153366": {
     "tmdbId": null,
-    "querySignature": "series:2022:dee's talk 2026|xiaojiebuxidi2026|小姐不熙娣2026",
-    "matchedAt": 1797251960876,
+    "querySignature": "series:2022:miss sis 2026|xiaojiebuxidi2026|小姐不熙娣2026",
+    "matchedAt": 1797378689769,
     "status": "unmatched"
   },
   "hn-202626": {
@@ -3754,26 +3787,26 @@
   },
   "hn-202613": {
     "tmdbId": null,
-    "querySignature": "movie:2026:december 13, 2026-27 ligue 1: le havre vs. le mans|12yue13ri2627saijifajialiansaileafuervslemang|12月13日26-27赛季法甲联赛勒阿弗尔vs勒芒",
-    "matchedAt": 1797252197435,
+    "querySignature": "movie:2026:december 13 26-27 ligue 1: le havre vs. le mans|12yue13ri2627saijifajialiansaileafuervslemang|12月13日26-27赛季法甲联赛勒阿弗尔vs勒芒",
+    "matchedAt": 1797378693469,
     "status": "unmatched"
   },
   "hn-202612": {
     "tmdbId": null,
-    "querySignature": "movie:2026:december 13, 2026-27 ligue 1: brest vs. troyes|12yue13ri2627saijifajialiansaibuleisitevsteluwa|12月13日26-27赛季法甲联赛布雷斯特vs特鲁瓦",
-    "matchedAt": 1797252197555,
+    "querySignature": "movie:2026:december 13 26-27 ligue 1: brest vs. troyes|12yue13ri2627saijifajialiansaibuleisitevsteluwa|12月13日26-27赛季法甲联赛布雷斯特vs特鲁瓦",
+    "matchedAt": 1797378693805,
     "status": "unmatched"
   },
   "hn-202611": {
     "tmdbId": null,
-    "querySignature": "movie:2026:december 13, 2026-27 la liga: málaga vs. barcelona|12yue13ri2627saijixijialiansaimalajiavsbasailuona|12月13日26-27赛季西甲联赛马拉加vs巴塞罗那",
-    "matchedAt": 1797252197669,
+    "querySignature": "movie:2026:december 13 26-27 la liga: malaga vs. barcelona|12yue13ri2627saijixijialiansaimalajiavsbasailuona|12月13日26-27赛季西甲联赛马拉加vs巴塞罗那",
+    "matchedAt": 1797378694509,
     "status": "unmatched"
   },
   "hn-202610": {
     "tmdbId": null,
-    "querySignature": "movie:2026:december 13, 2026-27 premier league: manchester city vs. chelsea|12yue13ri2627saijiyingchaoliansaimanchengvsqieerxi|12月13日26-27赛季英超联赛曼城vs切尔西",
-    "matchedAt": 1797252197785,
+    "querySignature": "movie:2026:december 13 26-27 premier league: manchester city vs. chelsea|12yue13ri2627saijiyingchaoliansaimanchengvsqieerxi|12月13日26-27赛季英超联赛曼城vs切尔西",
+    "matchedAt": 1797378694805,
     "status": "unmatched"
   },
   "hn-199606": {
@@ -3840,176 +3873,176 @@
   },
   "hn-202609": {
     "tmdbId": null,
-    "querySignature": "movie:2026:dongbeidayijiananyang|东北大姨嫁南洋",
-    "matchedAt": 1797252670724,
+    "querySignature": "movie:2026:a northeast aunt marries down south|dongbeidayijiananyang|东北大姨嫁南洋",
+    "matchedAt": 1797378636518,
     "status": "unmatched"
   },
   "hn-202608": {
     "tmdbId": null,
-    "querySignature": "movie:2026:biejiaojiejie2|别叫姐姐2",
-    "matchedAt": 1797252670911,
+    "querySignature": "movie:2026:don't call me big sister 2|biejiaojiejie2|别叫姐姐2",
+    "matchedAt": 1797378636835,
     "status": "unmatched"
   },
   "hn-202604": {
     "tmdbId": null,
-    "querySignature": "movie:2026:heguimilianshouzhibaquanjia|和闺蜜联手，制霸全家",
-    "matchedAt": 1797252671104,
+    "querySignature": "movie:2026:team up with my bestie to dominate the family|heguimilianshouzhibaquanjia|和闺蜜联手，制霸全家",
+    "matchedAt": 1797378637280,
     "status": "unmatched"
   },
   "hn-202603": {
     "tmdbId": null,
-    "querySignature": "movie:2026:gegege|哥！哥哥",
-    "matchedAt": 1797252671305,
+    "querySignature": "movie:2026:brother! older brother|gegege|哥！哥哥",
+    "matchedAt": 1797378637570,
     "status": "unmatched"
   },
   "hn-202601": {
     "tmdbId": null,
-    "querySignature": "movie:2026:jingjueshenchugushiwopianbuzouyuandingjieju|惊觉身处故事，我偏不走原定结局",
-    "matchedAt": 1797252671497,
+    "querySignature": "movie:2026:awakening in a story, i refuse the original ending|jingjueshenchugushiwopianbuzouyuandingjieju|惊觉身处故事，我偏不走原定结局",
+    "matchedAt": 1797378638440,
     "status": "unmatched"
   },
   "hn-202598": {
     "tmdbId": null,
-    "querySignature": "movie:2026:rujiayujiatingchaosheng|入嫁渔家听潮声",
-    "matchedAt": 1797252671688,
+    "querySignature": "movie:2026:marrying into a fisherman's home to hear the tides|rujiayujiatingchaosheng|入嫁渔家听潮声",
+    "matchedAt": 1797378638730,
     "status": "unmatched"
   },
   "hn-202594": {
     "tmdbId": null,
-    "querySignature": "movie:2026:beiqisudeerzi|被起诉的儿子",
-    "matchedAt": 1797252672392,
+    "querySignature": "movie:2026:the sued son|beiqisudeerzi|被起诉的儿子",
+    "matchedAt": 1797378639025,
     "status": "unmatched"
   },
   "hn-202589": {
     "tmdbId": null,
-    "querySignature": "movie:2026:luxiaojiegaodiaolizhiquangongsiduhuangliao|陆小姐高调离职，全公司都慌了",
-    "matchedAt": 1797252672593,
+    "querySignature": "movie:2026:miss lu resigns loudly, and the whole company panics|luxiaojiegaodiaolizhiquangongsiduhuangliao|陆小姐高调离职，全公司都慌了",
+    "matchedAt": 1797378639318,
     "status": "unmatched"
   },
   "hn-202588": {
     "tmdbId": null,
-    "querySignature": "movie:2026:liushisuizhengshichuangdenianji|六十岁，正是闯的年纪",
-    "matchedAt": 1797252672782,
+    "querySignature": "movie:2026:sixty is the age to hustle|liushisuizhengshichuangdenianji|六十岁，正是闯的年纪",
+    "matchedAt": 1797378646966,
     "status": "unmatched"
   },
   "hn-202584": {
     "tmdbId": null,
-    "querySignature": "movie:2026:hunsuimengxing|婚碎梦醒",
-    "matchedAt": 1797252672978,
+    "querySignature": "movie:2026:shattered marriage, waking from a dream|hunsuimengxing|婚碎梦醒",
+    "matchedAt": 1797378647026,
     "status": "unmatched"
   },
   "hn-202566": {
     "tmdbId": null,
-    "querySignature": "movie:2026:ercixiangaidefaze|二次相爱的法则",
-    "matchedAt": 1797252673163,
+    "querySignature": "movie:2026:the law of loving twice|ercixiangaidefaze|二次相爱的法则",
+    "matchedAt": 1797378647055,
     "status": "unmatched"
   },
   "hn-202551": {
     "tmdbId": null,
-    "querySignature": "movie:2026:yizhengyanwochengliaosudideqizi|一睁眼，我成了宿敌的妻子",
-    "matchedAt": 1797252673349,
+    "querySignature": "movie:2026:waking up, i became my archenemy's wife|yizhengyanwochengliaosudideqizi|一睁眼，我成了宿敌的妻子",
+    "matchedAt": 1797378647084,
     "status": "unmatched"
   },
   "hn-202550": {
     "tmdbId": null,
-    "querySignature": "movie:2026:shuanglijietouguniangbaruanmengxiaojiaderiziguohonghuo|爽利街头姑娘，把软萌小家的日子过红火",
-    "matchedAt": 1797252673536,
+    "querySignature": "movie:2026:a spunky street girl makes a cozy home flourish|shuanglijietouguniangbaruanmengxiaojiaderiziguohonghuo|爽利街头姑娘，把软萌小家的日子过红火",
+    "matchedAt": 1797378647175,
     "status": "unmatched"
   },
   "hn-202544": {
     "tmdbId": null,
-    "querySignature": "movie:2026:zaizhengyanjiangtaitaitaburenliao|再睁眼，姜太太她不忍了",
-    "matchedAt": 1797252673723,
+    "querySignature": "movie:2026:opening her eyes again, mrs. jiang refuses to endure it|zaizhengyanjiangtaitaitaburenliao|再睁眼，姜太太她不忍了",
+    "matchedAt": 1797378647200,
     "status": "unmatched"
   },
   "hn-202607": {
     "tmdbId": null,
-    "querySignature": "movie:2026:love at the twenty-fifth hour|aizaidiershiwuxiaoshi|爱在第二十五小时",
-    "matchedAt": 1797254860285,
+    "querySignature": "movie:2026:love in the 25th hour|aizaidiershiwuxiaoshi|爱在第二十五小时",
+    "matchedAt": 1797378685546,
     "status": "unmatched"
   },
   "hn-202606": {
     "tmdbId": null,
-    "querySignature": "movie:2026:flash marriage to a pampering master|shanhunjianliaogechongqikuang|闪婚捡了个宠妻狂",
-    "matchedAt": 1797254860390,
+    "querySignature": "movie:2026:flash marriage to a doting husband|shanhunjianliaogechongqikuang|闪婚捡了个宠妻狂",
+    "matchedAt": 1797378685656,
     "status": "unmatched"
   },
   "hn-202599": {
     "tmdbId": null,
-    "querySignature": "movie:2026:loving you by mistake|ainiyinchayangcuo|爱你，阴差阳错",
-    "matchedAt": 1797254860406,
+    "querySignature": "movie:2026:loving you by twists of fate|ainiyinchayangcuo|爱你，阴差阳错",
+    "matchedAt": 1797378685770,
     "status": "unmatched"
   },
   "hn-202597": {
     "tmdbId": null,
-    "querySignature": "movie:2026:enter the nanny, president cheng wins through his child|jiayouyuesaochengzongtafupingzigui|家有月嫂，程总他父凭子贵",
-    "matchedAt": 1797254860518,
+    "querySignature": "movie:2026:the ceo's live-in nanny|jiayouyuesaochengzongtafupingzigui|家有月嫂，程总他父凭子贵",
+    "matchedAt": 1797378685880,
     "status": "unmatched"
   },
   "hn-202593": {
     "tmdbId": null,
-    "querySignature": "movie:2026:the ambitious impoverished man insists on keeping me|shangjinpoluohufeiyaojiaocangwo|上进破落户非要娇藏我",
-    "matchedAt": 1797254860627,
+    "querySignature": "movie:2026:spoiled by my broke ex|shangjinpoluohufeiyaojiaocangwo|上进破落户非要娇藏我",
+    "matchedAt": 1797378686442,
     "status": "unmatched"
   },
   "hn-202592": {
     "tmdbId": null,
-    "querySignature": "movie:2026:my ex-boyfriend is cold outside, warm inside|qiannanyoutazuiyingxinruan|前男友他嘴硬心软",
-    "matchedAt": 1797254860754,
+    "querySignature": "movie:2026:my ex's secret soft spot|qiannanyoutazuiyingxinruan|前男友他嘴硬心软",
+    "matchedAt": 1797378686552,
     "status": "unmatched"
   },
   "hn-202590": {
     "tmdbId": null,
-    "querySignature": "movie:2026:cello meets pear ideal|datiqinyujianlixiangxing|大提琴遇见梨想型",
-    "matchedAt": 1797254860862,
+    "querySignature": "movie:2026:cello meets my ideal match|datiqinyujianlixiangxing|大提琴遇见梨想型",
+    "matchedAt": 1797378686662,
     "status": "unmatched"
   },
   "hn-202531": {
     "tmdbId": null,
-    "querySignature": "movie:2026:his loss of control|taxindongshikong|他，心动失控",
-    "matchedAt": 1797254860889,
+    "querySignature": "movie:2026:when his heart loses control|taxindongshikong|他，心动失控",
+    "matchedAt": 1797378686773,
     "status": "unmatched"
   },
   "hn-202530": {
     "tmdbId": null,
-    "querySignature": "movie:2026:obsessive craving 2026|tanlian2026|贪恋2026",
-    "matchedAt": 1797254860909,
+    "querySignature": "movie:2026:yearning 2026|tanlian2026|贪恋2026",
+    "matchedAt": 1797378686886,
     "status": "unmatched"
   },
   "hn-202523": {
     "tmdbId": null,
-    "querySignature": "movie:2026:my childhood sweetheart husband invites me for tea every day|zhumalaogongtiantianqingwohecha|竹马老公天天请我喝茶",
-    "matchedAt": 1797254860933,
+    "querySignature": "movie:2026:tea time with my rival husband|zhumalaogongtiantianqingwohecha|竹马老公天天请我喝茶",
+    "matchedAt": 1797378686996,
     "status": "unmatched"
   },
   "hn-202605": {
     "tmdbId": null,
     "querySignature": "movie:2026:return to origin|guiyuan|归元",
-    "matchedAt": 1797254861063,
+    "matchedAt": 1797378687215,
     "status": "unmatched"
   },
   "hn-202602": {
     "tmdbId": null,
-    "querySignature": "movie:2026:decree of the nine-thousand-year-old: please your majesty pass away|jiuqiansuiyouzhiqingbixiajiabeng|九千岁有旨，请陛下驾崩",
-    "matchedAt": 1797254861170,
+    "querySignature": "movie:2026:by order of the grand eunuch|jiuqiansuiyouzhiqingbixiajiabeng|九千岁有旨，请陛下驾崩",
+    "matchedAt": 1797378687327,
     "status": "unmatched"
   },
   "hn-202600": {
     "tmdbId": null,
-    "querySignature": "movie:2026:beifengguixusanqiannian|被封归墟三千年",
-    "matchedAt": 1797254849399,
+    "querySignature": "movie:2026:sealed in the abyss for 3,000 years|beifengguixusanqiannian|被封归墟三千年",
+    "matchedAt": 1797378687612,
     "status": "unmatched"
   },
   "hn-202546": {
     "tmdbId": null,
-    "querySignature": "movie:2026:peach ashes|taojin|桃烬",
-    "matchedAt": 1797254861189,
+    "querySignature": "movie:2026:ashes of the peach blossom|taojin|桃烬",
+    "matchedAt": 1797378687721,
     "status": "unmatched"
   },
   "hn-202540": {
     "tmdbId": null,
-    "querySignature": "movie:2026:heavenly mandate diviner|tianmingxiangshi|天命相师",
-    "matchedAt": 1797254861292,
+    "querySignature": "movie:2026:the fated diviner|tianmingxiangshi|天命相师",
+    "matchedAt": 1797378687827,
     "status": "unmatched"
   },
   "hn-141730": {
@@ -4031,8 +4064,8 @@
   },
   "hn-141697": {
     "tmdbId": null,
-    "querySignature": "series:2024:strongest immortal lord chen beixuan season 4: motion comic|zuiqiangxianzunchenbeixuandi4jidongtaiman|最强仙尊陈北玄 第四季·动态漫",
-    "matchedAt": 1797254861639,
+    "querySignature": "series:2024:zuiqiangxianzunchenbeixuandi4jidongtaiman|最强仙尊陈北玄 第四季·动态漫",
+    "matchedAt": 1797378754331,
     "status": "unmatched"
   },
   "hn-202587": {
@@ -4206,6 +4239,92 @@
     "rating": 6.7,
     "querySignature": "movie:2026:dongtuzhuiji|冻土追击",
     "matchedAt": 1797254849999,
+    "status": "matched"
+  },
+  "hn-202542": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:taming the wild colors|shiyexunse|拾野驯色",
+    "matchedAt": 1797378647396,
+    "status": "unmatched"
+  },
+  "hn-202541": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:hidden dragon, concealed blade|yinlongcangfeng|隐龙藏锋",
+    "matchedAt": 1797378647683,
+    "status": "unmatched"
+  },
+  "hn-202539": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:out of control, out of control trade|shikongshikongjiaoyi|失控，失控交易",
+    "matchedAt": 1797378648017,
+    "status": "unmatched"
+  },
+  "hn-202537": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:entering a prestigious school, i work and study to steadily chase my dreams|yuanmengmingxiaohouwoqingongjianxuetashizhumeng|圆梦名校后，我勤工俭学踏实逐梦",
+    "matchedAt": 1797378649059,
+    "status": "unmatched"
+  },
+  "hn-202536": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:secretary wu's time management|wumishudeshijianguanli|邬秘书的时间管理",
+    "matchedAt": 1797378649342,
+    "status": "unmatched"
+  },
+  "hn-202535": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:moonlight falls, she becomes the new flame|yueguangqingluotachengxinhuan|月光倾落，她成新欢",
+    "matchedAt": 1797378649628,
+    "status": "unmatched"
+  },
+  "hn-202162": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:bestie's private confession accidentally sent to the prince|guimisifanghuawufageiwangyeliao|闺蜜私房话误发给王爷了",
+    "matchedAt": 1797378659548,
+    "status": "unmatched"
+  },
+  "hn-202161": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:the marquis manor matriarch only wants to make money|houfuzhumuzhixianggaoqian|侯府主母只想搞钱",
+    "matchedAt": 1797378659883,
+    "status": "unmatched"
+  },
+  "hn-202141": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:the capital's number one playboy|jingchengdiyiwanku|京城第一纨绔",
+    "matchedAt": 1797378660179,
+    "status": "unmatched"
+  },
+  "hn-202095": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:pear blossoms falling through the passing years|liunianchaomulihualuo|流年朝暮梨花落",
+    "matchedAt": 1797378660477,
+    "status": "unmatched"
+  },
+  "hn-199347": {
+    "tmdbId": null,
+    "querySignature": "series:2026:urban legends chronicle|dushiguaitanlu|都市怪谈录",
+    "matchedAt": 1797378754615,
+    "status": "unmatched"
+  },
+  "hn-141723": {
+    "tmdbId": 259844,
+    "mediaType": "tv",
+    "title": "Lingwu Continent",
+    "originalTitle": "灵武大陆",
+    "originalLanguage": "Mandarin",
+    "overview": "灵武大陆，一个灵力和武魂并存的世界，灵修一念动山河，武者徒手撕天地。星辰镇昔日天才辰天，十岁后武魂沉寂、灵海枯竭，自此沦为家族废物，受尽他人冷眼。在一次生死搏斗中，辰天掉下悬崖，误入上古剑帝布置的大阵，在天书力量的作用下觉醒了灵武双修体质，同时还得到一份陌生的记忆和一枚神秘的储物戒指，从此逆境崛起，破天道掌轮回，终渡帝劫桎梏，问鼎灵武大陆！",
+    "poster": "https://image.tmdb.org/t/p/w500/dKm6tbjFXdgOODSfBMzqbQNoL9y.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/5xE4GyEF6sIb08lJLq0a8LibfKu.jpg",
+    "genres": [
+      "Animation",
+      "Action & Adventure",
+      "Sci-Fi & Fantasy"
+    ],
+    "year": 2024,
+    "rating": 7.7,
+    "querySignature": "series:2024:lingwudalu|灵武大陆",
+    "matchedAt": 1797378755194,
     "status": "matched"
   }
 }

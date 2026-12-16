@@ -554,6 +554,12 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
     verifiedContentType: classification.contentType,
   });
 
+  const actorNames = String(raw.vod_actor || '')
+    .split(/[,/、|，]+/)
+    .map((s) => stripHtmlTags(s).trim())
+    .filter((s) => s.length >= 2 && !/^(内详|未知|暂无|n\/a|na|unknown)$/i.test(s))
+    .slice(0, 12);
+
   const epCount = episodes?.length || Number(raw.vod_total || 1) || 1;
   const durationMin = classification.contentType === 'short_drama' ? 3 : classification.kind === 'series' ? 42 : 98;
   const durationLabel =
@@ -606,6 +612,7 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
     synopsisEn: displaySynopsis,
     synopsisSw: `${displayTitle} (${yearNum}) — Tazama kwenye NeliPlay.`,
     originalSynopsis: cleanSynopsis || undefined,
+    actorNames: actorNames.length > 0 ? actorNames : undefined,
     episodes,
     totalEpisodes: epCount,
     remarks: stripHtmlTags(raw.vod_remarks) || undefined,

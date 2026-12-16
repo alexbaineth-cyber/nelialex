@@ -53,6 +53,7 @@ interface SearchViewProps {
   onPlay: (item: MediaItem, episodeId?: string) => void;
   onToggleSave: (mediaId: string) => void;
   onSelectChannel: (channelId: string) => void;
+  onOpenCastDirectory?: (actorName?: string, actorId?: string) => void;
 }
 
 export const SearchView: React.FC<SearchViewProps> = ({
@@ -65,6 +66,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
   onPlay,
   onToggleSave,
   onSelectChannel,
+  onOpenCastDirectory,
 }) => {
   const t = UI_COPY[language].search;
   const catalogCopy = UI_COPY[language].catalog;
@@ -678,15 +680,30 @@ export const SearchView: React.FC<SearchViewProps> = ({
 
           {matchingCast.length > 0 && (
             <div className="space-y-4">
-              <h2 className="font-display text-lg font-bold text-white">{t.cast}</h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="font-display text-lg font-bold text-white">{t.cast}</h2>
+                {onOpenCastDirectory && (
+                  <button
+                    type="button"
+                    onClick={() => onOpenCastDirectory()}
+                    className="text-xs font-semibold text-[#F41E83] hover:text-white transition-colors"
+                  >
+                    {UI_COPY[language].sections.seeAll}
+                  </button>
+                )}
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {matchingCast.map((actor) => (
                   <button
                     key={actor.id}
                     type="button"
                     onClick={() => {
-                      setActiveTab('all');
-                      setQuery(actor.name);
+                      if (onOpenCastDirectory) {
+                        onOpenCastDirectory(actor.name, actor.id);
+                      } else {
+                        setActiveTab('all');
+                        setQuery(actor.name);
+                      }
                     }}
                     className="text-left hover:opacity-90 transition-opacity"
                   >

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Clapperboard, Download, Film, Globe, Home, LogIn, Radio, Search, Sparkles, Tv, User as UserIcon } from 'lucide-react';
+import { Check, Clapperboard, Download, Film, Globe, LogIn, Radio, Search, Sparkles, Tv } from 'lucide-react';
 import { User } from 'firebase/auth';
 import { LanguageCode, PageView } from '../types/media';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
@@ -42,33 +42,30 @@ export const Header: React.FC<HeaderProps> = ({
   }, [langMenuOpen]);
 
   const desktopNavItems: { id: PageView; label: string }[] = [
-    { id: 'home', label: t.home },
     { id: 'movies', label: t.movies },
     { id: 'series', label: t.series },
     { id: 'short_drama', label: t.shortDrama },
     { id: 'anime', label: t.anime },
     { id: 'live', label: t.live },
-    { id: 'saved', label: t.saved },
   ];
 
   const mobileNavItems: { id: PageView; label: string; icon: React.ReactNode }[] = [
-    { id: 'home', label: t.home, icon: <Home className="h-4.5 w-4.5" /> },
-    { id: 'movies', label: t.movies, icon: <Film className="h-4.5 w-4.5" /> },
-    { id: 'series', label: t.series, icon: <Tv className="h-4.5 w-4.5" /> },
-    { id: 'short_drama', label: 'Shorts', icon: <Clapperboard className="h-4.5 w-4.5" /> },
-    { id: 'anime', label: t.anime, icon: <Sparkles className="h-4.5 w-4.5" /> },
-    { id: 'live', label: t.live, icon: <Radio className="h-4.5 w-4.5" /> },
-    { id: 'saved', label: t.saved, icon: <UserIcon className="h-4.5 w-4.5" /> },
+    { id: 'movies', label: t.movies, icon: <Film className="h-4 w-4" /> },
+    { id: 'series', label: t.series, icon: <Tv className="h-4 w-4" /> },
+    { id: 'short_drama', label: 'Shorts', icon: <Clapperboard className="h-4 w-4" /> },
+    { id: 'anime', label: t.anime, icon: <Sparkles className="h-4 w-4" /> },
+    { id: 'live', label: t.live, icon: <Radio className="h-4 w-4" /> },
   ];
 
   return (
     <>
       <header className="fixed top-0 left-0 right-0 z-40 pt-safe bg-[#09090D]/90 backdrop-blur-md border-b border-white/6 select-none">
         <div className="mx-auto flex h-14 md:h-16 max-w-[1440px] items-center justify-between gap-4 lg:gap-8 px-3 sm:px-6 lg:px-10">
-          {/* Zone 1: NeliPlay Brand Mark */}
+          {/* Zone 1: NeliPlay Brand Mark (Tap for Home) */}
           <button
             type="button"
             onClick={() => onNavigate('home')}
+            aria-label={t.home}
             className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] rounded-md py-1 min-h-[40px]"
           >
             <NeliLogoMark size={26} />
@@ -200,8 +197,9 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('saved')}
-                aria-label={user.displayName || user.email || 'User'}
-                className={`inline-flex items-center gap-2 rounded-full p-1 sm:pr-3 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
+                title={user.displayName || user.email || t.saved}
+                aria-label={`${t.saved} (${user.displayName || user.email || 'User'})`}
+                className={`inline-flex items-center gap-2 rounded-full p-1 min-[400px]:pr-3 text-xs sm:text-sm font-semibold text-white transition-colors whitespace-nowrap shrink-0 min-h-[36px] ${
                   activePage === 'saved'
                     ? 'bg-[#F41E83]'
                     : 'bg-white/10 hover:bg-white/15 border border-white/15'
@@ -220,8 +218,8 @@ export const Header: React.FC<HeaderProps> = ({
                     {(user.displayName || user.email || 'U')[0].toUpperCase()}
                   </span>
                 )}
-                <span className="hidden sm:inline max-w-[96px] lg:max-w-[120px] truncate">
-                  {user.displayName || user.email?.split('@')[0] || 'User'}
+                <span className="hidden min-[400px]:inline max-w-[110px] truncate">
+                  {t.saved}
                 </span>
               </button>
             ) : (
@@ -243,7 +241,7 @@ export const Header: React.FC<HeaderProps> = ({
         aria-label="Mobile Navigation"
         className="md:hidden fixed bottom-0 left-0 right-0 z-40 pb-safe border-t border-white/10 bg-[#0A0A0F]/95 backdrop-blur-md select-none"
       >
-        <div className="grid grid-cols-7 h-[60px] items-center px-1">
+        <div className="grid grid-cols-5 h-[60px] items-center px-1">
           {mobileNavItems.map((item) => {
             const isActive = activePage === item.id;
             return (
@@ -251,14 +249,14 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-[40px] px-0.5 rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
+                className={`relative flex flex-col items-center justify-center min-h-[44px] min-w-0 px-0.5 rounded-md transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F41E83] ${
                   isActive ? 'text-[#F41E83]' : 'text-zinc-500 hover:text-zinc-300'
                 }`}
               >
                 <span className="relative inline-flex items-center justify-center">
                   {item.icon}
                 </span>
-                <span className="mt-0.5 text-[10px] leading-tight font-medium tracking-tight truncate max-w-full">
+                <span className="mt-0.5 text-[9.5px] leading-tight font-medium tracking-tight truncate max-w-full">
                   {item.label}
                 </span>
               </button>

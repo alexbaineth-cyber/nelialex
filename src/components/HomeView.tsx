@@ -12,6 +12,7 @@ import {
   Radio,
   ShieldCheck,
   Trash2,
+  Users,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -145,6 +146,26 @@ const StudioLogoRenderer: React.FC<{ id: string }> = ({ id }) => {
           Paramount<span className="not-italic font-black text-[#3B82F6] ml-0.5">+</span>
         </span>
       );
+    case 'baynith':
+      return (
+        <span className="inline-flex items-baseline gap-1.5">
+          <span className="font-display text-xs font-black tracking-[0.16em] text-[#FF7A1A] uppercase">
+            BAYNITH
+          </span>
+          <span className="font-display text-[9px] font-bold tracking-[0.14em] text-zinc-200 uppercase">
+            CINEMA
+          </span>
+        </span>
+      );
+    case 'originals':
+      return (
+        <span className="inline-flex items-baseline gap-1.5">
+          <NeliBrandWordmark className="text-sm font-black" />
+          <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-amber-300">
+            Originals
+          </span>
+        </span>
+      );
     case 'neliplay':
     default:
       return (
@@ -159,6 +180,8 @@ const StudioLogoRenderer: React.FC<{ id: string }> = ({ id }) => {
 };
 
 const MOVIE_COMPANIES: { id: string; name: string }[] = [
+  { id: 'baynith', name: 'Baynith Cinema' },
+  { id: 'originals', name: 'NeliPlay Originals' },
   { id: 'netflix', name: 'Netflix' },
   { id: 'disney', name: 'Disney+' },
   { id: 'prime', name: 'Prime Video' },
@@ -604,6 +627,16 @@ export const HomeView: React.FC<HomeViewProps> = ({
     [catalog]
   );
 
+  const baynithOriginalsItems = useMemo(
+    () =>
+      catalog.filter((item) =>
+        /baynith|neliplay originals/i.test(
+          `${item.sourceProvider || ''} ${item.categoryLabel || ''}`
+        )
+      ),
+    [catalog]
+  );
+
   return (
     <div className="space-y-9 sm:space-y-11 pb-14 select-none">
       {/* Full-Bleed Cinema Billboard Hero */}
@@ -855,6 +888,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
         className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10 border-b border-white/8 pb-5 space-y-4"
       >
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() => onNavigate('cast')}
+            className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.06] hover:bg-[#F41E83]/18 border border-white/12 hover:border-[#F41E83]/45 px-3.5 py-2 text-xs sm:text-[13px] font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
+          >
+            <Users className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
+            <span>{t.nav.cast}</span>
+          </button>
           {autoCategories.map(({ genre }) => (
             <button
               key={genre}
@@ -902,6 +943,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
       {/* Cinema Poster Rails */}
       <div className="mx-auto max-w-[1440px] space-y-10 relative z-20">
+        {baynithOriginalsItems.length > 0 && (
+          <HorizontalRail
+            title="Baynith Cinema · NeliPlay Originals"
+            actionLabel={t.sections.seeAll}
+            onAction={() => onNavigate('movies')}
+          >
+            {baynithOriginalsItems.map((item) => (
+              <div key={item.id} className="w-[41vw] min-[400px]:w-[34vw] sm:w-[148px] md:w-[156px] lg:w-[164px] xl:w-[174px] shrink-0 snap-start">
+                <MediaCard
+                  item={item}
+                  catalog={catalog}
+                  language={language}
+                  isSaved={savedIds.includes(item.id)}
+                  onOpenDetails={onOpenDetails}
+                  onPlay={onPlay}
+                  onToggleSave={onToggleSave}
+                />
+              </div>
+            ))}
+          </HorizontalRail>
+        )}
+
         {recentlyAddedItems.length > 0 && (
           <HorizontalRail
             title={

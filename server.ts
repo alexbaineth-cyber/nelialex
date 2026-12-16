@@ -84,15 +84,25 @@ interface CatalogLiveRecord {
   country?: string;
   categorySw?: string;
   categoryEn: string;
+  currentShowEn?: string;
+  nextShowEn?: string;
   descriptionEn: string;
   previewImage: string;
   streamUrl?: string;
   streamTag?: string;
 }
 
+interface CatalogCastRecord {
+  id: string;
+  name: string;
+  roleSw?: string;
+  roleEn?: string;
+  profileImage?: string;
+}
+
 interface CatalogFilePayload {
   streamDomains?: Record<string, string>;
-  cast?: Record<string, unknown>;
+  cast?: Record<string, CatalogCastRecord>;
   media: CatalogMediaRecord[];
   liveChannels: CatalogLiveRecord[];
 }
@@ -988,6 +998,109 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
       url: canonicalUrl,
     };
   }
+  let oembedDiscoveryUrl = '';
+  let embedPlayerUrl = '';
+  let isEmbedPage = false;
+
+  if (lowerPath === '/cast') {
+    title = 'Cast & Actors Directory by Category | NeliPlay';
+    desc =
+      'Explore actors, voice cast, Asian & K-Drama stars, Hollywood leads, and directors featured across NeliPlay movies and series.';
+    jsonLdPayload = {
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: title,
+      description: desc,
+      url: canonicalUrl,
+    };
+  }
+
+  // 5b. Embeddable Player SSR Metadata (/embed/:token and /embed/live/:token)
+  if (!title && (lowerPath.startsWith('/embed/'))) {
+    isEmbedPage = true;
+    const isLiveEmbed = lowerPath.startsWith('/embed/live/');
+    const embedToken = decodeURIComponent(
+      lowerPath.slice(isLiveEmbed ? '/embed/live/'.length : '/embed/'.length)
+    )
+      .split('/')[0]
+      .trim();
+
+    if (isLiveEmbed) {
+      const ch = liveChannels.find(
+        (c) =>
+          c.id.toLowerCase() === embedToken ||
+          c.contentId.toLowerCase() === embedToken ||
+          c.watchId.toLowerCase() === embedToken ||
+          c.shareId.toLowerCase() === embedToken
+      );
+      if (ch) {
+        title = `${ch.name} — Live Embed | NeliPlay`;
+        desc = `Watch ${ch.name} (${ch.categoryEn}) live on NeliPlay. ${ch.descriptionEn}`;
+        imgUrl = ch.previewImage.startsWith('http') ? ch.previewImage : `${origin}${ch.previewImage}`;
+        canonicalUrl = `${origin}/live/${ch.watchId}`;
+        embedPlayerUrl = `${origin}/embed/live/${ch.watchId}`;
+        oembedDiscoveryUrl = `${origin}/api/oembed?url=${encodeURIComponent(canonicalUrl)}`;
+        appDeepLinkUrl = `neliplay://live/${encodeURIComponent(ch.watchId)}`;
+        jsonLdPayload = {
+          '@context': 'https://schema.org',
+          '@type': 'BroadcastService',
+          identifier: ch.contentId,
+          name: ch.name,
+          description: desc,
+          url: canonicalUrl,
+          embedUrl: embedPlayerUrl,
+          publisher: { '@type': 'Organization', name: 'NeliPlay', url: origin },
+        };
+      }
+    } else {
+      const item = findMediaByDeepLinkToken(media, embedToken);
+      if (item) {
+        const demonym = countryDemonym(item.country);
+        title = `${item.title} (${item.year}) — NeliPlay Embedded Player`;
+        desc = `${item.title} (${item.year}, ${demonym}, ${item.language}) — ${item.synopsisEn}`;
+        const socialArt = item.backdropImage || item.image;
+        if (socialArt) {
+          imgUrl = socialArt.startsWith('http') ? socialArt : `${origin}${socialArt}`;
+        }
+        canonicalUrl = `${origin}/watch/${item.watchId}`;
+        embedPlayerUrl = `${origin}/embed/${item.watchId}`;
+        oembedDiscoveryUrl = `${origin}/api/oembed?url=${encodeURIComponent(canonicalUrl)}`;
+        appDeepLinkUrl = `neliplay://watch/${encodeURIComponent(item.watchId)}`;
+        jsonLdPayload = {
+          '@context': 'https://schema.org',
+          '@type': item.kind === 'series' ? 'TVSeries' : 'Movie',
+          identifier: item.contentId,
+          name: item.title,
+          alternateName: item.originalTitle || undefined,
+          description: item.synopsisEn,
+          image: imgUrl,
+          thumbnailUrl: item.image || imgUrl,
+          datePublished: String(item.year),
+          genre: item.genres,
+          inLanguage: item.language,
+          countryOfOrigin: { '@type': 'Country', name: item.country },
+          url: canonicalUrl,
+          embedUrl: embedPlayerUrl,
+          publisher: { '@type': 'Organization', name: 'NeliPlay', url: origin },
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: item.rating,
+            bestRating: 10,
+            ratingCount: 1200,
+          },
+          associatedMedia: {
+            '@type': 'VideoObject',
+            name: item.title,
+            description: item.synopsisEn,
+            thumbnailUrl: imgUrl,
+            embedUrl: embedPlayerUrl,
+            uploadDate: String(item.year),
+          },
+        };
+      }
+    }
+  }
+
   if (lowerPath === '/123/admin') {
     return html.replace(
       /<meta\s+name="robots"\s+content="[^"]*"\s*\/?>/i,
@@ -1005,37 +1118,42 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
     }
     if (item) {
       const demonym = countryDemonym(item.country);
-        title = `${item.title} | Watch it on NeliPlay — Stream It Now`;
-        desc = `Watch ${item.title} (${item.year}, ${demonym}) in HD on NeliPlay. Stream ${item.title} now — ${item.synopsisEn}`;
-        const socialArt = item.image || item.backdropImage;
-        if (socialArt) {
-          imgUrl = socialArt.startsWith('http') ? socialArt : `${origin}${socialArt}`;
-        }
-        canonicalUrl = `${origin}/watch/${item.watchId}`;
-        appDeepLinkUrl = `neliplay://watch/${encodeURIComponent(item.watchId)}`;
-        jsonLdPayload = {
-          '@context': 'https://schema.org',
-          '@type': item.kind === 'series' ? 'TVSeries' : 'Movie',
-          identifier: item.contentId,
-          name: item.title,
-          description: desc,
-          image: imgUrl,
-          datePublished: String(item.year),
-          genre: item.genres,
-          countryOfOrigin: { '@type': 'Country', name: item.country },
-          url: canonicalUrl,
-          aggregateRating: {
-            '@type': 'AggregateRating',
-            ratingValue: item.rating,
-            bestRating: 10,
-            ratingCount: 1200,
-          },
-          potentialAction: {
-            '@type': 'WatchAction',
-            target: canonicalUrl,
-          },
-        };
+      title = `${item.title} | Watch it on NeliPlay — Stream It Now`;
+      desc = `Watch ${item.title} (${item.year}, ${demonym}) in HD on NeliPlay. Stream ${item.title} now — ${item.synopsisEn}`;
+      const socialArt = item.image || item.backdropImage;
+      if (socialArt) {
+        imgUrl = socialArt.startsWith('http') ? socialArt : `${origin}${socialArt}`;
       }
+      canonicalUrl = `${origin}/watch/${item.watchId}`;
+      embedPlayerUrl = `${origin}/embed/${item.watchId}`;
+      oembedDiscoveryUrl = `${origin}/api/oembed?url=${encodeURIComponent(canonicalUrl)}`;
+      appDeepLinkUrl = `neliplay://watch/${encodeURIComponent(item.watchId)}`;
+      jsonLdPayload = {
+        '@context': 'https://schema.org',
+        '@type': item.kind === 'series' ? 'TVSeries' : 'Movie',
+        identifier: item.contentId,
+        name: item.title,
+        description: desc,
+        image: imgUrl,
+        datePublished: String(item.year),
+        genre: item.genres,
+        inLanguage: item.language,
+        countryOfOrigin: { '@type': 'Country', name: item.country },
+        url: canonicalUrl,
+        embedUrl: embedPlayerUrl,
+        publisher: { '@type': 'Organization', name: 'NeliPlay', url: origin },
+        aggregateRating: {
+          '@type': 'AggregateRating',
+          ratingValue: item.rating,
+          bestRating: 10,
+          ratingCount: 1200,
+        },
+        potentialAction: {
+          '@type': 'WatchAction',
+          target: canonicalUrl,
+        },
+      };
+    }
   }
 
   if (!title) return html;
@@ -1071,17 +1189,42 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
       `<meta name="twitter:image" content="${escapeHtml(imgUrl)}" />`
     );
 
+  const extraHeadTags: string[] = [];
+  if (embedPlayerUrl) {
+    extraHeadTags.push(
+      `<meta property="og:video" content="${escapeHtml(embedPlayerUrl)}" />`,
+      `<meta property="og:video:secure_url" content="${escapeHtml(embedPlayerUrl)}" />`,
+      `<meta property="og:video:type" content="text/html" />`,
+      `<meta property="og:video:width" content="1280" />`,
+      `<meta property="og:video:height" content="720" />`
+    );
+    if (isEmbedPage) {
+      extraHeadTags.push(
+        `<meta name="twitter:card" content="player" />`,
+        `<meta name="twitter:player" content="${escapeHtml(embedPlayerUrl)}" />`,
+        `<meta name="twitter:player:width" content="1280" />`,
+        `<meta name="twitter:player:height" content="720" />`
+      );
+    }
+  }
+  if (oembedDiscoveryUrl) {
+    extraHeadTags.push(
+      `<link rel="alternate" type="application/json+oembed" href="${escapeHtml(oembedDiscoveryUrl)}" title="${escapeHtml(title)}" />`
+    );
+  }
   if (appDeepLinkUrl) {
     const androidPkg = process.env.ANDROID_APP_PACKAGE?.trim() || 'com.neliplay.app';
-    const appLinkMeta = [
+    extraHeadTags.push(
       `<meta property="al:android:url" content="${escapeHtml(appDeepLinkUrl)}" />`,
       `<meta property="al:android:package" content="${escapeHtml(androidPkg)}" />`,
       `<meta property="al:android:app_name" content="NeliPlay" />`,
       `<meta property="al:ios:url" content="${escapeHtml(appDeepLinkUrl)}" />`,
       `<meta property="al:ios:app_name" content="NeliPlay" />`,
-      `<meta property="al:web:url" content="${escapeHtml(canonicalUrl)}" />`,
-    ].join('\n    ');
-    out = out.replace('</head>', `    ${appLinkMeta}\n  </head>`);
+      `<meta property="al:web:url" content="${escapeHtml(canonicalUrl)}" />`
+    );
+  }
+  if (extraHeadTags.length > 0) {
+    out = out.replace('</head>', `    ${extraHeadTags.join('\n    ')}\n  </head>`);
   }
 
   if (jsonLdPayload) {
@@ -1231,6 +1374,19 @@ function formatTmdbSummary(raw: TmdbRawItem, forcedKind?: 'movie' | 'series') {
 async function startServer() {
   const app = express();
   app.use(express.json());
+
+  // Allow third-party websites and platforms to embed /embed/* & consume /api/oembed
+  app.use((req, res, next) => {
+    if (
+      req.path.startsWith('/embed/') ||
+      req.path === '/api/oembed' ||
+      req.path.startsWith('/api/embed/')
+    ) {
+      res.setHeader('Content-Security-Policy', 'frame-ancestors *');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+    }
+    next();
+  });
 
   // Android App Links & iOS Universal Links verification endpoints (YouTube-style app <-> web deep linking)
   app.get('/.well-known/assetlinks.json', (_req, res) => {
@@ -4340,6 +4496,774 @@ ${liveUrls}
       });
     }
     res.json(payload);
+  });
+
+  // --- Cast & Actors Directory by Category (TMDB + Catalog Cross-Matched) ---
+  interface CastDirectoryEntry {
+    id: string;
+    tmdbPersonId?: number;
+    name: string;
+    roleEn: string;
+    roleSw: string;
+    knownForDepartment: string;
+    profileImage?: string;
+    popularity: number;
+    categories: string[];
+    knownTitles: string[];
+    playableCount: number;
+    playableWatchIds: string[];
+  }
+
+  interface TmdbPersonRow {
+    id: number;
+    name: string;
+    known_for_department?: string;
+    profile_path?: string | null;
+    popularity?: number;
+    known_for?: {
+      id?: number;
+      title?: string;
+      name?: string;
+      original_language?: string;
+      genre_ids?: number[];
+      media_type?: string;
+    }[];
+  }
+
+  let castDirectoryCache: {
+    expiresAt: number;
+    catalogLength: number;
+    entries: CastDirectoryEntry[];
+  } | null = null;
+
+  function classifyCastCategories(params: {
+    department: string;
+    isTrending?: boolean;
+    knownFor?: TmdbPersonRow['known_for'];
+    matchedItems: CatalogMediaRecord[];
+  }): string[] {
+    const cats = new Set<string>();
+    if (params.isTrending) cats.add('trending');
+    if (params.matchedItems.length > 0) cats.add('featured');
+    if (params.department.toLowerCase().includes('direct')) cats.add('directors');
+
+    const genreIds = new Set<number>();
+    const langs = new Set<string>();
+    for (const kf of params.knownFor || []) {
+      (kf.genre_ids || []).forEach((g) => genreIds.add(g));
+      if (kf.original_language) langs.add(kf.original_language.toLowerCase());
+    }
+
+    if (
+      genreIds.has(28) ||
+      genreIds.has(53) ||
+      genreIds.has(80) ||
+      genreIds.has(10752) ||
+      genreIds.has(10759) ||
+      params.matchedItems.some((m) =>
+        m.genres.some((g) => /action|thriller|crime|war/i.test(g))
+      )
+    ) {
+      cats.add('action');
+    }
+
+    if (
+      langs.has('zh') ||
+      langs.has('cn') ||
+      langs.has('ko') ||
+      langs.has('ja') ||
+      langs.has('th') ||
+      params.matchedItems.some((m) =>
+        /china|hong kong|taiwan|south korea|japan|thailand/i.test(m.country)
+      )
+    ) {
+      cats.add('asian');
+    }
+
+    if (
+      genreIds.has(16) ||
+      params.matchedItems.some((m) => m.contentType === 'anime' || m.genres.includes('Animation'))
+    ) {
+      cats.add('anime');
+    }
+
+    if (
+      genreIds.has(18) ||
+      genreIds.has(10749) ||
+      genreIds.has(35) ||
+      params.matchedItems.some((m) =>
+        m.genres.some((g) => /drama|romance|comedy|mature/i.test(g))
+      )
+    ) {
+      cats.add('drama_romance');
+    }
+
+    if (
+      params.matchedItems.some(
+        (m) =>
+          m.swahiliNarrated ||
+          /tanzania|kenya|nigeria|uganda/i.test(m.country)
+      )
+    ) {
+      cats.add('swahili_africa');
+    }
+
+    if (cats.size === 0) cats.add('drama_romance');
+    return Array.from(cats);
+  }
+
+  async function buildCastDirectory(): Promise<CastDirectoryEntry[]> {
+    const { media, cast } = loadCatalogData();
+    if (
+      castDirectoryCache &&
+      Date.now() < castDirectoryCache.expiresAt &&
+      castDirectoryCache.catalogLength === media.length
+    ) {
+      return castDirectoryCache.entries;
+    }
+
+    const mediaByActorLower = new Map<string, CatalogMediaRecord[]>();
+    const addActorTitle = (rawActor: string, item: CatalogMediaRecord) => {
+      const key = rawActor.trim().toLowerCase();
+      if (!key || key.length < 2) return;
+      const arr = mediaByActorLower.get(key) || [];
+      if (!arr.some((m) => m.id === item.id)) {
+        arr.push(item);
+        mediaByActorLower.set(key, arr);
+      }
+    };
+
+    const castMap = cast || {};
+
+    for (const item of media) {
+      for (const name of item.actorNames || []) {
+        addActorTitle(name, item);
+      }
+      for (const cid of item.castIds || []) {
+        const cName = castMap[cid]?.name;
+        if (cName) addActorTitle(cName, item);
+      }
+    }
+
+    const byNameMap = new Map<string, CastDirectoryEntry>();
+
+    // Seed from bundled cast directory first
+    for (const member of Object.values(castMap)) {
+      const matchedItems = mediaByActorLower.get(member.name.toLowerCase()) || [];
+      byNameMap.set(member.name.toLowerCase(), {
+        id: member.id,
+        name: member.name,
+        roleEn: member.roleEn || 'Actor',
+        roleSw: member.roleSw || 'Mwigizaji',
+        knownForDepartment: 'Acting',
+        profileImage: member.profileImage,
+        popularity: 50 + matchedItems.length * 10,
+        categories: classifyCastCategories({
+          department: 'Acting',
+          matchedItems,
+        }),
+        knownTitles: matchedItems.slice(0, 3).map((m) => m.title),
+        playableCount: matchedItems.length,
+        playableWatchIds: matchedItems.slice(0, 6).map((m) => m.watchId),
+      });
+    }
+
+    // Fetch live TMDB Trending + Popular people (cached 30 min)
+    if (getTmdbAuth()) {
+      try {
+        const [trendingRes, pop1Res, pop2Res, pop3Res] = await Promise.allSettled([
+          tmdbFetch('/trending/person/week?language=en-US'),
+          tmdbFetch('/person/popular?language=en-US&page=1'),
+          tmdbFetch('/person/popular?language=en-US&page=2'),
+          tmdbFetch('/person/popular?language=en-US&page=3'),
+        ]);
+
+        const trendingIds = new Set<number>();
+        const people: TmdbPersonRow[] = [];
+
+        if (trendingRes.status === 'fulfilled') {
+          const rows = ((trendingRes.value as { results?: TmdbPersonRow[] })?.results || []);
+          for (const r of rows) {
+            trendingIds.add(r.id);
+            people.push(r);
+          }
+        }
+        for (const resPage of [pop1Res, pop2Res, pop3Res]) {
+          if (resPage.status === 'fulfilled') {
+            const rows = ((resPage.value as { results?: TmdbPersonRow[] })?.results || []);
+            people.push(...rows);
+          }
+        }
+
+        const tmdbByIdMap = new Map<number, CatalogMediaRecord[]>();
+        const tmdbTitleMap = new Map<string, CatalogMediaRecord[]>();
+        for (const m of media) {
+          if (m.tmdbId) {
+            const list = tmdbByIdMap.get(m.tmdbId) || [];
+            list.push(m);
+            tmdbByIdMap.set(m.tmdbId, list);
+          }
+          const tKey = m.title.trim().toLowerCase();
+          if (tKey) {
+            const list = tmdbTitleMap.get(tKey) || [];
+            list.push(m);
+            tmdbTitleMap.set(tKey, list);
+          }
+        }
+
+        for (const p of people) {
+          if (!p?.id || !p?.name) continue;
+          const key = p.name.trim().toLowerCase();
+          const directMatches = mediaByActorLower.get(key) || [];
+          const knownTitleMatches: CatalogMediaRecord[] = [];
+          for (const kf of p.known_for || []) {
+            if (kf.id && tmdbByIdMap.has(kf.id)) {
+              knownTitleMatches.push(...(tmdbByIdMap.get(kf.id) || []));
+            }
+            const kTitle = (kf.title || kf.name || '').trim().toLowerCase();
+            if (kTitle && tmdbTitleMap.has(kTitle)) {
+              knownTitleMatches.push(...(tmdbTitleMap.get(kTitle) || []));
+            }
+          }
+          const seenM = new Set<string>();
+          const matchedItems = [...directMatches, ...knownTitleMatches].filter((m) => {
+            if (seenM.has(m.id)) return false;
+            seenM.add(m.id);
+            return true;
+          });
+
+          const dept = p.known_for_department || 'Acting';
+          const isTrend = trendingIds.has(p.id);
+          const knownTitles = Array.from(
+            new Set([
+              ...matchedItems.map((m) => m.title),
+              ...(p.known_for || []).map((k) => k.title || k.name || '').filter(Boolean),
+            ])
+          ).slice(0, 3);
+
+          const existing = byNameMap.get(key);
+          const mergedCats = classifyCastCategories({
+            department: dept,
+            isTrending: isTrend,
+            knownFor: p.known_for,
+            matchedItems,
+          });
+
+          byNameMap.set(key, {
+            id: `tmdb-cast-${p.id}`,
+            tmdbPersonId: p.id,
+            name: p.name,
+            roleEn: dept === 'Directing' ? 'Director' : 'Actor / Cast',
+            roleSw: dept === 'Directing' ? 'Muongozaji' : 'Mwigizaji',
+            knownForDepartment: dept,
+            profileImage: p.profile_path
+              ? `https://image.tmdb.org/t/p/w500${p.profile_path}`
+              : existing?.profileImage,
+            popularity: Number(p.popularity || 0) + matchedItems.length * 15,
+            categories: Array.from(new Set([...(existing?.categories || []), ...mergedCats])),
+            knownTitles: knownTitles.length > 0 ? knownTitles : existing?.knownTitles || [],
+            playableCount: matchedItems.length,
+            playableWatchIds: matchedItems.slice(0, 6).map((m) => m.watchId),
+          });
+        }
+      } catch {
+        // Keep local catalog actors if TMDB is unreachable
+      }
+    }
+
+    // Also include top catalog actors from Hongniu/Swahili items (if not already present)
+    const catalogActorRank = Array.from(mediaByActorLower.entries())
+      .sort((a, b) => b[1].length - a[1].length)
+      .slice(0, 120);
+    for (const [lowerName, matchedItems] of catalogActorRank) {
+      if (byNameMap.has(lowerName)) continue;
+      const sampleItem = matchedItems[0];
+      const displayName =
+        (sampleItem.actorNames || []).find((n) => n.toLowerCase() === lowerName) || lowerName;
+      byNameMap.set(lowerName, {
+        id: `cat-actor-${slugify(displayName) || lowerName}`,
+        name: displayName,
+        roleEn: 'Featured Cast',
+        roleSw: 'Mwigizaji',
+        knownForDepartment: 'Acting',
+        popularity: matchedItems.length * 5,
+        categories: classifyCastCategories({
+          department: 'Acting',
+          matchedItems,
+        }),
+        knownTitles: matchedItems.slice(0, 3).map((m) => m.title),
+        playableCount: matchedItems.length,
+        playableWatchIds: matchedItems.slice(0, 6).map((m) => m.watchId),
+      });
+    }
+
+    const entries = Array.from(byNameMap.values()).sort(
+      (a, b) =>
+        (b.playableCount > 0 ? 1 : 0) - (a.playableCount > 0 ? 1 : 0) ||
+        b.popularity - a.popularity
+    );
+
+    castDirectoryCache = {
+      expiresAt: Date.now() + 30 * 60 * 1000,
+      catalogLength: media.length,
+      entries,
+    };
+    return entries;
+  }
+
+  app.get('/api/cast', async (req, res) => {
+    const category = String(req.query.category || 'all').trim().toLowerCase();
+    const q = String(req.query.q || '').trim().toLowerCase();
+    const page = Math.max(1, Number(req.query.page || 1) || 1);
+    const limit = Math.min(60, Math.max(12, Number(req.query.limit || 24) || 24));
+
+    let allEntries = await buildCastDirectory();
+
+    // If user types a query not found in cached popular list, query TMDB /search/person directly
+    if (q.length >= 2 && getTmdbAuth()) {
+      const localHits = allEntries.filter(
+        (e) =>
+          e.name.toLowerCase().includes(q) ||
+          e.knownTitles.some((t) => t.toLowerCase().includes(q))
+      );
+      if (localHits.length < 4) {
+        try {
+          const searchRes = (await tmdbFetch(
+            `/search/person?query=${encodeURIComponent(q)}&language=en-US&page=1`
+          )) as { results?: TmdbPersonRow[] };
+          const { media } = loadCatalogData();
+          const extraEntries: CastDirectoryEntry[] = [];
+          const existingIds = new Set(allEntries.map((e) => e.id));
+          for (const p of (searchRes.results || []).slice(0, 12)) {
+            if (!p?.id || !p?.name) continue;
+            const id = `tmdb-cast-${p.id}`;
+            if (existingIds.has(id)) continue;
+            const lower = p.name.toLowerCase();
+            const matchedItems = media.filter((m) =>
+              (m.actorNames || []).some((a) => a.toLowerCase().includes(lower))
+            );
+            extraEntries.push({
+              id,
+              tmdbPersonId: p.id,
+              name: p.name,
+              roleEn: p.known_for_department === 'Directing' ? 'Director' : 'Actor / Cast',
+              roleSw: p.known_for_department === 'Directing' ? 'Muongozaji' : 'Mwigizaji',
+              knownForDepartment: p.known_for_department || 'Acting',
+              profileImage: p.profile_path
+                ? `https://image.tmdb.org/t/p/w500${p.profile_path}`
+                : undefined,
+              popularity: Number(p.popularity || 0),
+              categories: classifyCastCategories({
+                department: p.known_for_department || 'Acting',
+                knownFor: p.known_for,
+                matchedItems,
+              }),
+              knownTitles: (p.known_for || [])
+                .map((k) => k.title || k.name || '')
+                .filter(Boolean)
+                .slice(0, 3),
+              playableCount: matchedItems.length,
+              playableWatchIds: matchedItems.slice(0, 6).map((m) => m.watchId),
+            });
+          }
+          if (extraEntries.length > 0) {
+            allEntries = [...allEntries, ...extraEntries];
+          }
+        } catch {
+          // Keep local search matches
+        }
+      }
+    }
+
+    const categoryCounts: Record<string, number> = {
+      all: allEntries.length,
+      featured: 0,
+      trending: 0,
+      action: 0,
+      asian: 0,
+      drama_romance: 0,
+      anime: 0,
+      directors: 0,
+      swahili_africa: 0,
+    };
+    for (const entry of allEntries) {
+      for (const c of entry.categories) {
+        categoryCounts[c] = (categoryCounts[c] || 0) + 1;
+      }
+    }
+
+    const filtered = allEntries.filter((entry) => {
+      if (category !== 'all' && !entry.categories.includes(category)) return false;
+      if (q) {
+        const hit =
+          entry.name.toLowerCase().includes(q) ||
+          entry.knownTitles.some((t) => t.toLowerCase().includes(q));
+        if (!hit) return false;
+      }
+      return true;
+    });
+
+    const total = filtered.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const safePage = Math.min(page, totalPages);
+    const start = (safePage - 1) * limit;
+
+    res.set('Cache-Control', 'public, max-age=120');
+    res.json({
+      items: filtered.slice(start, start + limit),
+      page: safePage,
+      limit,
+      total,
+      totalPages,
+      hasMore: safePage < totalPages,
+      categoryCounts,
+    });
+  });
+
+  app.get('/api/cast/:actorId', async (req, res) => {
+    const rawActorId = String(req.params.actorId || '').trim();
+    const nameHint = String(req.query.name || '').trim();
+    const { media } = loadCatalogData();
+
+    let tmdbPersonId = 0;
+    const idMatch = rawActorId.match(/^(?:tmdb-cast-)?(\d+)$/);
+    if (idMatch) tmdbPersonId = Number(idMatch[1]);
+
+    const directory = await buildCastDirectory();
+    const dirMatch = directory.find(
+      (e) =>
+        e.id.toLowerCase() === rawActorId.toLowerCase() ||
+        (nameHint && e.name.toLowerCase() === nameHint.toLowerCase())
+    );
+    if (!tmdbPersonId && dirMatch?.tmdbPersonId) {
+      tmdbPersonId = dirMatch.tmdbPersonId;
+    }
+
+    let actorName = dirMatch?.name || nameHint || rawActorId.replace(/^cat-actor-/, '').replace(/-/g, ' ');
+    let biography = '';
+    let birthday: string | null = null;
+    let placeOfBirth: string | null = null;
+    let profileImage = dirMatch?.profileImage;
+    let knownForDepartment = dirMatch?.knownForDepartment || 'Acting';
+    const creditTmdbIds = new Set<number>();
+    const creditTitlesLower = new Set<string>();
+    const filmography: {
+      tmdbId: number;
+      title: string;
+      year: number | null;
+      character?: string;
+      mediaType: 'movie' | 'series';
+      poster?: string;
+      rating?: number;
+      watchId?: string;
+    }[] = [];
+
+    if (getTmdbAuth()) {
+      try {
+        if (!tmdbPersonId && actorName) {
+          const searchRes = (await tmdbFetch(
+            `/search/person?query=${encodeURIComponent(actorName)}&language=en-US&page=1`
+          )) as { results?: TmdbPersonRow[] };
+          if (searchRes.results?.[0]?.id) {
+            tmdbPersonId = searchRes.results[0].id;
+          }
+        }
+
+        if (tmdbPersonId > 0) {
+          const details = (await tmdbFetch(
+            `/person/${tmdbPersonId}?append_to_response=combined_credits&language=en-US`
+          )) as {
+            id: number;
+            name?: string;
+            biography?: string;
+            birthday?: string | null;
+            place_of_birth?: string | null;
+            profile_path?: string | null;
+            known_for_department?: string;
+            combined_credits?: {
+              cast?: {
+                id: number;
+                title?: string;
+                name?: string;
+                character?: string;
+                release_date?: string;
+                first_air_date?: string;
+                media_type?: string;
+                poster_path?: string | null;
+                vote_average?: number;
+                popularity?: number;
+              }[];
+            };
+          };
+          actorName = details.name || actorName;
+          biography = (details.biography || '').trim();
+          birthday = details.birthday || null;
+          placeOfBirth = details.place_of_birth || null;
+          if (details.profile_path) {
+            profileImage = `https://image.tmdb.org/t/p/w500${details.profile_path}`;
+          }
+          knownForDepartment = details.known_for_department || knownForDepartment;
+
+          const credits = (details.combined_credits?.cast || [])
+            .filter((c) => (c.title || c.name) && (c.media_type === 'movie' || c.media_type === 'tv'))
+            .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+
+          const seenCred = new Set<string>();
+          for (const c of credits) {
+            const cTitle = (c.title || c.name || '').trim();
+            const mType = c.media_type === 'tv' ? 'series' : 'movie';
+            const credKey = `${mType}:${c.id}`;
+            if (seenCred.has(credKey)) continue;
+            seenCred.add(credKey);
+            creditTmdbIds.add(c.id);
+            creditTitlesLower.add(cTitle.toLowerCase());
+            if (filmography.length < 24) {
+              const yrStr = (c.release_date || c.first_air_date || '').slice(0, 4);
+              filmography.push({
+                tmdbId: c.id,
+                title: cTitle,
+                year: yrStr ? Number(yrStr) : null,
+                character: c.character || undefined,
+                mediaType: mType,
+                poster: c.poster_path ? `${TMDB_IMG_POSTER}${c.poster_path}` : undefined,
+                rating:
+                  typeof c.vote_average === 'number' && c.vote_average > 0
+                    ? Number(c.vote_average.toFixed(1))
+                    : undefined,
+              });
+            }
+          }
+        }
+      } catch {
+        // Fallback to catalog matches if TMDB person lookup fails
+      }
+    }
+
+    const lowerActor = actorName.trim().toLowerCase();
+    const matchedCatalog = media
+      .filter((m) => {
+        if (m.tmdbId && creditTmdbIds.has(m.tmdbId)) return true;
+        if (creditTitlesLower.has(m.title.trim().toLowerCase())) return true;
+        if ((m.actorNames || []).some((a) => a.toLowerCase() === lowerActor || a.toLowerCase().includes(lowerActor))) {
+          return true;
+        }
+        return false;
+      })
+      .slice(0, 36);
+
+    const watchByTmdb = new Map<number, string>();
+    const watchByTitle = new Map<string, string>();
+    for (const m of matchedCatalog) {
+      if (m.tmdbId) watchByTmdb.set(m.tmdbId, m.watchId);
+      watchByTitle.set(m.title.trim().toLowerCase(), m.watchId);
+    }
+    for (const f of filmography) {
+      f.watchId = watchByTmdb.get(f.tmdbId) || watchByTitle.get(f.title.toLowerCase());
+    }
+
+    res.json({
+      actor: {
+        id: tmdbPersonId > 0 ? `tmdb-cast-${tmdbPersonId}` : rawActorId,
+        tmdbPersonId: tmdbPersonId > 0 ? tmdbPersonId : undefined,
+        name: actorName,
+        roleEn: knownForDepartment === 'Directing' ? 'Director' : 'Actor / Cast',
+        roleSw: knownForDepartment === 'Directing' ? 'Muongozaji' : 'Mwigizaji',
+        knownForDepartment,
+        profileImage,
+        biography,
+        birthday,
+        placeOfBirth,
+        categories:
+          dirMatch?.categories ||
+          classifyCastCategories({
+            department: knownForDepartment,
+            matchedItems: matchedCatalog,
+          }),
+      },
+      playableTitles: matchedCatalog.map(toCatalogSummaryRecord),
+      filmography,
+    });
+  });
+
+  // --- Embeddable Player Metadata & oEmbed Discovery API ---
+  app.get('/api/embed/:token', async (req, res) => {
+    const origin = getBaseUrl(req);
+    const rawToken = String(req.params.token || '').trim();
+    const isLive = String(req.query.type || '').toLowerCase() === 'live' || rawToken.toLowerCase().startsWith('live-');
+    if (!rawToken) {
+      res.status(400).json({ error: 'Missing embed token' });
+      return;
+    }
+    const { media, liveChannels } = loadCatalogData();
+
+    if (isLive) {
+      const cleanTok = rawToken.toLowerCase();
+      const ch = liveChannels.find(
+        (c) =>
+          c.id.toLowerCase() === cleanTok ||
+          c.contentId.toLowerCase() === cleanTok ||
+          c.watchId.toLowerCase() === cleanTok ||
+          c.shareId.toLowerCase() === cleanTok
+      );
+      if (!ch) {
+        res.status(404).json({ error: 'Live channel not found' });
+        return;
+      }
+      const embedUrl = `${origin}/embed/live/${ch.watchId}`;
+      const watchUrl = `${origin}/live/${ch.watchId}`;
+      res.json({
+        type: 'live',
+        provider: 'NeliPlay',
+        channel: ch,
+        watchUrl,
+        embedUrl,
+        metadata: {
+          contentId: ch.contentId,
+          watchId: ch.watchId,
+          shareId: ch.shareId,
+          title: ch.name,
+          category: ch.categoryEn,
+          description: ch.descriptionEn,
+          currentShow: ch.currentShowEn,
+          nextShow: ch.nextShowEn,
+          poster: ch.previewImage,
+          source: 'NeliPlay Live TV',
+        },
+        iframeHtml: `<iframe src="${embedUrl}" title="${escapeHtml(ch.name)} — NeliPlay Live TV" width="100%" height="100%" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`,
+      });
+      return;
+    }
+
+    const found = findMediaByDeepLinkToken(media, rawToken);
+    if (!found) {
+      res.status(404).json({ error: 'Media item not found' });
+      return;
+    }
+
+    const embedUrl = `${origin}/embed/${found.watchId}`;
+    const watchUrl = `${origin}/watch/${found.watchId}?s=${found.shareId}`;
+    res.json({
+      type: found.contentType || found.kind,
+      provider: 'NeliPlay',
+      item: found,
+      watchUrl,
+      embedUrl,
+      metadata: {
+        contentId: found.contentId,
+        watchId: found.watchId,
+        shareId: found.shareId,
+        tmdbId: found.tmdbId || null,
+        title: found.title,
+        originalTitle: found.originalTitle || null,
+        year: found.year,
+        country: found.country,
+        genres: found.genres,
+        language: found.language,
+        originalLanguage: found.originalLanguage || null,
+        swahiliNarrated: Boolean(found.swahiliNarrated),
+        rating: found.rating,
+        votes: found.votes || '1.2k',
+        ageRating: found.ageRating || '13+',
+        durationLabel: found.durationLabel || '',
+        synopsisEn: found.synopsisEn,
+        synopsisSw: found.synopsisSw || found.synopsisEn,
+        actorNames: found.actorNames || [],
+        poster: found.image || null,
+        backdrop: found.backdropImage || found.image || null,
+        videoAspectRatio: found.videoAspectRatio || '16:9',
+        totalEpisodes: found.episodes?.length || found.totalEpisodes || 1,
+        source: 'NeliPlay',
+      },
+      iframeHtml: `<iframe src="${embedUrl}" title="${escapeHtml(found.title)} (${found.year}) — NeliPlay" data-neliplay-id="${escapeHtml(found.contentId)}" data-watch-id="${escapeHtml(found.watchId)}" width="100%" height="100%" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`,
+    });
+  });
+
+  app.get('/api/oembed', (req, res) => {
+    const origin = getBaseUrl(req);
+    const targetUrl = String(req.query.url || '').trim();
+    const maxWidth = Math.min(1920, Math.max(320, Number(req.query.maxwidth || 1280) || 1280));
+    const maxHeight = Math.min(1280, Math.max(240, Number(req.query.maxheight || 720) || 720));
+
+    let pathname = '/';
+    try {
+      const parsed = new URL(targetUrl || `${origin}/`, origin);
+      pathname = parsed.pathname;
+    } catch {
+      pathname = targetUrl;
+    }
+
+    const { media, liveChannels } = loadCatalogData();
+    const parts = pathname.replace(/^\/+|\/+$/g, '').split('/').filter(Boolean);
+    const lastSeg = parts[parts.length - 1] || '';
+
+    if (pathname.toLowerCase().includes('/live/')) {
+      const ch = liveChannels.find(
+        (c) =>
+          c.id.toLowerCase() === lastSeg.toLowerCase() ||
+          c.watchId.toLowerCase() === lastSeg.toLowerCase() ||
+          c.contentId.toLowerCase() === lastSeg.toLowerCase()
+      );
+      if (ch) {
+        const embedUrl = `${origin}/embed/live/${ch.watchId}`;
+        res.json({
+          version: '1.0',
+          type: 'video',
+          provider_name: 'NeliPlay',
+          provider_url: origin,
+          title: `${ch.name} — Live TV on NeliPlay`,
+          author_name: 'NeliPlay Live TV',
+          author_url: `${origin}/live/${ch.watchId}`,
+          description: ch.descriptionEn,
+          thumbnail_url: ch.previewImage,
+          thumbnail_width: 1280,
+          thumbnail_height: 720,
+          width: maxWidth,
+          height: maxHeight,
+          content_id: ch.contentId,
+          watch_id: ch.watchId,
+          html: `<iframe src="${embedUrl}" title="${escapeHtml(ch.name)} — NeliPlay" width="${maxWidth}" height="${maxHeight}" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`,
+        });
+        return;
+      }
+    }
+
+    const item = findMediaByDeepLinkToken(media, lastSeg) || media[0];
+    if (!item) {
+      res.status(404).json({ error: 'Item not found for oEmbed' });
+      return;
+    }
+
+    const isVertical = item.videoAspectRatio === '9:16' || item.contentType === 'short_drama';
+    const w = isVertical ? Math.min(480, maxWidth) : maxWidth;
+    const h = isVertical ? Math.min(854, maxHeight) : Math.round((w * 9) / 16);
+    const embedUrl = `${origin}/embed/${item.watchId}`;
+    const thumb = item.backdropImage || item.image || `${origin}/pwa-512x512.png`;
+
+    res.json({
+      version: '1.0',
+      type: 'video',
+      provider_name: 'NeliPlay',
+      provider_url: origin,
+      title: `${item.title} (${item.year})`,
+      author_name: item.swahiliNarrated ? 'NeliPlay · Swahili Narrated' : `NeliPlay · ${item.country}`,
+      author_url: `${origin}/watch/${item.watchId}`,
+      description: item.synopsisEn,
+      thumbnail_url: thumb,
+      thumbnail_width: isVertical ? 500 : 1280,
+      thumbnail_height: isVertical ? 750 : 720,
+      width: w,
+      height: h,
+      content_id: item.contentId,
+      watch_id: item.watchId,
+      share_id: item.shareId,
+      tmdb_id: item.tmdbId || null,
+      year: item.year,
+      country: item.country,
+      genres: item.genres,
+      language: item.language,
+      rating: item.rating,
+      html: `<iframe src="${embedUrl}" title="${escapeHtml(item.title)} (${item.year}) — NeliPlay" data-neliplay-id="${escapeHtml(item.contentId)}" data-watch-id="${escapeHtml(item.watchId)}" width="${w}" height="${h}" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`,
+    });
   });
 
   // --- GitHub Latest Android Release Proxy (https://github.com/baynith1/Nelitv/releases) ---

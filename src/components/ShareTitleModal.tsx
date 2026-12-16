@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import {
   Check,
+  Code2,
   Copy,
   Download,
   ExternalLink,
@@ -19,22 +20,45 @@ import { trackShareTelemetry } from '../lib/analytics';
 interface ShareTitleModalProps {
   item: MediaItem;
   language: LanguageCode;
+  initialTab?: 'share' | 'embed';
   onClose: () => void;
 }
 
 export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
   item,
   language,
+  initialTab = 'share',
   onClose,
 }) => {
   const isSw = language === 'sw';
+  const [activeTab, setActiveTab] = useState<'share' | 'embed'>(initialTab);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
+  const [copiedEmbed, setCopiedEmbed] = useState(false);
+  const [embedAspect, setEmbedAspect] = useState<'16:9' | '9:16'>(
+    item.videoAspectRatio === '9:16' ? '9:16' : '16:9'
+  );
+  const [includeMetaHud, setIncludeMetaHud] = useState(true);
 
-  const shareUrl =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}/watch/${encodeURIComponent(item.watchId)}?s=${encodeURIComponent(item.shareId)}`
-      : `/watch/${item.watchId}`;
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : 'https://neliplay.ai.studio';
+
+  const shareUrl = `${origin}/watch/${encodeURIComponent(item.watchId)}?s=${encodeURIComponent(item.shareId)}`;
+  const embedSrcUrl = `${origin}/embed/${encodeURIComponent(item.watchId)}${
+    includeMetaHud ? '' : '?meta=0'
+  }`;
+
+  const embedHtmlSnippet = useMemo(() => {
+    const cleanTitle = `${item.title} (${item.year}) — NeliPlay`.replace(/"/g, '&quot;');
+    const cleanGenres = item.genres.join(', ').replace(/"/g, '&quot;');
+    const paddingTop = embedAspect === '9:16' ? '177.78%' : '56.25%';
+    const maxW = embedAspect === '9:16' ? '420px' : '100%';
+    return `<!-- NeliPlay Official Embedded Player with Full Metadata -->\n<div style="position:relative;width:100%;max-width:${maxW};padding-top:${paddingTop};background:#000;overflow:hidden;border-radius:10px;">\n  <iframe\n    src="${embedSrcUrl}"\n    title="${cleanTitle}"\n    data-neliplay-id="${item.contentId}"\n    data-watch-id="${item.watchId}"\n    data-share-id="${item.shareId}"\n    data-tmdb-id="${item.tmdbId || ''}"\n    data-year="${item.year}"\n    data-country="${item.country}"\n    data-genres="${cleanGenres}"\n    style="position:absolute;inset:0;width:100%;height:100%;border:0;"\n    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"\n    allowfullscreen\n    loading="lazy"\n  ></iframe>\n</div>`;
+  }, [embedAspect, embedSrcUrl, item]);
 
   const appDeepLink = getBestAppLaunchHref({
     kind: 'watch',
@@ -83,6 +107,17 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
     }
   };
 
+  const handleCopyEmbed = async () => {
+    try {
+      await navigator.clipboard?.writeText(embedHtmlSnippet);
+      setCopiedEmbed(true);
+      trackShareTelemetry(item.id, 'embed', item.title);
+      window.setTimeout(() => setCopiedEmbed(false), 2200);
+    } catch {
+      // Ignore clipboard permissions error
+    }
+  };
+
   const handleNativeShare = async () => {
     if (!navigator.share) {
       await handleCopy();
@@ -120,14 +155,24 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md rounded-xl border border-white/12 bg-[#111117] shadow-2xl overflow-hidden"
+        className="relative w-full max-w-lg rounded-xl border border-white/12 bg-[#111117] shadow-2xl overflow-hidden max-h-[92dvh] flex flex-col"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/8 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/8 px-5 py-3.5 shrink-0">
           <div className="flex items-center gap-2.5">
-            <QrCode className="h-4.5 w-4.5 text-[#F41E83]" />
+            {activeTab === 'embed' ? (
+              <Code2 className="h-4.5 w-4.5 text-[#FF7A1A]" />
+            ) : (
+              <QrCode className="h-4.5 w-4.5 text-[#F41E83]" />
+            )}
             <h2 id="share-title-heading" className="font-display text-base font-bold text-white">
-              {isSw ? 'Shiriki Filamu kwa QR & Link' : 'Share Title & QR Code'}
+              {activeTab === 'embed'
+                ? isSw
+                  ? 'Weka Player Kwenye Tovuti Nyingine'
+                  : 'Embed NeliPlay Player'
+                : isSw
+                ? 'Shiriki Filamu kwa QR & Link'
+                : 'Share Title & QR Code'}
             </h2>
           </div>
           <button
@@ -140,7 +185,35 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        {/* Mode Switch Tabs */}
+        <div className="grid grid-cols-2 border-b border-white/8 bg-[#0C0C12] p-1.5 gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setActiveTab('share')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+              activeTab === 'share'
+                ? 'bg-[#F41E83] text-white'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Share2 className="h-3.5 w-3.5" />
+            <span>{isSw ? 'Shiriki Link & QR' : 'Share Link & QR'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('embed')}
+            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+              activeTab === 'embed'
+                ? 'bg-[#F41E83] text-white'
+                : 'text-zinc-400 hover:text-white'
+            }`}
+          >
+            <Code2 className="h-3.5 w-3.5" />
+            <span>{isSw ? 'Embed Player (Iframe)' : 'Embed Player'}</span>
+          </button>
+        </div>
+
+        <div className="p-5 space-y-5 overflow-y-auto">
           {/* Title Preview */}
           <div className="flex items-center gap-3.5">
             <div className="w-14 aspect-[2/3] shrink-0 overflow-hidden rounded-md bg-[#181820] ring-1 ring-white/10">
@@ -151,115 +224,207 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
                 {item.title}
               </p>
               <p className="mt-0.5 text-xs text-zinc-400 truncate">
-                {item.year} · {item.genres[0]} · {item.country}
+                {item.year} · {item.genres[0]} · {item.country} · ID: {item.watchId}
               </p>
               <p className="mt-1 text-[11px] text-zinc-500">
-                {isSw
+                {activeTab === 'embed'
+                  ? isSw
+                    ? 'Player inajumuisha metadata yote ya NeliPlay (jina, maelezo, waigizaji, na oEmbed)'
+                    : 'Includes all NeliPlay metadata: title, synopsis, cast, IDs, OpenGraph & oEmbed'
+                  : isSw
                   ? 'Scan QR kufungua moja kwa moja kwenye simu au App'
                   : 'Scan QR to open this title directly on phone or inside the App'}
               </p>
             </div>
           </div>
 
-          {/* Scannable QR Code */}
-          <div className="flex flex-col items-center rounded-lg border border-white/8 bg-[#0C0C11] p-4 space-y-3">
-            <div className="flex h-44 w-44 items-center justify-center rounded-lg bg-white p-2 shadow-inner">
-              {qrDataUrl ? (
-                <img
-                  src={qrDataUrl}
-                  alt={`QR Code for ${item.title}`}
-                  className="h-full w-full object-contain"
+          {activeTab === 'share' ? (
+            <>
+              {/* Scannable QR Code */}
+              <div className="flex flex-col items-center rounded-lg border border-white/8 bg-[#0C0C11] p-4 space-y-3">
+                <div className="flex h-44 w-44 items-center justify-center rounded-lg bg-white p-2 shadow-inner">
+                  {qrDataUrl ? (
+                    <img
+                      src={qrDataUrl}
+                      alt={`QR Code for ${item.title}`}
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <QrCode className="h-10 w-10 text-zinc-700" />
+                  )}
+                </div>
+
+                {qrDataUrl && (
+                  <a
+                    href={qrDataUrl}
+                    download={`neliplay-${item.watchId}-qr.png`}
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{isSw ? 'Hifadhi Picha ya QR' : 'Save QR Image'}</span>
+                  </a>
+                )}
+              </div>
+
+              {/* Copyable Direct Link */}
+              <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#0B0B10] px-3 py-2">
+                <input
+                  type="text"
+                  readOnly
+                  value={shareUrl}
+                  onFocus={(e) => e.currentTarget.select()}
+                  aria-label="Share URL"
+                  className="min-w-0 flex-1 bg-transparent text-xs font-mono-tabular text-zinc-300 focus:outline-none"
                 />
-              ) : (
-                <QrCode className="h-10 w-10 text-zinc-700" />
-              )}
-            </div>
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold text-white shrink-0 transition-colors"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      <span>{isSw ? 'Imenakiliwa' : 'Copied'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>{isSw ? 'Nakili' : 'Copy'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
 
-            {qrDataUrl && (
+              {/* Direct Social & App Actions */}
+              <div className="grid grid-cols-3 gap-2">
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackShareTelemetry(item.id, 'whatsapp', item.title)}
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 px-3 py-2.5 text-xs font-semibold text-emerald-200 transition-colors"
+                >
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0" />
+                  <span>WhatsApp</span>
+                </a>
+
+                <a
+                  href={facebookHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackShareTelemetry(item.id, 'facebook', item.title)}
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/30 px-3 py-2.5 text-xs font-semibold text-sky-200 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                  <span>Facebook</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={handleNativeShare}
+                  className="flex items-center justify-center gap-1.5 rounded-md bg-white/8 hover:bg-white/15 border border-white/10 px-3 py-2.5 text-xs font-semibold text-white transition-colors"
+                >
+                  <Share2 className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isSw ? 'Zaidi' : 'More'}</span>
+                </button>
+              </div>
+
               <a
-                href={qrDataUrl}
-                download={`neliplay-${item.watchId}-qr.png`}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
+                href={appDeepLink}
+                onClick={() => trackShareTelemetry(item.id, 'app', item.title)}
+                className="flex w-full items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors"
               >
-                <Download className="h-3.5 w-3.5" />
-                <span>{isSw ? 'Hifadhi Picha ya QR' : 'Save QR Image'}</span>
+                <Smartphone className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
+                <span>
+                  {isSw ? 'Fungua kwenye NeliPlay App' : 'Open Directly in NeliPlay App'}
+                </span>
               </a>
-            )}
-          </div>
+            </>
+          ) : (
+            <div className="space-y-4">
+              {/* Embed Configuration Controls */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/8 bg-[#0C0C12] p-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[11px] font-medium text-zinc-400 mr-1">Ratio:</span>
+                  {(['16:9', '9:16'] as const).map((ratio) => (
+                    <button
+                      key={ratio}
+                      type="button"
+                      onClick={() => setEmbedAspect(ratio)}
+                      className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        embedAspect === ratio
+                          ? 'bg-[#F41E83] text-white'
+                          : 'bg-white/5 text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      {ratio}
+                    </button>
+                  ))}
+                </div>
 
-          {/* Copyable Direct Link */}
-          <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-[#0B0B10] px-3 py-2">
-            <input
-              type="text"
-              readOnly
-              value={shareUrl}
-              onFocus={(e) => e.currentTarget.select()}
-              aria-label="Share URL"
-              className="min-w-0 flex-1 bg-transparent text-xs font-mono-tabular text-zinc-300 focus:outline-none"
-            />
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 rounded-md bg-white/10 hover:bg-white/20 px-3 py-1.5 text-xs font-semibold text-white shrink-0 transition-colors"
-            >
-              {copied ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>{isSw ? 'Imenakiliwa' : 'Copied'}</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>{isSw ? 'Nakili' : 'Copy'}</span>
-                </>
-              )}
-            </button>
-          </div>
+                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={includeMetaHud}
+                    onChange={(e) => setIncludeMetaHud(e.target.checked)}
+                    className="accent-[#F41E83] rounded"
+                  />
+                  <span>{isSw ? 'Onyesha Metadata Overlay' : 'Show Metadata HUD'}</span>
+                </label>
+              </div>
 
-          {/* Direct Social & App Actions */}
-          <div className="grid grid-cols-3 gap-2">
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackShareTelemetry(item.id, 'whatsapp', item.title)}
-              className="flex items-center justify-center gap-1.5 rounded-md bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 px-3 py-2.5 text-xs font-semibold text-emerald-200 transition-colors"
-            >
-              <MessageCircle className="h-3.5 w-3.5 shrink-0" />
-              <span>WhatsApp</span>
-            </a>
+              {/* Embed Code Textarea */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-zinc-300">
+                    {isSw ? 'Kodi ya HTML (Iframe)' : 'Responsive HTML Iframe Code'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmbed}
+                    className="inline-flex items-center gap-1.5 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-3 py-1.5 text-xs font-bold text-white transition-colors"
+                  >
+                    {copiedEmbed ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" />
+                        <span>{isSw ? 'Imenakiliwa' : 'Copied Embed'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>{isSw ? 'Nakili Kodi' : 'Copy Code'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
 
-            <a
-              href={facebookHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => trackShareTelemetry(item.id, 'facebook', item.title)}
-              className="flex items-center justify-center gap-1.5 rounded-md bg-sky-600/20 hover:bg-sky-600/30 border border-sky-500/30 px-3 py-2.5 text-xs font-semibold text-sky-200 transition-colors"
-            >
-              <ExternalLink className="h-3.5 w-3.5 shrink-0" />
-              <span>Facebook</span>
-            </a>
+                <textarea
+                  readOnly
+                  value={embedHtmlSnippet}
+                  onFocus={(e) => e.currentTarget.select()}
+                  rows={8}
+                  aria-label="Embed HTML code"
+                  className="w-full rounded-lg border border-white/12 bg-[#09090D] p-3 text-[11px] font-mono-tabular text-zinc-200 focus:border-[#F41E83] focus:outline-none select-text"
+                />
+              </div>
 
-            <button
-              type="button"
-              onClick={handleNativeShare}
-              className="flex items-center justify-center gap-1.5 rounded-md bg-white/8 hover:bg-white/15 border border-white/10 px-3 py-2.5 text-xs font-semibold text-white transition-colors"
-            >
-              <Share2 className="h-3.5 w-3.5 shrink-0" />
-              <span>{isSw ? 'Zaidi' : 'More'}</span>
-            </button>
-          </div>
-
-          <a
-            href={appDeepLink}
-            onClick={() => trackShareTelemetry(item.id, 'app', item.title)}
-            className="flex w-full items-center justify-center gap-2 rounded-md border border-white/10 bg-white/[0.04] hover:bg-white/[0.08] px-4 py-2.5 text-xs font-medium text-zinc-200 transition-colors"
-          >
-            <Smartphone className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
-            <span>
-              {isSw ? 'Fungua kwenye NeliPlay App' : 'Open Directly in NeliPlay App'}
-            </span>
-          </a>
+              {/* Included Metadata Summary & Preview Link */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
+                <span>
+                  oEmbed &amp; Metadata API: <code className="text-zinc-200">/api/embed/{item.watchId}</code>
+                </span>
+                <a
+                  href={embedSrcUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-semibold text-[#F41E83] hover:text-white transition-colors"
+                >
+                  <span>{isSw ? 'Hakiki Embed Player' : 'Open Embed Preview'}</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

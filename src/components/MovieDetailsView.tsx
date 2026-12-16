@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Bookmark, Check, Download, Play, Share2, Smartphone, Star } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, Code2, Download, Play, Share2, Smartphone, Star } from 'lucide-react';
 import { Episode, LanguageCode, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { resolveAudioOptionsForItem } from '../data/catalog';
@@ -23,7 +23,8 @@ interface MovieDetailsViewProps {
   onToggleDownload: (media: MediaItem) => void;
   onDownloadSelectedEpisodes?: (media: MediaItem, episodes: Episode[]) => void;
   onSaveFileToDevice?: (item: MediaItem, episodeId?: string) => void;
-  onShare: (item: MediaItem) => void;
+  onShare: (item: MediaItem, initialTab?: 'share' | 'embed') => void;
+  onOpenCastPerson?: (actorName: string, actorId?: string) => void;
 }
 
 export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
@@ -42,6 +43,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
   onDownloadSelectedEpisodes: _onDownloadSelectedEpisodes,
   onSaveFileToDevice: _onSaveFileToDevice,
   onShare,
+  onOpenCastPerson,
 }) => {
   const t = UI_COPY[language].details;
   const heroCopy = UI_COPY[language].hero;
@@ -360,12 +362,22 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => onShare(enrichedItem)}
+                    onClick={() => onShare(enrichedItem, 'share')}
                     aria-label={t.share}
-                    className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-xs sm:text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-xs sm:text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
                   >
                     <Share2 className="h-4 w-4" />
                     <span>{t.share}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => onShare(enrichedItem, 'embed')}
+                    aria-label={t.embed}
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-xs sm:text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
+                  >
+                    <Code2 className="h-4 w-4 text-[#FF7A1A]" />
+                    <span>{t.embed}</span>
                   </button>
                 </div>
               </div>
@@ -479,14 +491,31 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             {/* Cast Grid */}
             {enrichedItem.cast.length > 0 && (
               <div className="space-y-4">
-                <h2 className="font-display text-xl font-bold text-white">{t.cast}</h2>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-xl font-bold text-white">{t.cast}</h2>
+                  {onOpenCastPerson && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenCastPerson('', undefined)}
+                      className="text-xs font-semibold text-[#F41E83] hover:text-white transition-colors"
+                    >
+                      {UI_COPY[language].sections.seeAll}
+                    </button>
+                  )}
+                </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                   {enrichedItem.cast.map((actor) => (
-                    <CastCredit
+                    <button
                       key={actor.id}
-                      member={actor}
-                      role={language === 'sw' ? actor.roleSw : actor.roleEn}
-                    />
+                      type="button"
+                      onClick={() => onOpenCastPerson?.(actor.name, actor.id)}
+                      className="text-left rounded-lg hover:ring-1 hover:ring-[#F41E83]/50 transition-all"
+                    >
+                      <CastCredit
+                        member={actor}
+                        role={language === 'sw' ? actor.roleSw : actor.roleEn}
+                      />
+                    </button>
                   ))}
                 </div>
               </div>
@@ -519,9 +548,17 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 <div className="flex justify-between gap-4 py-3">
                   <dt className="text-zinc-400 shrink-0">{t.genreLabel}</dt>
                   <dd className="text-right font-medium text-white min-w-0 break-words">
-                    {enrichedItem.genres[0]}
+                    {enrichedItem.genres.join(', ')}
                   </dd>
                 </div>
+                {enrichedItem.categoryLabel && (
+                  <div className="flex justify-between gap-4 py-3">
+                    <dt className="text-zinc-400 shrink-0">Studio</dt>
+                    <dd className="text-right font-semibold text-[#F41E83] min-w-0 break-words">
+                      {enrichedItem.categoryLabel}
+                    </dd>
+                  </div>
+                )}
                 <div className="flex justify-between gap-4 py-3">
                   <dt className="text-zinc-400 shrink-0">{t.yearLabel}</dt>
                   <dd className="text-right font-medium text-white font-mono-tabular shrink-0">

@@ -4597,16 +4597,16 @@
     "updatedAt": 1797113450220
   },
   "hn-79615": {
-    "sourceHash": "c3c0c20cacd7ecb1",
+    "sourceHash": "cc52d913e54d3b79",
     "originalTitle": "优尚舞姿七七",
-    "translatedTitle": "Elegant Dance Moves: Qiqi",
-    "translatedSynopsis": "Elegant Dance Moves: Qiqi (2023, China) — Streaming on NeliPlay.",
+    "translatedTitle": "Graceful Dance Qiqi",
+    "translatedSynopsis": "Graceful Dance Qiqi (2023, China) — Streaming on NeliPlay.",
     "translatedGenres": [
-      "Mature Drama, Romance, Drama"
+      "Mature Drama"
     ],
     "translatedCategory": "Mature Drama",
     "provider": "gemini",
-    "updatedAt": 1797113450220
+    "updatedAt": 1797327843264
   },
   "hn-201071": {
     "sourceHash": "4e7b96a3b320aec2",
@@ -6287,5 +6287,556 @@
     "translatedSynopsis": "In the gloomy 80s, Sang-ho is wanted by the authorities for his participation in the student movement. Parting with his colleagues, Sang-ho happens to end up in a town on the outskirts, a town he has no connection to. The place where he is in hiding is the second floor of a worn down wooden house. Spending his time idly in the room, one day, Sang-ho discovers a hole looking into the room downstairs by chance. Casually looking through the hole, Sang-ho exhales.  At first, Sang-ho tries to avoid looking, out of guilt. However, before he knows it, he is drawn to the hole. Every gesture she makes is very captivating and seductive. He watches her body, feels her, and takes her into his heart.",
     "provider": "tmdb",
     "updatedAt": 1797143098593
+  },
+  "hn-202609": {
+    "sourceHash": "d39b7a9432da2091",
+    "originalTitle": "东北大姨嫁南洋",
+    "translatedTitle": "A Northeast Aunt Marries Down South",
+    "originalSynopsis": "在东北乡下种地的张小满因为一场网恋嫁给了东南亚巨头，婚后得知，巨头的三个孩子在前妻扭曲的教育下各有各的问题，事业狂大女儿为了联姻不惜牺牲自己的爱情，恋爱脑二女儿被非主流男友骗财骗色，小儿子存在严重的暴",
+    "translatedSynopsis": "Zhang Xiaoman, a farmer from the Northeast countryside, married a Southeast Asian tycoon through an online romance. After marriage, she learned that the tycoon's three children had various problems due to their ex-wife's twisted upbringing: the career-woman eldest daughter was willing to sacrifice her love for a marriage alliance, the love-brained second daughter was cheated of money and affection by her non-mainstream boyfriend, and the young son had severe violence issues.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327442934
+  },
+  "hn-202608": {
+    "sourceHash": "0519df428e53bfc9",
+    "originalTitle": "别叫姐姐2",
+    "translatedTitle": "Don't Call Me Big Sister 2",
+    "originalSynopsis": "苏唐在18岁成为南大新生之际，同住一个屋檐的三位无血缘姐姐发现他不会与女生相处，于是对男主展开考验，苏唐顺利通过考验并决定为了快速成长他要进入女主艾娴的公司实习。在经历恋爱考核，白鹿画展风波，林伊家庭",
+    "translatedSynopsis": "As Su Tang became a freshman at Nanjing University at the age of 18, three unrelated older sisters living under the same roof discovered that he didn't know how to interact with girls, so they put the male protagonist through various tests. Su Tang successfully passed the tests and decided to intern at the female protagonist Ai Xian's company for rapid growth. Through romance assessments, Bailu's art exhibition controversy, and Lin Yi's family issues...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327442954
+  },
+  "hn-202604": {
+    "sourceHash": "87fedf51927553d7",
+    "originalTitle": "和闺蜜联手，制霸全家",
+    "translatedTitle": "Team Up With My Bestie to Dominate the Family",
+    "originalSynopsis": "一对女杀手因为跳伞的时候遇到南方大蟑螂穿书成为富家妯娌，本想救下来反派萌娃、拿10亿离婚走人，谁知沈家全员都能听见她们的心声。她们天天找离婚协议，沈家兄弟天天偷偷偷藏离婚协议；任务可以结束，老婆绝不能",
+    "translatedSynopsis": "A pair of female assassins encountered a giant southern cockroach while parachuting and transmigrated into a book as wealthy sisters-in-law. They originally wanted to save the villainous cute toddler and take 1 billion to get a divorce and leave, but little did they know that the entire Shen family could hear their inner thoughts. Every day they looked for the divorce agreement, while the Shen brothers secretly hid the divorce agreement. Missions can end, but wives definitely cannot!",
+    "translatedGenres": [
+      "Modern Urban",
+      "Romance"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443084
+  },
+  "hn-202603": {
+    "sourceHash": "522de9bdf3f9824c",
+    "originalTitle": "哥！哥哥",
+    "translatedTitle": "Brother! Older Brother",
+    "originalSynopsis": "都市情感短剧",
+    "translatedSynopsis": "Urban emotional short drama.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443102
+  },
+  "hn-202601": {
+    "sourceHash": "d3d46fd3c98c3725",
+    "originalTitle": "惊觉身处故事，我偏不走原定结局",
+    "translatedTitle": "Awakening in a Story, I Refuse the Original Ending",
+    "originalSynopsis": "林氏大小姐林冉觉醒女配洗白系统，得知自己是书中恶毒女配，会落得家破人亡的结局。她拒绝讨好男女主，重构出掠夺者系统，决意驯服男主陆沨。林冉利用陆沨家庭危机逼他签下主仆契约，二人在拉扯羞中爱恨交织。原书女",
+    "translatedSynopsis": "Lin Ran, the eldest miss of the Lin family, awakened the female supporting character redemption system, learning that she was a wicked female supporting character in a book destined for family ruin. She refused to pucker up to the male and female leads, reconstructed a predator system, and resolved to tame the male lead Lu Feng. Lin Ran used Lu Feng's family crisis to force him into signing a master-servant contract, and the two became emotionally entangled in a tug-of-war of shame and love.",
+    "translatedGenres": [
+      "Modern Urban",
+      "Romance"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443214
+  },
+  "hn-202598": {
+    "sourceHash": "7a09c02789af883f",
+    "originalTitle": "入嫁渔家听潮声",
+    "translatedTitle": "Marrying into a Fisherman's Home to Hear the Tides",
+    "originalSynopsis": "九十年代沿海渔村，郑书南与妹妹同时考上学校，贫寒郑家只供一人。母亲以抓阄定命运，郑书南抓到“嫁”，被迫嫁给船老大邓听潮，妹妹顶替上学。嫁入邓家后，婆婆疼她如亲女，丈夫外冷内热；她旺家赶海捡宝、助邓家开",
+    "translatedSynopsis": "In a coastal fishing village in the 1990s, Zheng Shunan and her younger sister were admitted to school at the same time, but the impoverished Zheng family could only afford to send one. Their mother decided their fate by drawing lots; Zheng Shunan drew 'marry' and was forced to marry boat captain Deng Tingchao, while her sister took her place at school. After marrying into the Deng family, her mother-in-law cherished her like her own daughter, and her husband was cold on the outside but warm on the inside. She brought prosperity to the family, went sea-foraging to pick up treasures, and helped",
+    "translatedGenres": [
+      "Modern Urban",
+      "Romance"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443319
+  },
+  "hn-202594": {
+    "sourceHash": "fff6fd6c0b3c778e",
+    "originalTitle": "被起诉的儿子",
+    "translatedTitle": "The Sued Son",
+    "originalSynopsis": "丈夫病逝一个月，苏慧两岁半的儿子却收到一张传票——孩子成了百万债务的被告。她直播维权被公司辞退，网贷催收堵门，大V剪辑视频抹黑，邻居收钱造谣，连住址都被开盒。她一边自学《民法典》，一边找愿意与银行正面",
+    "translatedSynopsis": "One month after her husband passed away, Su Hui's two-and-a-half-year-old son received a court summons—the child had become a defendant in a million-dollar debt case. When she live-streamed her fight for rights, she was fired by her company, online loan collectors blocked her door, internet celebrities edited videos to smear her, neighbors took money to spread rumors, and even her address was doxxed. While self-studying the Civil Code, she searched for someone willing to stand up against the bank.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443340
+  },
+  "hn-202589": {
+    "sourceHash": "ca7cd856389b2bfb",
+    "originalTitle": "陆小姐高调离职，全公司都慌了",
+    "translatedTitle": "Miss Lu Resigns Loudly, and the Whole Company Panics",
+    "originalSynopsis": "公司第一功臣，却被空降副总为难？面对领导打压，职场羞辱，女性歧视，作为资金总监的陆晚宁掀桌不干了！公司卸磨杀驴，她选择高调反击！而在她果断离场后，公司面对银行催账和风控系统暴雷，这才慌了！陆晚宁冷静收",
+    "translatedSynopsis": "As the company's top contributor, she was still harassed by the parachuted vice president? Facing leadership suppression, workplace humiliation, and gender discrimination, financial director Lu Wanning flipped the table and quit! When the company tried to discard her after her service, she chose a high-profile counterattack! After her decisive departure, the company panicked when faced with bank collection calls and risk control system explosions! Lu Wanning calmly collected...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443449
+  },
+  "hn-202588": {
+    "sourceHash": "d17da54a77919856",
+    "originalTitle": "六十岁，正是闯的年纪",
+    "translatedTitle": "Sixty Is the Age to Hustle",
+    "originalSynopsis": "护国天王陆垣退役归来，却被儿子儿媳嫌弃赶出家门，女儿一家生活拮据却依旧愿意接纳。陆垣不愿看女儿吃苦受累，决定重新出山，却阴差阳错救下苏清晏，并成为苏清晏保镖。“一个六十岁的老头当保镖？搞笑呢！”面对众",
+    "translatedSynopsis": "Lu Yuan, the Heavenly King Protecting the Country, returned from retirement only to be despised and driven out of the house by his son and daughter-in-law. Meanwhile, his daughter's struggling family was still willing to take him in. Unwilling to watch his daughter suffer and tire herself out, Lu Yuan decided to make a comeback, accidentally saving Su Qingyan and becoming her bodyguard. 'An old man in his sixties acting as a bodyguard? You've got to be kidding!' Facing everyone...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443568
+  },
+  "hn-202584": {
+    "sourceHash": "ceb88443b25ad0c5",
+    "originalTitle": "婚碎梦醒",
+    "translatedTitle": "Shattered Marriage, Waking from a Dream",
+    "originalSynopsis": "苏泽宇早已察觉妻子夏婉婷与下属周建峰的私情，联合周建峰的妻子林若曦布下复仇圈套。苏泽宇假意加班，暗中跟踪二人，策划纪念日聚会，叫来岳父、弟弟与记者，摄影师到家中，当众揭穿躲在桌下的周建峰。慌乱中夏婉婷",
+    "translatedSynopsis": "Su Zeyu had long sensed the affair between his wife Xia Wanting and subordinate Zhou Jianfeng, and teamed up with Zhou Jianfeng's wife Lin Ruoxi to set a trap for revenge. Su Zeyu feigned working overtime, secretly tracked the two of them, planned an anniversary party, and invited his father-in-law, younger brother, reporters, and photographers to the house to publicly expose Zhou Jianfeng hiding under the table. In the panic, Xia Wanting...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443676
+  },
+  "hn-202566": {
+    "sourceHash": "9a671ae49e27af71",
+    "originalTitle": "二次相爱的法则",
+    "translatedTitle": "The Law of Loving Twice",
+    "originalSynopsis": "十年前，家境悬殊的苏嘉与陆以安相爱，陆母拿二十万逼苏嘉离开，苏嘉为救病危母亲含泪答应。苏嘉忍痛对陆以安说出“我不爱你”后，苏嘉失忆，陆以安重伤。十年后，苏嘉创业濒临破产，陆以安以投资为条件“契约结婚”",
+    "translatedSynopsis": "Ten years ago, Su Jia and Lu Yi'an, who came from vastly different family backgrounds, fell in love. Lu's mother used 200,000 yuan to force Su Jia to leave, and Su Jia tearfully agreed in order to save her critically ill mother. After Su Jia painfully told Lu Yi'an 'I don't love you,' she lost her memory and Lu Yi'an was severely injured. Ten years later, Su Jia's startup was on the verge of bankruptcy, and Lu Yi'an proposed a 'contract marriage' on the condition of investment...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443786
+  },
+  "hn-202551": {
+    "sourceHash": "5766d41f30ba4795",
+    "originalTitle": "一睁眼，我成了宿敌的妻子",
+    "translatedTitle": "Waking Up, I Became My Archenemy's Wife",
+    "originalSynopsis": "阮棠醒来后失忆，只保留18岁的记忆，却发现自己与死对头冷璟结婚并育有一子冷念宸。她努力适应新身份，但发现失忆前的自己曾痴迷秦煜，导致家庭破裂、儿子心理创伤。在冷璟的守护下，阮棠逐渐恢复记忆，揭露秦煜是",
+    "translatedSynopsis": "Ruan Tang lost her memory after waking up, retaining only the memories of her 18-year-old self, only to find out she was married to her arch-enemy Leng Jing and they had a son named Leng Nianchen. She tried hard to adapt to her new identity, but discovered that her pre-amnesia self had been obsessed with Qin Yu, leading to a broken family and psychological trauma for her son. Under Leng Jing's protection, Ruan Tang gradually recovered her memories and exposed Qin Yu as...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327443898
+  },
+  "hn-202550": {
+    "sourceHash": "1ab62588dadcb31b",
+    "originalTitle": "爽利街头姑娘，把软萌小家的日子过红火",
+    "translatedTitle": "A Spunky Street Girl Makes a Cozy Home Flourish",
+    "originalSynopsis": "街头大姐大赵若楠意外得知是赵家失散多年的女儿，本以为回家要面对偏心爹妈和心机养妹，谁知到家发现亲爹软弱、亲妈怂包、养妹软萌，全家都是被大伯拿捏的受气包。大伯带奶奶上门逼要家产，哭闹撒泼，全家束手无策。",
+    "translatedSynopsis": "Zhao Ruonan, a street-smart big sister, accidentally learned she was the long-lost daughter of the Zhao family. Expecting to face biased parents and a scheming adoptive sister upon returning home, she instead found that her biological father was weak, her biological mother was cowardly, her adoptive sister was adorable, and the entire family consisted of pushovers manipulated by their eldest uncle. When the eldest uncle and grandmother came over to extort family assets with crying and screaming, the family was helpless.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327444032
+  },
+  "hn-202544": {
+    "sourceHash": "b75423de76ffd1c8",
+    "originalTitle": "再睁眼，姜太太她不忍了",
+    "translatedTitle": "Opening Her Eyes Again, Mrs. Jiang Refuses to Endure It",
+    "originalSynopsis": "姜予眠在丈夫傅时越递来离婚协议那天，没有哭闹，平静签字。她卖掉学区房、转出工作室股份，一步步把自己的生活重新安排妥当。傅时越以为她仍会忍让，却不知她已看清这场离婚背后的算计，准备把房子、钱和体面都握回",
+    "translatedSynopsis": "On the day her husband Fu Shiyue handed her the divorce agreement, Jiang Yumian did not cry or make a fuss, but calmly signed it. She sold her school-district housing and transferred her studio shares, meticulously rearranging her life step by step. Fu Shiyue thought she would still tolerate things as before, not knowing she had seen through the calculations behind the divorce and was ready to take back her home, money, and dignity.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327444134
+  },
+  "hn-202542": {
+    "sourceHash": "780c810f588f9c8b",
+    "originalTitle": "拾野驯色",
+    "translatedTitle": "Taming the Wild Colors",
+    "originalSynopsis": "都市情感短剧",
+    "translatedSynopsis": "Urban emotional short drama.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327444743
+  },
+  "hn-202541": {
+    "sourceHash": "5194c3c24e0205d6",
+    "originalTitle": "隐龙藏锋",
+    "translatedTitle": "Hidden Dragon, Concealed Blade",
+    "originalSynopsis": "失踪三年的暗夜君王夜宸死里逃生，隐匿身份回归江城，甘愿做一名普通保安，暗中守护独自带女、受尽欺凌的妻子苏清月与女儿念念。秦家秦天雄、纨绔秦浩步步紧逼，逼婚夺业，背后更有神秘黑手布下杀机。夜宸藏起一身本",
+    "translatedSynopsis": "Night Chen, the Dark Night Monarch who had been missing for three years, cheated death and returned to Jiangcheng under a hidden identity, willingly acting as an ordinary security guard to secretly protect his wife Su Qingyue and daughter Niannian, who had been raising their child alone and suffering bullying. Qin Tianxiong and the playboy Qin Haoran of the Qin family closed in step by step, forcing a marriage and seizing the business, while mysterious dark forces plotted murder behind the scenes. Night Chen concealed all his skills...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327444762
+  },
+  "hn-202539": {
+    "sourceHash": "d6250219b64f849f",
+    "originalTitle": "失控，失控交易",
+    "translatedTitle": "Out of Control, Out of Control Trade",
+    "originalSynopsis": "都市爱情 短剧",
+    "translatedSynopsis": "Urban romance short drama.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327444871
+  },
+  "hn-202537": {
+    "sourceHash": "ba90d84e6b8154e4",
+    "originalTitle": "圆梦名校后，我勤工俭学踏实逐梦",
+    "translatedTitle": "Entering a Prestigious School, I Work and Study to Steadily Chase My Dreams",
+    "originalSynopsis": "被寻回的真千金沈夏夏，回沈家后遭陷害，父母误会了她。她冷静离开，被淳朴夫妇帮扶，心怀感恩刻苦读书，考上名校。升学宴上她拿出证据澄清误会，谢绝补偿，勤工俭学努力生活。她懂得，温暖的家贵在真心相伴，幸福靠",
+    "translatedSynopsis": "Shen Xiaxia, the true heiress who was finally found, was framed after returning to the Shen family, and her parents misunderstood her. She calmly left, was helped by a simple and honest couple, and with a grateful heart, studied diligently to pass the exams for a prestigious university. At her graduation banquet, she brought out evidence to clear up the misunderstandings, declined compensation, and worked while studying hard for a better life. She understood that a warm home relies on sincere companionship and happiness depends on...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327444982
+  },
+  "hn-202536": {
+    "sourceHash": "7df89b13ad9ed4a0",
+    "originalTitle": "邬秘书的时间管理",
+    "translatedTitle": "Secretary Wu's Time Management",
+    "originalSynopsis": "职场逆袭短剧",
+    "translatedSynopsis": "Workplace comeback short drama.",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327445000
+  },
+  "hn-202535": {
+    "sourceHash": "8dd98a32e1955448",
+    "originalTitle": "月光倾落，她成新欢",
+    "translatedTitle": "Moonlight Falls, She Becomes the New Flame",
+    "originalSynopsis": "江晚月分娩这天，惨遭丈夫许星泽算计。她忍痛诞下孩子，托付医生陆易辰妥善安置，护住孩子避开危机。她冷静蛰伏，暗中布局，一一戳破对方的算计，化解数次刁难。她巧妙取证，在集团大会上公开全部真相，揭穿许星泽的",
+    "translatedSynopsis": "On the day of her childbirth, Jiang Wanyue suffered a scheme by her husband Xu Xingze. She endured the pain to give birth to her child, entrusting the doctor Lu Yichen to properly settle and protect the child from danger. She calmly laid low, secretly laid out plans, punctured the other party's schemes one by one, and defused numerous harassments. She cleverly gathered evidence and publicly exposed the full truth at the group conference, exposing Xu Xingze's...",
+    "translatedGenres": [
+      "Modern Urban"
+    ],
+    "translatedCategory": "Modern Urban",
+    "provider": "gemini",
+    "updatedAt": 1797327445109
+  },
+  "hn-201953": {
+    "sourceHash": "2826a5db0026877d",
+    "originalTitle": "暮光公馆",
+    "translatedTitle": "Twilight Mansion",
+    "originalSynopsis": "阿健的姐姐离奇失踪，他踏入一座收容迷途亡魂的偏远古宅。宅邸看似温情，内里却暗藏黑暗秘密，他将在此探寻姐姐失踪背后的真相。",
+    "translatedSynopsis": "After his sister's mysterious disappearance, Ah Jian steps into a remote ancient mansion that shelters lost souls. Beneath its seemingly warm facade lie dark secrets, and he must uncover the truth behind his sister's vanishing.",
+    "translatedGenres": [
+      "Drama",
+      "Thriller",
+      "Fantasy"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327466863
+  },
+  "hn-199615": {
+    "sourceHash": "dbadb2b26fb908e0",
+    "originalTitle": "上帝之城：斗争蔓延第二季",
+    "translatedTitle": "City of God: The Fight Rages On Season 2",
+    "originalSynopsis": "第二季发生在第一季六个月之后，此时整个社区团结起来共同对抗民兵组织",
+    "translatedSynopsis": "Season 2 takes place six months after the first season, as the entire community unites to fight against the militia.",
+    "translatedGenres": [
+      "Drama",
+      "Crime"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327466863
+  },
+  "hn-201535": {
+    "sourceHash": "2aeb9643bec1ecc9",
+    "originalTitle": "我们现在出发",
+    "translatedTitle": "We're Leaving Now",
+    "translatedSynopsis": "We're Leaving Now (2026, South Korea) - Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Variety"
+    ],
+    "translatedCategory": "Variety",
+    "provider": "gemini",
+    "updatedAt": 1797327466864
+  },
+  "hn-202627": {
+    "sourceHash": "856d67196c030585",
+    "originalTitle": "家有妖妻",
+    "translatedTitle": "My Demonic Wife",
+    "originalSynopsis": "一位完美无瑕的新娘将梅鲁特一个混乱的家庭变成了人间天堂。但当她的姐夫开始怀疑时，他不禁开始思考：这位理想的儿媳妇实际上是来自另一个世界的邪恶力量吗？",
+    "translatedSynopsis": "A flawless bride transforms a chaotic household in Meerut into a paradise on earth. But when her brother-in-law grows suspicious, he cannot help but wonder: is this ideal daughter-in-law actually an evil force from another realm?",
+    "translatedGenres": [
+      "Horror",
+      "Comedy",
+      "Fantasy"
+    ],
+    "translatedCategory": "Horror",
+    "provider": "gemini",
+    "updatedAt": 1797327466959
+  },
+  "hn-202044": {
+    "sourceHash": "1f521d0bf91b02e9",
+    "originalTitle": "切换吧济州生活",
+    "translatedTitle": "Switch to Jeju Life",
+    "originalSynopsis": "以韩国济州岛翰林邑的传统石墙屋为背景。通过记录明星们在岛上的真实生活，展现济州岛独特的自然风光与美食魅力。",
+    "translatedSynopsis": "Set against the backdrop of a traditional stone-wall house in Hallim-eup, Jeju Island, South Korea. By recording the stars' real lives on the island, it showcases Jeju's unique natural scenery and culinary charm.",
+    "translatedGenres": [
+      "Variety"
+    ],
+    "translatedCategory": "Variety",
+    "provider": "gemini",
+    "updatedAt": 1797327466959
+  },
+  "hn-153366": {
+    "sourceHash": "91bf0dc5605853ad",
+    "originalTitle": "小姐不熙娣2026",
+    "translatedTitle": "Miss Sis 2026",
+    "originalSynopsis": "自带女王气势的 IPSS 的女王小Ｓ，睽违六年强势回归！以女性出发点的节目议题，聚焦女性的职场与生活感受。",
+    "translatedSynopsis": "Dee Hsu, the queen of IPSS with her signature regal aura, makes a strong comeback after a six-year hiatus! Centered on female perspectives, the show focuses on women's workplace experiences and daily life.",
+    "translatedGenres": [
+      "Variety"
+    ],
+    "translatedCategory": "Variety",
+    "provider": "gemini",
+    "updatedAt": 1797327467067
+  },
+  "hn-153586": {
+    "sourceHash": "908adb0acdb67500",
+    "originalTitle": "两天一夜 第四季",
+    "translatedTitle": "2 Days & 1 Night Season 4",
+    "originalSynopsis": "《两天一夜》韩国KBS出品的电视综艺节目。 [1] 2007年8月5日节目正式更名为《Happy Sunday - 两天一夜》（简称《两天一夜》）。节目以“真实体验野生，走遍韩国美丽的地方”为宗旨，成",
+    "translatedSynopsis": "\"2 Days & 1 Night\" is a television variety show produced by South Korea's KBS. On August 5, 2007, the show was officially renamed \"Happy Sunday - 2 Days & 1 Night\". Guided by the mission to \"experience wild nature firsthand and travel across Korea's beautiful landscapes\", the program...",
+    "translatedGenres": [
+      "Variety"
+    ],
+    "translatedCategory": "Variety",
+    "provider": "gemini",
+    "updatedAt": 1797327467067
+  },
+  "hn-202624": {
+    "sourceHash": "e8ddd91f93bd6d73",
+    "originalTitle": "12月13日26-27赛季西甲联赛皇家贝蒂斯VS桑坦德竞技",
+    "translatedTitle": "Dec 13: 2026-27 La Liga - Real Betis vs. Racing Santander",
+    "translatedSynopsis": "Dec 13: 2026-27 La Liga - Real Betis vs. Racing Santander (2026, China) - Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467067
+  },
+  "hn-202623": {
+    "sourceHash": "376a426ee73a11b5",
+    "originalTitle": "12月13日26-27赛季意甲联赛拉齐奥VS罗马",
+    "translatedTitle": "Dec 13: 2026-27 Serie A - Lazio vs. Roma",
+    "translatedSynopsis": "Dec 13: 2026-27 Serie A - Lazio vs. Roma (2026, China) - Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467067
+  },
+  "hn-202622": {
+    "sourceHash": "38923f35671e26eb",
+    "originalTitle": "12月13日26-27赛季WCBA常规赛A组石家庄英励VS四川远达美乐",
+    "translatedTitle": "Dec 13: 2026-27 WCBA Regular Season Group A - Shijiazhuang Yingli vs. Sichuan Yuanda Meile",
+    "translatedSynopsis": "Dec 13: 2026-27 WCBA Regular Season Group A - Shijiazhuang Yingli vs. Sichuan Yuanda Meile (2026, China) - Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467067
+  },
+  "hn-202621": {
+    "sourceHash": "8bc826082db1d178",
+    "originalTitle": "12月13日26-27赛季WCBA常规赛A组广东奥普特VS武汉盛帆黄鹤",
+    "translatedTitle": "Dec 13: 2026-27 WCBA Regular Season Group A - Guangdong Aopute vs. Wuhan Shengfan Huanghe",
+    "translatedSynopsis": "Dec 13: 2026-27 WCBA Regular Season Group A - Guangdong Aopute vs. Wuhan Shengfan Huanghe (2026, China) - Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202620": {
+    "sourceHash": "cdf08a51866dbce4",
+    "originalTitle": "12月13日26-27赛季CBA常规赛第13轮南京同曦宙光VS上海久事",
+    "translatedTitle": "Dec 13: 2026-27 CBA Regular Season Round 13 - Nanjing Tongxi vs. Shanghai Sharks",
+    "translatedSynopsis": "Dec 13: 2026-27 CBA Regular Season Round 13 - Nanjing Tongxi vs. Shanghai Sharks (2026, China) - Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202619": {
+    "sourceHash": "2bac1dffd7c2ce11",
+    "originalTitle": "12月13日26-27赛季CBA常规赛第13轮山西汾酒VS青岛崂山啤酒",
+    "translatedTitle": "Dec 13: 2026-27 CBA Regular Season Round 13 - Shanxi Loongs vs. Qingdao Eagles",
+    "translatedSynopsis": "Dec 13: 2026-27 CBA Regular Season Round 13 - Shanxi Loongs vs. Qingdao Eagles (2026, China) - Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202618": {
+    "sourceHash": "d259a79257525672",
+    "originalTitle": "12月13日26-27赛季CBA常规赛第13轮深圳马可波罗VS新疆广汇能源",
+    "translatedTitle": "December 13, 2026-27 CBA Regular Season Round 13: Shenzhen Marco Polo vs. Xinjiang Guanghui Energy",
+    "translatedSynopsis": "December 13, 2026-27 CBA Regular Season Round 13: Shenzhen Marco Polo vs. Xinjiang Guanghui Energy (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202617": {
+    "sourceHash": "c122eaea22ba287c",
+    "originalTitle": "12月13日26-27赛季法甲联赛尼斯VS朗斯",
+    "translatedTitle": "December 13, 2026-27 Ligue 1: Nice vs. Lens",
+    "translatedSynopsis": "December 13, 2026-27 Ligue 1: Nice vs. Lens (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202616": {
+    "sourceHash": "1d6195cf03f964cb",
+    "originalTitle": "12月13日26-27赛季德甲联赛门兴格拉德巴赫VS法拉克福",
+    "translatedTitle": "December 13, 2026-27 Bundesliga: Borussia Mönchengladbach vs. Eintracht Frankfurt",
+    "translatedSynopsis": "December 13, 2026-27 Bundesliga: Borussia Mönchengladbach vs. Eintracht Frankfurt (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202615": {
+    "sourceHash": "a5ac7c9491fea63d",
+    "originalTitle": "12月13日26-27赛季意甲联赛科莫VS博洛尼亚",
+    "translatedTitle": "December 13, 2026-27 Serie A: Como vs. Bologna",
+    "translatedSynopsis": "December 13, 2026-27 Serie A: Como vs. Bologna (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202614": {
+    "sourceHash": "e9f4a487d42c1843",
+    "originalTitle": "12月13日26-27赛季法甲联赛昴热VS斯特拉斯堡",
+    "translatedTitle": "December 13, 2026-27 Ligue 1: Angers vs. Strasbourg",
+    "translatedSynopsis": "December 13, 2026-27 Ligue 1: Angers vs. Strasbourg (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327467068
+  },
+  "hn-202613": {
+    "sourceHash": "21dab1dc2e64cee7",
+    "originalTitle": "12月13日26-27赛季法甲联赛勒阿弗尔VS勒芒",
+    "translatedTitle": "December 13 26-27 Ligue 1: Le Havre vs. Le Mans",
+    "translatedSynopsis": "December 13, 2026-27 Ligue 1: Le Havre vs. Le Mans (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327842912
+  },
+  "hn-202612": {
+    "sourceHash": "94f46f2a34849cfa",
+    "originalTitle": "12月13日26-27赛季法甲联赛布雷斯特VS特鲁瓦",
+    "translatedTitle": "December 13 26-27 Ligue 1: Brest vs. Troyes",
+    "translatedSynopsis": "December 13, 2026-27 Ligue 1: Brest vs. Troyes (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327843026
+  },
+  "hn-202611": {
+    "sourceHash": "9ac5dbd3b020bbe6",
+    "originalTitle": "12月13日26-27赛季西甲联赛马拉加VS巴塞罗那",
+    "translatedTitle": "December 13 26-27 La Liga: Malaga vs. Barcelona",
+    "translatedSynopsis": "December 13, 2026-27 La Liga: Málaga vs. Barcelona (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327843155
+  },
+  "hn-202610": {
+    "sourceHash": "8a886bfd570e9854",
+    "originalTitle": "12月13日26-27赛季英超联赛曼城VS切尔西",
+    "translatedTitle": "December 13 26-27 Premier League: Manchester City vs. Chelsea",
+    "translatedSynopsis": "December 13, 2026-27 Premier League: Manchester City vs. Chelsea (2026, China) — Streaming on NeliPlay.",
+    "translatedGenres": [
+      "Drama"
+    ],
+    "translatedCategory": "Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327843264
+  },
+  "hn-200220": {
+    "sourceHash": "c693ab3e875dc37d",
+    "originalTitle": "日记盒里的爱",
+    "translatedTitle": "Love in the Diary Box",
+    "originalSynopsis": "After her grandfather, who ran an antiques shop, passes away, Nanami decides to take over the busine",
+    "translatedSynopsis": "After her grandfather, who ran an antiques shop, passes away, Nanami decides to take over the business.",
+    "translatedGenres": [
+      "Mature Drama"
+    ],
+    "translatedCategory": "Mature Drama",
+    "provider": "gemini",
+    "updatedAt": 1797327843264
   }
 }
