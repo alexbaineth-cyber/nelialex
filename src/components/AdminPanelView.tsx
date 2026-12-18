@@ -2744,7 +2744,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                     <p className="text-zinc-400">
                       Firebase Project ID:{' '}
                       <span className="font-mono-tabular text-emerald-300">
-                        {dashboard?.telemetry.appAnalytics?.firebaseProjectId || 'natural-quill-c8spf'}
+                        {dashboard?.telemetry.appAnalytics?.firebaseProjectId || 'neliplay'}
                       </span>
                     </p>
                     <p className="text-zinc-400">

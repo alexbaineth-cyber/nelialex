@@ -95,7 +95,7 @@ export const SearchView: React.FC<SearchViewProps> = ({
     return () => window.clearTimeout(timer);
   }, [query]);
 
-  const quickQueries = ['spi', 'spider', 'ava', 'bat', 'Never a Thief', 'Short Drama'];
+  const quickQueries = ['spider', 'ceo', 'revenge', 'marriage', 'Never a Thief', 'Short Drama'];
   const normalized = debouncedQuery.toLowerCase();
   const isTooShort = normalized.length === 1;
 
@@ -158,7 +158,8 @@ export const SearchView: React.FC<SearchViewProps> = ({
       const cacheKey = `${debouncedQuery.toLowerCase()}::${contentTypeParam}::${selectedGenre.toLowerCase()}`;
       if (!append && pageNum === 1 && debouncedQuery.length >= 2) {
         const hit = clientCacheRef.current.get(cacheKey);
-        if (hit && Date.now() - hit.cachedAt < 2 * 60 * 1000) {
+        const hasUntranslated = hit?.items.some((m) => /[\u4e00-\u9fff]/.test(m.title));
+        if (hit && hit.items.length > 0 && !hasUntranslated && Date.now() - hit.cachedAt < 2 * 60 * 1000) {
           setRemoteMedia(hit.items);
           setRemoteTotal(hit.total);
           setRemotePage(1);

@@ -13,6 +13,7 @@ import {
 } from './data/catalog';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from './data/translations';
 import { isTanzaniaCountry } from './data/tanzaniaAds';
+import { RegionProvider } from './lib/regionContext';
 import {
   AudioTrackOption,
   CastMember,
@@ -1611,28 +1612,33 @@ export default function App() {
   // Standalone Embeddable Player (/embed/:token or /embed/live/:token) — zero shell chrome, bypasses mobile gate & splash
   if (activePage === 'embed') {
     return (
-      <Suspense fallback={<div className="h-[100dvh] w-screen bg-black" />}>
-        <EmbedPlayerView />
-      </Suspense>
+      <RegionProvider value={detectedRegion}>
+        <Suspense fallback={<div className="h-[100dvh] w-screen bg-black" />}>
+          <EmbedPlayerView />
+        </Suspense>
+      </RegionProvider>
     );
   }
 
   if (isMobileViewport && !allowMobileWeb && !isInstalledApp) {
     return (
-      <MobileAppLanding
-        catalog={enrichedCatalog}
-        language={language}
-        deepLinkItem={detailsItem}
-        deepLinkChannel={activeWatchChannel}
-        resolvingDeepLink={resolvingDeepLink}
-        onChangeLanguage={handleSelectLanguage}
-        onVisitWebsite={() => setAllowMobileWeb(true)}
-        showTanzaniaAds={showTanzaniaAds}
-      />
+      <RegionProvider value={detectedRegion}>
+        <MobileAppLanding
+          catalog={enrichedCatalog}
+          language={language}
+          deepLinkItem={detailsItem}
+          deepLinkChannel={activeWatchChannel}
+          resolvingDeepLink={resolvingDeepLink}
+          onChangeLanguage={handleSelectLanguage}
+          onVisitWebsite={() => setAllowMobileWeb(true)}
+          showTanzaniaAds={showTanzaniaAds}
+        />
+      </RegionProvider>
     );
   }
 
   return (
+    <RegionProvider value={detectedRegion}>
     <div className="min-h-screen bg-[#09090D] text-zinc-100 flex flex-col select-none">
       <Header
         activePage={activePage}
@@ -2079,5 +2085,6 @@ export default function App() {
       <OfflineIndicator />
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
     </div>
+    </RegionProvider>
   );
 }

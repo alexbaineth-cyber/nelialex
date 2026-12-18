@@ -3,6 +3,7 @@ import { Bookmark, Check, Lock, Play, Star, X } from 'lucide-react';
 import { LanguageCode, MediaItem, WatchProgressEntry } from '../types/media';
 import { resolveAudioOptionsForItem } from '../data/catalog';
 import { isAdultThemeItem, useAgeVerification } from '../lib/ageVerification';
+import { useViewerRegion } from '../lib/regionContext';
 import { PosterVisual } from './BrandMark';
 
 interface MediaCardProps {
@@ -18,21 +19,36 @@ interface MediaCardProps {
   onRemoveProgress?: (mediaId: string) => void;
 }
 
-export function getVideoAudioBadge(item: MediaItem, catalog?: MediaItem[]): {
+export function getVideoAudioBadge(
+  item: MediaItem,
+  catalog?: MediaItem[],
+  isSwahiliPriorityRegion = false
+): {
   label: string;
   tone: 'sw' | 'dub' | 'eng' | 'other';
+  isDual?: boolean;
 } {
-  if (catalog && catalog.length > 0) {
-    const opts = resolveAudioOptionsForItem(item, catalog);
-    const hasSw = opts.some((o) => o.isSwahiliNarrated || o.id === 'sw');
-    const hasMain = opts.some((o) => !o.isSwahiliNarrated && o.id === 'main');
-    if (hasSw && hasMain) {
-      return { label: 'DUBBING', tone: 'dub' };
-    }
+  const opts = resolveAudioOptionsForItem(item, catalog || []);
+  const hasSw =
+    Boolean(item.swahiliNarrated) ||
+    opts.some(
+      (o) =>
+        (o.isSwahiliNarrated || o.id === 'sw') &&
+        Boolean(o.streamUrl || o.bunnyVideoId || o.episodes?.length)
+    );
+  const hasMain = opts.some(
+    (o) =>
+      !o.isSwahiliNarrated &&
+      Boolean(o.streamUrl || o.bunnyVideoId || o.episodes?.length)
+  );
+  if (hasSw && hasMain) {
+    return isSwahiliPriorityRegion
+      ? { label: 'SWAHILI', tone: 'sw', isDual: true }
+      : { label: 'DUAL AUDIO', tone: 'dub', isDual: true };
   }
   const langUpper = (item.language || '').trim().toUpperCase();
-  if (item.swahiliNarrated || langUpper === 'SWAHILI' || langUpper === 'SW') {
-    return { label: 'SW ONLY', tone: 'sw' };
+  if (hasSw || item.swahiliNarrated || langUpper === 'SWAHILI' || langUpper === 'SW') {
+    return { label: 'SW ONLY', tone: 'sw', isDual: false };
   }
   if (langUpper === 'ENGLISH' || langUpper === 'EN') {
     return { label: 'ENG ONLY', tone: 'eng' };
@@ -67,7 +83,8 @@ export const MediaCard: React.FC<MediaCardProps> = ({
     ? Math.max(1, Math.round((progress.durationSec - progress.currentTimeSec) / 60))
     : 0;
 
-  const audioBadge = getVideoAudioBadge(item, catalog);
+  const { isSwahiliPriorityRegion } = useViewerRegion();
+  const audioBadge = getVideoAudioBadge(item, catalog, isSwahiliPriorityRegion);
   const showAudioTag = audioBadge.tone === 'dub' || audioBadge.tone === 'sw';
   const isAdult = isAdultThemeItem(item);
   const { verified: isAgeVerified } = useAgeVerification();

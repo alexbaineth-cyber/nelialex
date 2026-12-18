@@ -27,6 +27,7 @@ import {
   SubtitlePref,
 } from '../types/media';
 import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList, resolveAudioOptionsForItem } from '../data/catalog';
+import { useViewerRegion } from '../lib/regionContext';
 import { trackEmbedPlay, trackEmbedPlaybackError, trackEmbedView } from '../lib/analytics';
 import { isTanzaniaCountry } from '../data/tanzaniaAds';
 import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
@@ -351,10 +352,16 @@ export const EmbedPlayerView: React.FC = () => {
     };
   }, [routeInfo.epParam, routeInfo.isLive, routeInfo.token]);
 
+  const { isSwahiliPriorityRegion } = useViewerRegion();
+
   const audioOptions = useMemo(() => {
     if (!hydratedItem) return [];
-    return resolveAudioOptionsForItem(hydratedItem, []);
-  }, [hydratedItem]);
+    const opts = resolveAudioOptionsForItem(hydratedItem, []);
+    if (!isSwahiliPriorityRegion || opts.length < 2) return opts;
+    return [...opts].sort(
+      (a, b) => Number(Boolean(b.isSwahiliNarrated)) - Number(Boolean(a.isSwahiliNarrated))
+    );
+  }, [hydratedItem, isSwahiliPriorityRegion]);
 
   const episodes: Episode[] = useMemo(() => {
     if (!hydratedItem) return [];
@@ -629,10 +636,22 @@ export const EmbedPlayerView: React.FC = () => {
   }, []);
 
   const adConfig = hydratedItem?.adConfig;
+  const isPlayingSwahiliEmbed = selectedTrack
+    ? Boolean(selectedTrack.isSwahiliNarrated || selectedTrack.id === 'sw')
+    : Boolean(hydratedItem?.swahiliNarrated);
+  const isSwahiliOnMainAudioEmbed =
+    Boolean(hydratedItem?.swahiliNarrated) &&
+    Boolean(selectedTrack && !selectedTrack.isSwahiliNarrated && selectedTrack.id !== 'sw');
+  const hasEmbeddedAdEmbed =
+    !isSwahiliOnMainAudioEmbed &&
+    (Boolean(adConfig?.hasEmbeddedAd) || (hydratedItem?.kind === 'movie' && isPlayingSwahiliEmbed));
+  const embedSkipTargetSec =
+    adConfig?.skipTargetSeconds && adConfig.skipTargetSeconds > 0 ? adConfig.skipTargetSeconds : 330;
+  const embedSkipWindowStart = adConfig?.hasEmbeddedAd ? adConfig.skipWindowSeconds ?? 5 : 0;
   const showSkipAd =
-    Boolean(adConfig?.hasEmbeddedAd) &&
-    currentTime >= (adConfig?.skipWindowSeconds ?? 5) &&
-    currentTime < (adConfig?.skipTargetSeconds ?? 30);
+    hasEmbeddedAdEmbed &&
+    currentTime >= embedSkipWindowStart &&
+    currentTime < embedSkipTargetSec;
 
   if (loading) {
     return (
@@ -953,13 +972,13 @@ export const EmbedPlayerView: React.FC = () => {
         </div>
       )}
 
-      {/* Skip Ad Button */}
-      {showSkipAd && adConfig && (
+      {/* Skip Ad Button (only when playing Swahili movie track) */}
+      {showSkipAd && (
         <button
           type="button"
           onClick={() => {
             if (videoRef.current) {
-              videoRef.current.currentTime = adConfig.skipTargetSeconds;
+              videoRef.current.currentTime = embedSkipTargetSec;
             }
           }}
           className="absolute bottom-20 right-4 z-20 inline-flex items-center gap-1.5 rounded-md bg-black/85 border border-white/25 px-3.5 py-2 text-xs font-bold text-white hover:bg-[#F41E83] transition-colors"
@@ -1297,10 +1316,22 @@ export const EmbedPlayerView: React.FC = () => {
                   <dd className="text-zinc-200">{meta.durationLabel}</dd>
                 </div>
               )}
-              {meta.swahiliNarrated && (
+              {(meta.swahiliNarrated || audioOptions.length > 1) && (
                 <div className="flex justify-between py-2">
                   <dt className="text-zinc-400">Audio Feature</dt>
-                  <dd className="font-semibold text-[#F41E83]">Swahili Narrated</dd>
+                  <dd
+                    className={`font-semibold ${
+                      audioOptions.length > 1 && !isSwahiliPriorityRegion
+                        ? 'text-sky-400'
+                        : 'text-[#F41E83]'
+                    }`}
+                  >
+                    {audioOptions.length > 1
+                      ? isSwahiliPriorityRegion
+                        ? 'Swahili'
+                        : 'Dual Audio'
+                      : 'Swahili Narrated'}
+                  </dd>
                 </div>
               )}
             </dl>

@@ -25,11 +25,27 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import { UserPreferences, WatchProgressEntry } from '../types/media';
 
 export const FIREBASE_ACTIVE_PROJECT_ID = firebaseConfig.projectId;
-export const FIREBASE_ACTIVE_DATABASE_ID = firebaseConfig.firestoreDatabaseId;
+export const FIREBASE_ACTIVE_DATABASE_ID = firebaseConfig.firestoreDatabaseId || '(default)';
 
-export const app = initializeApp(firebaseConfig);
+const normalizedFirebaseOptions = {
+  apiKey: firebaseConfig.apiKey,
+  authDomain: firebaseConfig.authDomain,
+  projectId: firebaseConfig.projectId,
+  storageBucket: firebaseConfig.storageBucket,
+  messagingSenderId: firebaseConfig.messagingSenderId,
+  ...((firebaseConfig as { databaseURL?: string }).databaseURL
+    ? { databaseURL: (firebaseConfig as { databaseURL?: string }).databaseURL }
+    : {}),
+  ...(firebaseConfig.appId ? { appId: firebaseConfig.appId } : {}),
+  ...(firebaseConfig.measurementId ? { measurementId: firebaseConfig.measurementId } : {}),
+};
+
+export const app = initializeApp(normalizedFirebaseOptions);
 export const auth = getAuth(app);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+export const db =
+  firebaseConfig.firestoreDatabaseId && firebaseConfig.firestoreDatabaseId !== '(default)'
+    ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
+    : getFirestore(app);
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -107,10 +123,11 @@ setPersistence(auth, browserLocalPersistence).catch(() => {
   });
 });
 
-// Initialize Firebase Analytics only if gtag.js is not already active and measurementId exists
+// Initialize Firebase Analytics only if gtag.js is not already active and web appId + measurementId exist
 if (
   typeof window !== 'undefined' &&
   typeof (window as { gtag?: unknown }).gtag !== 'function' &&
+  Boolean(firebaseConfig.appId) &&
   Boolean(firebaseConfig.measurementId)
 ) {
   isSupported()

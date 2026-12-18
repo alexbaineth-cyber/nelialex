@@ -15,7 +15,9 @@
       "year": 2025,
       "country": "China",
       "genres": [
-        "Crime"
+        "Crime",
+        "Action",
+        "Mystery"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -48,7 +50,18 @@
           "sw": "Never a Thief — Tazama sasa kwenye NeliPlay.",
           "en": "Never a Thief — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "Never a Thief",
+      "alternativeTitles": [
+        "Never a Thief",
+        "捕风捉影",
+        "绝不偷盗",
+        "天下无贼2",
+        "天下无贼续集"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "invincible-swordsman",
@@ -61,7 +74,9 @@
       "year": 2025,
       "country": "China",
       "genres": [
-        "Action"
+        "Action",
+        "Adventure",
+        "Fantasy"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -94,6 +109,47 @@
           "sw": "Invincible Swordsman — Tazama sasa kwenye NeliPlay.",
           "en": "Invincible Swordsman — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "笑傲江湖",
+      "alternativeTitles": [
+        "笑傲江湖",
+        "Invincible Swordsman",
+        "笑傲江湖之东方不败",
+        "无敌剑客",
+        "笑傲江湖之东方不败 / 笑傲江湖之风云再起 / Invincible Swordsman"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Mandarin)",
+          "languageName": "Mandarin",
+          "streamUrl": "https://hn.bfvvs.com/play/Qe1XYYGd/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Mandarin",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/4bec01b2-c551-4b5c-baf1-32ac620f4bcc/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -107,7 +163,9 @@
       "year": 2025,
       "country": "Poland",
       "genres": [
-        "Crime"
+        "Crime",
+        "Action",
+        "Drama"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -138,7 +196,19 @@
           "sw": "Inside Furioza — Tazama sasa kwenye NeliPlay.",
           "en": "Inside Furioza — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Polish",
+      "languageConfirmed": true,
+      "originalTitle": "Furioza: Tom Zagubionych",
+      "alternativeTitles": [
+        "Furioza: Tom Zagubionych",
+        "Inside Furioza",
+        "狂热流氓3",
+        "极速狂飙",
+        "疾风劲草：内幕",
+        "内部狂热"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "affinity",
@@ -151,7 +221,8 @@
       "year": 2025,
       "country": "Chile",
       "genres": [
-        "Action"
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -181,7 +252,16 @@
           "sw": "Affinity — Tazama sasa kwenye NeliPlay.",
           "en": "Affinity — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Affinity",
+      "alternativeTitles": [
+        "Affinity",
+        "亲和力",
+        "解离"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "play-dirty",
@@ -194,7 +274,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Crime"
+        "Crime",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -227,6 +308,45 @@
           "sw": "Play Dirty — Tazama sasa kwenye NeliPlay.",
           "en": "Play Dirty — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Play Dirty",
+      "alternativeTitles": [
+        "Play Dirty",
+        "肮脏游戏",
+        "玩阴的"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/BeX3OA5d/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ce6ed963-a4fc-43fd-9583-1a80311bf683/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -239,7 +359,8 @@
       "year": 2025,
       "country": "Spain",
       "genres": [
-        "Crime"
+        "Crime",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -269,7 +390,17 @@
           "sw": "The Clouds — Tazama sasa kwenye NeliPlay.",
           "en": "The Clouds — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Spanish",
+      "languageConfirmed": true,
+      "originalTitle": "Las nubes",
+      "alternativeTitles": [
+        "Las nubes",
+        "The Clouds",
+        "云端",
+        "乌云压顶"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "the-twits",
@@ -282,7 +413,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Comedy",
+        "Family"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -313,6 +446,44 @@
           "sw": "The Twits — Tazama sasa kwenye NeliPlay.",
           "en": "The Twits — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Twits",
+      "alternativeTitles": [
+        "The Twits",
+        "蠢特夫妇"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/neg1J33b/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/371bbd82-61c8-427e-b8ac-e15a1e041f89/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -326,7 +497,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Drama"
+        "Drama",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -356,7 +528,16 @@
           "sw": "Stolen Girl — Tazama sasa kwenye NeliPlay.",
           "en": "Stolen Girl — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Stolen Girl",
+      "alternativeTitles": [
+        "Stolen Girl",
+        "被偷走的女孩",
+        "失踪的女儿"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "death-stranding",
@@ -369,7 +550,8 @@
       "year": 2024,
       "country": "China",
       "genres": [
-        "Crime"
+        "Crime",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -398,7 +580,17 @@
           "sw": "Death Stranding — Tazama sasa kwenye NeliPlay.",
           "en": "Death Stranding — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "Death Stranding",
+      "alternativeTitles": [
+        "Death Stranding",
+        "死亡搁浅",
+        "暗黑之城",
+        "死亡搁浅电影版"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "minions-monsters",
@@ -411,7 +603,9 @@
       "year": 2026,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Comedy",
+        "Family"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -444,6 +638,47 @@
           "sw": "Minions & Monsters — Tazama sasa kwenye NeliPlay.",
           "en": "Minions & Monsters — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Minions & Monsters",
+      "alternativeTitles": [
+        "Minions & Monsters",
+        "小黄人与怪兽",
+        "小黄人大闹好莱坞",
+        "小黄人与大怪兽",
+        "xiaohuangrenyudaguaishou"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/eVO7Pj5a/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/0d39c2e3-4c5a-46c7-82be-1f1be373fc65/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -457,7 +692,8 @@
       "year": 2025,
       "country": "Thailand",
       "genres": [
-        "Thriller"
+        "Thriller",
+        "Horror"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -487,7 +723,16 @@
           "sw": "The Devil's Mouth — Tazama sasa kwenye NeliPlay.",
           "en": "The Devil's Mouth — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Thai",
+      "languageConfirmed": true,
+      "originalTitle": "The Devil's Mouth",
+      "alternativeTitles": [
+        "The Devil's Mouth",
+        "魔鬼之口",
+        "深渊巨口"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "the-debt-collector",
@@ -500,7 +745,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Crime"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -530,7 +776,17 @@
           "sw": "The Debt Collector — Tazama sasa kwenye NeliPlay.",
           "en": "The Debt Collector — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Debt Collector",
+      "alternativeTitles": [
+        "The Debt Collector",
+        "收债人",
+        "追债者",
+        "追债人"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "colony",
@@ -543,7 +799,8 @@
       "year": 2025,
       "country": "South Korea",
       "genres": [
-        "Sci-Fi"
+        "Sci-Fi",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -575,7 +832,17 @@
           "sw": "Colony — Tazama sasa kwenye NeliPlay.",
           "en": "Colony — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Korean",
+      "languageConfirmed": true,
+      "originalTitle": "Colony",
+      "alternativeTitles": [
+        "Colony",
+        "群落",
+        "生物隔离区",
+        "殖民地"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "evolution",
@@ -588,7 +855,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Comedy",
+        "Sci-Fi"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -618,7 +887,17 @@
           "sw": "Evolution — Tazama sasa kwenye NeliPlay.",
           "en": "Evolution — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Evolution",
+      "alternativeTitles": [
+        "Evolution",
+        "进化",
+        "宠物大变身",
+        "演化"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "72-hours",
@@ -631,7 +910,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Comedy"
+        "Comedy",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -661,6 +941,45 @@
           "sw": "72 HOURS — Tazama sasa kwenye NeliPlay.",
           "en": "72 HOURS — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "72 Hours",
+      "alternativeTitles": [
+        "72 Hours",
+        "72 HOURS",
+        "72小时"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/ZdP3Q2yb/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/686a718f-168b-4c1a-ad58-9a3a2637cdfd/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -674,7 +993,9 @@
       "year": 2025,
       "country": "Ireland",
       "genres": [
-        "Crime"
+        "Crime",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -704,7 +1025,17 @@
           "sw": "No Ordinary Heist — Tazama sasa kwenye NeliPlay.",
           "en": "No Ordinary Heist — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "No Ordinary Heist",
+      "alternativeTitles": [
+        "No Ordinary Heist",
+        "非常劫案",
+        "贝尔法斯特大劫案",
+        "非常规劫案"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "husbands-in-action",
@@ -717,7 +1048,8 @@
       "year": 2025,
       "country": "South Korea",
       "genres": [
-        "Comedy"
+        "Comedy",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -747,7 +1079,18 @@
           "sw": "Husbands in Action — Tazama sasa kwenye NeliPlay.",
           "en": "Husbands in Action — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Korean",
+      "languageConfirmed": true,
+      "originalTitle": "Husbands in Action",
+      "alternativeTitles": [
+        "Husbands in Action",
+        "前夫与现任",
+        "搭档前夫",
+        "行动中的丈夫们",
+        "笨拙岳父"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "apex",
@@ -760,7 +1103,8 @@
       "year": 2026,
       "country": "Australia",
       "genres": [
-        "Thriller"
+        "Thriller",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -791,7 +1135,18 @@
           "sw": "Apex — Tazama sasa kwenye NeliPlay.",
           "en": "Apex — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Apex",
+      "alternativeTitles": [
+        "Apex",
+        "巅峰之战",
+        "荒野猎杀",
+        "顶峰猎杀",
+        "终极标靶"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "steppenwolf",
@@ -804,7 +1159,9 @@
       "year": 2024,
       "country": "Kazakhstan",
       "genres": [
-        "Thriller"
+        "Thriller",
+        "Crime",
+        "Drama"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -833,7 +1190,16 @@
           "sw": "Steppenwolf — Tazama sasa kwenye NeliPlay.",
           "en": "Steppenwolf — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Kazakh",
+      "languageConfirmed": true,
+      "originalTitle": "Steppenwolf",
+      "alternativeTitles": [
+        "Steppenwolf",
+        "荒野狼",
+        "草原狼"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "disclosure-day",
@@ -846,7 +1212,8 @@
       "year": 2026,
       "country": "USA",
       "genres": [
-        "Sci-Fi"
+        "Sci-Fi",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -878,7 +1245,17 @@
           "sw": "Disclosure Day — Tazama sasa kwenye NeliPlay.",
           "en": "Disclosure Day — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Disclosure Day",
+      "alternativeTitles": [
+        "Disclosure Day",
+        "解密日",
+        "外星真相",
+        "公开日"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "wish",
@@ -891,7 +1268,9 @@
       "year": 2023,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Fantasy",
+        "Family"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -920,6 +1299,44 @@
           "sw": "Wish — Tazama sasa kwenye NeliPlay.",
           "en": "Wish — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Wish",
+      "alternativeTitles": [
+        "Wish",
+        "星愿"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/kaz2rmOa/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/bee5e87a-8ab8-42e0-8cb8-2c68eaa7702d/playlist.m3u8",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -933,7 +1350,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Adventure",
+        "Comedy"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -964,6 +1383,48 @@
           "sw": "The SpongeBob Movie: Search for SquarePants — Tazama sasa kwenye NeliPlay.",
           "en": "The SpongeBob Movie: Search for SquarePants — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The SpongeBob Movie: Search for SquarePants",
+      "alternativeTitles": [
+        "The SpongeBob Movie: Search for SquarePants",
+        "海绵宝宝大电影：寻找方块海绵",
+        "海绵宝宝：寻找方块裤",
+        "海绵宝宝：寻找方裤子",
+        "海绵宝宝：深海大冒险",
+        "海绵宝宝：深海寻“宝”(港) / 海绵宝宝电影版：寻宝大冒险(台) / 海绵宝宝4 / Spongebob Movie 4"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/ejRR5qPe/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/473380b8-0347-4fc6-a24d-963d80a888d0/play_720p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -977,7 +1438,9 @@
       "year": 2025,
       "country": "France",
       "genres": [
-        "Animation"
+        "Animation",
+        "Adventure",
+        "Family"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1007,7 +1470,17 @@
           "sw": "Pets on a Train — Tazama sasa kwenye NeliPlay.",
           "en": "Pets on a Train — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "French",
+      "languageConfirmed": true,
+      "originalTitle": "Pets on a Train",
+      "alternativeTitles": [
+        "Pets on a Train",
+        "宠物列车",
+        "疯狂动物列车",
+        "列车上的宠物"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "zootopia-2",
@@ -1020,7 +1493,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Comedy",
+        "Adventure"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1053,6 +1528,45 @@
           "sw": "Zootopia 2 — Tazama sasa kwenye NeliPlay.",
           "en": "Zootopia 2 — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Zootopia 2",
+      "alternativeTitles": [
+        "Zootopia 2",
+        "疯狂动物城2",
+        "动物乌托邦2"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/eZ66pM6e/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/afdebdfd-ad76-4a6d-a0bc-ce088408cb33/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1066,7 +1580,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Adventure",
+        "Comedy"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1096,7 +1612,18 @@
           "sw": "In Your Dreams — Tazama sasa kwenye NeliPlay.",
           "en": "In Your Dreams — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "In Your Dreams",
+      "alternativeTitles": [
+        "In Your Dreams",
+        "梦境奇旅",
+        "寻梦环游记2.0",
+        "梦中人",
+        "梦境"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "gladiator-underground",
@@ -1109,7 +1636,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1139,6 +1667,44 @@
           "sw": "Gladiator Underground — Tazama sasa kwenye NeliPlay.",
           "en": "Gladiator Underground — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Gladiator Underground",
+      "alternativeTitles": [
+        "Gladiator Underground",
+        "地下角斗士"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/aM88531e/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/564bdd2e-6cc6-443f-8b18-009220ea53a5/play_720p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1152,7 +1718,8 @@
       "year": 2025,
       "country": "France",
       "genres": [
-        "Crime"
+        "Crime",
+        "Drama"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1182,6 +1749,46 @@
           "sw": "The Orphans — Tazama sasa kwenye NeliPlay.",
           "en": "The Orphans — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "French",
+      "languageConfirmed": true,
+      "originalTitle": "Les Orphelins",
+      "alternativeTitles": [
+        "Les Orphelins",
+        "The Orphans",
+        "孤儿",
+        "孤儿们"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (French)",
+          "languageName": "French",
+          "streamUrl": "https://hn.bfvvs.com/play/b688VlQe/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "French",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/e5130ea8-9979-4cc1-9f22-b0f31e164de4/play_720p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1195,7 +1802,9 @@
       "year": 2026,
       "country": "USA",
       "genres": [
-        "Crime"
+        "Crime",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1227,6 +1836,47 @@
           "sw": "The Rip — Tazama sasa kwenye NeliPlay.",
           "en": "The Rip — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Rip",
+      "alternativeTitles": [
+        "The Rip",
+        "险地",
+        "撕裂",
+        "The RIP",
+        "全信没收"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/dG66lMrb/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/b4af45e9-69ec-4008-8667-99a4c051a545/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1240,7 +1890,9 @@
       "year": 2025,
       "country": "China",
       "genres": [
-        "Adventure"
+        "Adventure",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1270,6 +1922,44 @@
           "sw": "Anaconda — Tazama sasa kwenye NeliPlay.",
           "en": "Anaconda — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "狂蟒之灾",
+      "alternativeTitles": [
+        "狂蟒之灾",
+        "Anaconda"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Mandarin)",
+          "languageName": "Mandarin",
+          "streamUrl": "https://hn.bfvvs.com/play/rb2PKDKe/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Mandarin",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/609c464b-a98a-468a-9af1-71f2213dc611/play_720p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1283,7 +1973,8 @@
       "year": 2026,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1313,6 +2004,47 @@
           "sw": "The Internship — Tazama sasa kwenye NeliPlay.",
           "en": "The Internship — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Internship",
+      "alternativeTitles": [
+        "The Internship",
+        "实习生",
+        "反叛行动",
+        "见习特工反叛记 The Internship",
+        "fanpanxingdong"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/dG66qNLb/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a4828a3c-54bf-4ebd-b3ef-4fcb79e9f9e7/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1326,7 +2058,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Horror",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1356,6 +2090,44 @@
           "sw": "Dust Bunny — Tazama sasa kwenye NeliPlay.",
           "en": "Dust Bunny — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Dust Bunny",
+      "alternativeTitles": [
+        "Dust Bunny",
+        "尘兔"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/eVOOMpva/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ce150f59-81ed-48a3-b2bc-4991dcded7c1/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1369,7 +2141,9 @@
       "year": 2025,
       "country": "Australia",
       "genres": [
-        "Thriller"
+        "Thriller",
+        "Action",
+        "Horror"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1399,6 +2173,44 @@
           "sw": "Killer Whale — Tazama sasa kwenye NeliPlay.",
           "en": "Killer Whale — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Killer Whale",
+      "alternativeTitles": [
+        "Killer Whale",
+        "杀人鲸"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/bDkkgxya/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/6c7f4de3-33cf-4eeb-9088-bc0af954b6ad/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1412,7 +2224,9 @@
       "year": 2025,
       "country": "China",
       "genres": [
-        "War"
+        "War",
+        "Action",
+        "Drama"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1443,6 +2257,49 @@
           "sw": "Dead to Rights — Tazama sasa kwenye NeliPlay.",
           "en": "Dead to Rights — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "Dead to Rights",
+      "alternativeTitles": [
+        "Dead to Rights",
+        "绝地战警",
+        "生死同盟",
+        "死路一条",
+        "绝地反击",
+        "南京照相馆",
+        "吉祥照相馆 / Dead To Rights"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Mandarin)",
+          "languageName": "Mandarin",
+          "streamUrl": "https://hn.bfvvs.com/play/kazV8y2a/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Mandarin",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/b9004c21-183c-4568-90a3-e0245dfa199d/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1456,7 +2313,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Sci-Fi"
+        "Sci-Fi",
+        "Action",
+        "Adventure"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1485,6 +2344,44 @@
           "endSec": 9,
           "sw": "The Jurassic Games: Extinction — Tazama sasa kwenye NeliPlay.",
           "en": "The Jurassic Games: Extinction — Now streaming on NeliPlay."
+        }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Jurassic Games: Extinction",
+      "alternativeTitles": [
+        "The Jurassic Games: Extinction",
+        "侏罗纪游戏：灭绝"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/vbmlMYna/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/9acaafda-35c3-44ef-9efc-188e0ab94ddf/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
         }
       ]
     },
@@ -1541,7 +2438,9 @@
       "year": 2025,
       "country": "South Korea",
       "genres": [
-        "Action"
+        "Action",
+        "Comedy",
+        "Sci-Fi"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1572,6 +2471,47 @@
           "sw": "Hi-Five — Tazama sasa kwenye NeliPlay.",
           "en": "Hi-Five — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Korean",
+      "languageConfirmed": true,
+      "originalTitle": "Hi-Five",
+      "alternativeTitles": [
+        "Hi-Five",
+        "嗨五",
+        "超能五人组",
+        "超异能特攻",
+        "超异能特攻(港) / 异能5：死了一个超人以后(台) / High Five / Hi.5 / Hi-Five"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Korean)",
+          "languageName": "Korean",
+          "streamUrl": "https://hn.bfvvs.com/play/QdJG4zle/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Korean",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/70eda3b5-84f7-427a-9025-c9b1bb960e61/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1585,7 +2525,8 @@
       "year": 2021,
       "country": "Japan",
       "genres": [
-        "Action"
+        "Action",
+        "Comedy"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1614,6 +2555,46 @@
           "sw": "Baby Assassins — Tazama sasa kwenye NeliPlay.",
           "en": "Baby Assassins — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Japanese",
+      "languageConfirmed": true,
+      "originalTitle": "ベイビーわるきゅーれ",
+      "alternativeTitles": [
+        "ベイビーわるきゅーれ",
+        "Baby Assassins",
+        "辣妹刺客",
+        "宝贝刺客"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Japanese)",
+          "languageName": "Japanese",
+          "streamUrl": "https://hn.bfvvs.com/play/9aAx3lle/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Japanese",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/81edcb74-41a6-43fd-9dec-a9bafac4eb78/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1627,7 +2608,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Comedy",
+        "Crime"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1658,6 +2641,44 @@
           "sw": "The Bad Guys 2 — Tazama sasa kwenye NeliPlay.",
           "en": "The Bad Guys 2 — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Bad Guys 2",
+      "alternativeTitles": [
+        "The Bad Guys 2",
+        "坏蛋联盟2"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/axkqgYEe/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/42949c61-bced-44bf-9149-6635654035d0/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1671,7 +2692,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Comedy"
+        "Comedy",
+        "Action",
+        "Romance"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1701,7 +2724,17 @@
           "sw": "Bride Hard — Tazama sasa kwenye NeliPlay.",
           "en": "Bride Hard — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Bride Hard",
+      "alternativeTitles": [
+        "Bride Hard",
+        "伴娘大战",
+        "最强伴娘",
+        "硬汉新娘"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "forgive-us-all",
@@ -1714,7 +2747,8 @@
       "year": 2025,
       "country": "New Zealand",
       "genres": [
-        "Horror"
+        "Horror",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1744,6 +2778,44 @@
           "sw": "Forgive Us All — Tazama sasa kwenye NeliPlay.",
           "en": "Forgive Us All — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Forgive Us All",
+      "alternativeTitles": [
+        "Forgive Us All",
+        "宽恕我们"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/yb8mjyld/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/3766fcd4-76dd-4dbf-8d1b-80f1eb3883f0/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1757,7 +2829,9 @@
       "year": 2025,
       "country": "China",
       "genres": [
-        "Action"
+        "Action",
+        "Drama",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1787,7 +2861,15 @@
           "sw": "Battle of the Wolf — Tazama sasa kwenye NeliPlay.",
           "en": "Battle of the Wolf — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "Battle of the Wolf",
+      "alternativeTitles": [
+        "Battle of the Wolf",
+        "狼之战"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "under-fire-2025",
@@ -1799,7 +2881,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Comedy"
+        "Action",
+        "Comedy",
+        "Crime"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1829,7 +2913,18 @@
           "sw": "Under Fire (2025) — Tazama sasa kwenye NeliPlay.",
           "en": "Under Fire (2025) — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Under Fire",
+      "alternativeTitles": [
+        "Under Fire",
+        "Under Fire (2025)",
+        "战火交织",
+        "密战",
+        "烈火之下"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "bang",
@@ -1842,7 +2937,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Crime",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1872,7 +2969,15 @@
           "sw": "Bang — Tazama sasa kwenye NeliPlay.",
           "en": "Bang — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Bang",
+      "alternativeTitles": [
+        "Bang",
+        "枪击"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "elio",
@@ -1885,7 +2990,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Sci-Fi",
+        "Adventure"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1915,6 +3022,45 @@
           "sw": "Elio — Tazama sasa kwenye NeliPlay.",
           "en": "Elio — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Elio",
+      "alternativeTitles": [
+        "Elio",
+        "地球特派员",
+        "艾利欧"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/YaOQj1gd/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/36fdecd1-938a-4de0-9eef-7f778015c137/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -1928,7 +3074,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Thriller"
+        "Thriller",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -1958,7 +3105,17 @@
           "sw": "President Down — Tazama sasa kwenye NeliPlay.",
           "en": "President Down — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "President Down",
+      "alternativeTitles": [
+        "President Down",
+        "总统陨落",
+        "刺杀总统",
+        "陷落总统"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "prisoner-of-war",
@@ -1971,7 +3128,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "War"
+        "War",
+        "Action",
+        "Drama"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2001,7 +3160,16 @@
           "sw": "Prisoner of War — Tazama sasa kwenye NeliPlay.",
           "en": "Prisoner of War — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Prisoner of War",
+      "alternativeTitles": [
+        "Prisoner of War",
+        "战俘",
+        "战争囚徒"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "yadang-the-snitch",
@@ -2014,7 +3182,8 @@
       "year": 2025,
       "country": "South Korea",
       "genres": [
-        "Crime"
+        "Crime",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2044,6 +3213,46 @@
           "sw": "Yadang: The Snitch — Tazama sasa kwenye NeliPlay.",
           "en": "Yadang: The Snitch — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Korean",
+      "languageConfirmed": true,
+      "originalTitle": "야당",
+      "alternativeTitles": [
+        "야당",
+        "Yadang: The Snitch",
+        "野党",
+        "卧底红人"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Korean)",
+          "languageName": "Korean",
+          "streamUrl": "https://hn.bfvvs.com/play/oeEALwYe/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Korean",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a94e1349-7bf9-4ba8-bf61-9386d1639829/play_360p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2057,7 +3266,8 @@
       "year": 2025,
       "country": "Finland",
       "genres": [
-        "War"
+        "War",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2088,6 +3298,48 @@
           "sw": "Sisu: Road to Revenge — Tazama sasa kwenye NeliPlay.",
           "en": "Sisu: Road to Revenge — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Finnish",
+      "languageConfirmed": true,
+      "originalTitle": "Sisu: Road to Revenge",
+      "alternativeTitles": [
+        "Sisu: Road to Revenge",
+        "永生战士2",
+        "西苏2：复仇之路",
+        "西苏2",
+        "复仇之路",
+        "Immortal 2 / Sisu Part 2 / Sisu 2"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Finnish)",
+          "languageName": "Finnish",
+          "streamUrl": "https://hn.bfvvs.com/play/aQWJoV0d/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Finnish",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/1f2b56cd-7360-4a5e-8940-a7923ae8004b/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2101,7 +3353,9 @@
       "year": 2025,
       "country": "China",
       "genres": [
-        "War"
+        "War",
+        "Action",
+        "Drama"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2131,7 +3385,18 @@
           "sw": "Survival — Tazama sasa kwenye NeliPlay.",
           "en": "Survival — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "Survival",
+      "alternativeTitles": [
+        "Survival",
+        "绝地求生",
+        "突围",
+        "生存",
+        "绝地生存"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "escobank",
@@ -2144,7 +3409,9 @@
       "year": 2025,
       "country": "Colombia",
       "genres": [
-        "Adventure"
+        "Adventure",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2174,7 +3441,17 @@
           "sw": "Escobank — Tazama sasa kwenye NeliPlay.",
           "en": "Escobank — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Spanish",
+      "languageConfirmed": true,
+      "originalTitle": "Escobank",
+      "alternativeTitles": [
+        "Escobank",
+        "毒枭宝藏",
+        "埃斯科银行",
+        "劫案风云"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "predator-badlands",
@@ -2187,7 +3464,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Sci-Fi"
+        "Sci-Fi",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2218,6 +3497,48 @@
           "sw": "Predator: Badlands — Tazama sasa kwenye NeliPlay.",
           "en": "Predator: Badlands — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Predator: Badlands",
+      "alternativeTitles": [
+        "Predator: Badlands",
+        "铁血战士：杀戮之地",
+        "铁血战士：荒地",
+        "铁血战士新作",
+        "铁血战士杀戮之地",
+        "铁血战士：劣地 / 铁血战士：恶土 / 铁血战士：蛮荒厮杀(港)"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/eVOOkJBa/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/a63a91d4-1bfd-4417-a087-c0ecb604b317/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2231,7 +3552,9 @@
       "year": 2025,
       "country": "China",
       "genres": [
-        "Action"
+        "Action",
+        "Drama",
+        "Martial Arts"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2261,7 +3584,17 @@
           "sw": "My Super Heroine — Tazama sasa kwenye NeliPlay.",
           "en": "My Super Heroine — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Mandarin",
+      "languageConfirmed": true,
+      "originalTitle": "My Super Heroine",
+      "alternativeTitles": [
+        "My Super Heroine",
+        "我的女英雄",
+        "我的超级女英雄",
+        "超能女侠"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "the-pickup",
@@ -2274,7 +3607,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Comedy"
+        "Comedy",
+        "Action",
+        "Crime"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2304,7 +3639,18 @@
           "sw": "The Pickup — Tazama sasa kwenye NeliPlay.",
           "en": "The Pickup — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Pickup",
+      "alternativeTitles": [
+        "The Pickup",
+        "运钞车劫案",
+        "劫持",
+        "顺风车",
+        "接头"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "hostile-takeover",
@@ -2317,7 +3663,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Comedy"
+        "Comedy",
+        "Action",
+        "Crime"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2347,7 +3695,16 @@
           "sw": "Hostile Takeover — Tazama sasa kwenye NeliPlay.",
           "en": "Hostile Takeover — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Hostile Takeover",
+      "alternativeTitles": [
+        "Hostile Takeover",
+        "恶意收购",
+        "公司风云"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "40-acres",
@@ -2360,7 +3717,9 @@
       "year": 2024,
       "country": "Canada",
       "genres": [
-        "Sci-Fi"
+        "Sci-Fi",
+        "Drama",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2389,6 +3748,46 @@
           "sw": "40 Acres — Tazama sasa kwenye NeliPlay.",
           "en": "40 Acres — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "40 Acres",
+      "alternativeTitles": [
+        "40 Acres",
+        "四十英亩",
+        "废土农庄",
+        "40英亩"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/xboEVLke/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/55833d63-0f9a-4f9e-a541-0956bff3139f/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2402,7 +3801,8 @@
       "year": 2025,
       "country": "Australia",
       "genres": [
-        "Horror"
+        "Horror",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2432,6 +3832,45 @@
           "sw": "Dangerous Animals — Tazama sasa kwenye NeliPlay.",
           "en": "Dangerous Animals — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Dangerous Animals",
+      "alternativeTitles": [
+        "Dangerous Animals",
+        "危险动物",
+        "凶猛野兽"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/negvZ7Dd/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/775b631f-367b-4be8-8ca3-ac7abfb3038d/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2445,7 +3884,8 @@
       "year": 2024,
       "country": "Japan",
       "genres": [
-        "Action"
+        "Action",
+        "Horror"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2474,6 +3914,46 @@
           "sw": "Ghost Killer — Tazama sasa kwenye NeliPlay.",
           "en": "Ghost Killer — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Japanese",
+      "languageConfirmed": true,
+      "originalTitle": "ゴーストキラー",
+      "alternativeTitles": [
+        "ゴーストキラー",
+        "Ghost Killer",
+        "幽灵杀手",
+        "鬼魅终结者"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Japanese)",
+          "languageName": "Japanese",
+          "streamUrl": "https://hn.bfvvs.com/play/0dNNVmmd/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Japanese",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/b36ea1bd-806b-49d4-8230-a97357461ed1/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2487,7 +3967,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Action",
+        "Fantasy"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2519,6 +4001,47 @@
           "sw": "KPop Demon Hunters — Tazama sasa kwenye NeliPlay.",
           "en": "KPop Demon Hunters — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "KPop: Demon Hunters",
+      "alternativeTitles": [
+        "KPop: Demon Hunters",
+        "KPop Demon Hunters",
+        "K-Pop：恶魔猎人",
+        "流行天团降魔记",
+        "K-POP：猎魔女团"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/xe7j0n8d/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/bc93a0df-1f41-4caf-8be7-fa5b0b637a34/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2532,7 +4055,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Crime",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2562,7 +4087,16 @@
           "sw": "A Line of Fire — Tazama sasa kwenye NeliPlay.",
           "en": "A Line of Fire — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "A Line of Fire",
+      "alternativeTitles": [
+        "A Line of Fire",
+        "战火边缘",
+        "火线对决"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "red-sonja",
@@ -2575,7 +4109,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Adventure"
+        "Adventure",
+        "Fantasy",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2605,6 +4141,45 @@
           "sw": "Red Sonja — Tazama sasa kwenye NeliPlay.",
           "en": "Red Sonja — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Red Sonja",
+      "alternativeTitles": [
+        "Red Sonja",
+        "红 Sonja",
+        "女王神剑"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/lejy3vvd/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/94e71b4a-221b-4910-b4f3-1f4b0b0740dc/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -2618,7 +4193,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Adventure",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2649,6 +4226,45 @@
           "endSec": 9,
           "sw": "Mission: Impossible - The Final Reckoning — Tazama sasa kwenye NeliPlay.",
           "en": "Mission: Impossible - The Final Reckoning — Now streaming on NeliPlay."
+        }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Mission: Impossible - The Final Reckoning",
+      "alternativeTitles": [
+        "Mission: Impossible - The Final Reckoning",
+        "碟中谍8：最终清算",
+        "不可能的任务：最终清算"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/YerKrm4a/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/7320395d-3702-4ba3-907e-c9cd07741956/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
         }
       ]
     },
@@ -2704,7 +4320,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Animation"
+        "Animation",
+        "Family",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2734,7 +4352,16 @@
           "sw": "Spidey's Best Moments — Tazama sasa kwenye NeliPlay.",
           "en": "Spidey's Best Moments — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Spidey's Best Moments",
+      "alternativeTitles": [
+        "Spidey's Best Moments",
+        "蜘蛛侠的高光时刻",
+        "蜘蛛侠最佳瞬间"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "goten-s-great-adventure-dragon-ballz-movie-2026",
@@ -2789,7 +4416,8 @@
       "year": 2026,
       "country": "UK",
       "genres": [
-        "Action"
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2819,7 +4447,16 @@
           "sw": "Mutiny — Tazama sasa kwenye NeliPlay.",
           "en": "Mutiny — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Mutiny",
+      "alternativeTitles": [
+        "Mutiny",
+        "叛变",
+        "哗变"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "malaikat-malam",
@@ -2832,7 +4469,8 @@
       "year": 2025,
       "country": "Malaysia",
       "genres": [
-        "Drama"
+        "Drama",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2862,7 +4500,15 @@
           "sw": "Malaikat Malam — Tazama sasa kwenye NeliPlay.",
           "en": "Malaikat Malam — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Malay",
+      "languageConfirmed": true,
+      "originalTitle": "Malaikat Malam",
+      "alternativeTitles": [
+        "Malaikat Malam",
+        "夜间天使"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "for-my-country",
@@ -2875,7 +4521,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "War"
+        "War",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2885,7 +4533,7 @@
       "durationLabel": "2h",
       "ageRating": "13+",
       "synopsisSw": "For My Country (Imetafsiriwa kwa Kiswahili) — For My Country — watch now in high definition on NeliPlay.",
-      "synopsisEn": "For My Country — watch now in high definition on NeliPlay.",
+      "synopsisEn": "Soldiers face perilous missions and ultimate sacrifices in the line of duty.",
       "image": "https://image.tmdb.org/t/p/w500/zvRXLLJSNdonMkAlyrmCX8sqYFy.jpg",
       "backdropImage": "https://image.tmdb.org/t/p/original/cvVgE985VarjDjXkUrOSqbvAbQr.jpg",
       "artworkTheme": {
@@ -2905,7 +4553,15 @@
           "sw": "For My Country — Tazama sasa kwenye NeliPlay.",
           "en": "For My Country — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "For My Country",
+      "alternativeTitles": [
+        "For My Country",
+        "为了我的国家"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "badland-rising",
@@ -2918,7 +4574,8 @@
       "year": 2025,
       "country": "UK",
       "genres": [
-        "Thriller"
+        "Thriller",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2948,7 +4605,16 @@
           "sw": "Badland Rising — Tazama sasa kwenye NeliPlay.",
           "en": "Badland Rising — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Badland Rising",
+      "alternativeTitles": [
+        "Badland Rising",
+        "荒地崛起",
+        "荒原崛起"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "alarum",
@@ -2961,7 +4627,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -2991,6 +4658,46 @@
           "sw": "Alarum — Tazama sasa kwenye NeliPlay.",
           "en": "Alarum — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Alarum",
+      "alternativeTitles": [
+        "Alarum",
+        "警报",
+        "危急时刻",
+        "警报战"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/PdREW3zb/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/8d20aca0-0139-49a1-becd-5c8cf5513527/play_360p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -3004,7 +4711,9 @@
       "year": 2022,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Fantasy",
+        "Sci-Fi"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3033,7 +4742,17 @@
           "sw": "Blade of the 47 Ronin — Tazama sasa kwenye NeliPlay.",
           "en": "Blade of the 47 Ronin — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Blade of the 47 Ronin",
+      "alternativeTitles": [
+        "Blade of the 47 Ronin",
+        "47浪人之刃",
+        "47罗宁之刃",
+        "浪人47之刃"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "the-mongoose",
@@ -3046,7 +4765,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3076,6 +4796,44 @@
           "sw": "The Mongoose — Tazama sasa kwenye NeliPlay.",
           "en": "The Mongoose — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Mongoose",
+      "alternativeTitles": [
+        "The Mongoose",
+        "猫鼬"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/azpXkK8d/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/8d94d1de-2adf-4bd6-9be8-fba65326b798/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -3089,7 +4847,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Crime"
+        "Crime",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3119,7 +4879,15 @@
           "sw": "Motor City — Tazama sasa kwenye NeliPlay.",
           "en": "Motor City — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Motor City",
+      "alternativeTitles": [
+        "Motor City",
+        "汽车城"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "mayday",
@@ -3132,7 +4900,9 @@
       "year": 2026,
       "country": "USA",
       "genres": [
-        "War"
+        "War",
+        "Action",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3162,6 +4932,46 @@
           "sw": "Mayday — Tazama sasa kwenye NeliPlay.",
           "en": "Mayday — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Mayday",
+      "alternativeTitles": [
+        "Mayday",
+        "求救信号",
+        "五月天行动",
+        "求救信号2026"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/e31wLj4b/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/c08e40d4-643f-4d84-a89f-1c1759c58891/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -3175,7 +4985,9 @@
       "year": 2025,
       "country": "UK",
       "genres": [
-        "Thriller"
+        "Thriller",
+        "Drama",
+        "Crime"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3205,7 +5017,16 @@
           "sw": "The Runner — Tazama sasa kwenye NeliPlay.",
           "en": "The Runner — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Runner",
+      "alternativeTitles": [
+        "The Runner",
+        "奔跑者",
+        "信使"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "paw-patrol-the-dino-movie",
@@ -3218,7 +5039,9 @@
       "year": 2026,
       "country": "Canada",
       "genres": [
-        "Animation"
+        "Animation",
+        "Adventure",
+        "Family"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3248,6 +5071,46 @@
           "sw": "PAW Patrol: The Dino Movie — Tazama sasa kwenye NeliPlay.",
           "en": "PAW Patrol: The Dino Movie — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "PAW Patrol: The Dino Movie",
+      "alternativeTitles": [
+        "PAW Patrol: The Dino Movie",
+        "汪汪队立大功大电影：恐龙世界",
+        "汪汪队立大功大电影：恐龙大冒险",
+        "汪汪队立大功大电影3：勇闯恐龙岛"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/e1w4xnPb/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ca6d9220-8ab9-4beb-981c-60b7907e6a50/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -3261,7 +5124,9 @@
       "year": 2026,
       "country": "USA",
       "genres": [
-        "Horror"
+        "Horror",
+        "Mystery",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3291,6 +5156,47 @@
           "sw": "Insidious: Out of the Further — Tazama sasa kwenye NeliPlay.",
           "en": "Insidious: Out of the Further — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Insidious: Out of the Further",
+      "alternativeTitles": [
+        "Insidious: Out of the Further",
+        "潜伏：逃出阴阳界",
+        "潜伏：逃离阴阳界",
+        "阴儿房：非阴阳界",
+        "潜伏6"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/dNk8zGpe/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/ee2145f2-09fc-4862-9393-f0b356612cb6/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -3304,7 +5210,8 @@
       "year": 2025,
       "country": "Japan",
       "genres": [
-        "Action"
+        "Action",
+        "Adventure"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3334,7 +5241,16 @@
           "sw": "Ninja Wars: BlackFox vs Shogun's Ninja — Tazama sasa kwenye NeliPlay.",
           "en": "Ninja Wars: BlackFox vs Shogun's Ninja — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "Japanese",
+      "languageConfirmed": true,
+      "originalTitle": "Ninja Wars: BlackFox vs Shogun's Ninja",
+      "alternativeTitles": [
+        "Ninja Wars: BlackFox vs Shogun's Ninja",
+        "忍者大战",
+        "忍者大战：黑狐对将军之忍者"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "hope",
@@ -3347,7 +5263,9 @@
       "year": 2026,
       "country": "South Korea",
       "genres": [
-        "Sci-Fi"
+        "Sci-Fi",
+        "Thriller",
+        "Mystery"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3377,6 +5295,45 @@
           "sw": "Hope — Tazama sasa kwenye NeliPlay.",
           "en": "Hope — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "Korean",
+      "languageConfirmed": true,
+      "originalTitle": "Hope",
+      "alternativeTitles": [
+        "Hope",
+        "希望",
+        "希望2026"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (Korean)",
+          "languageName": "Korean",
+          "streamUrl": "https://hn.bfvvs.com/play/bqxVQlDa/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "Korean",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/4065067a-dd18-4d4f-89e5-6525c89d7d3c/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -3390,7 +5347,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Sci-Fi",
+        "Fantasy"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3420,7 +5379,15 @@
           "sw": "Legend of the White Dragon — Tazama sasa kwenye NeliPlay.",
           "en": "Legend of the White Dragon — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Legend of the White Dragon",
+      "alternativeTitles": [
+        "Legend of the White Dragon",
+        "白龙传奇"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "matchbox-the-movie",
@@ -3433,7 +5400,8 @@
       "year": 2026,
       "country": "USA",
       "genres": [
-        "Adventure"
+        "Adventure",
+        "Action"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3463,6 +5431,45 @@
           "sw": "Matchbox the Movie — Tazama sasa kwenye NeliPlay.",
           "en": "Matchbox the Movie — Now streaming on NeliPlay."
         }
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Matchbox the Movie",
+      "alternativeTitles": [
+        "Matchbox the Movie",
+        "火柴盒大电影",
+        "Matchbox‎"
+      ],
+      "isDualAudio": true,
+      "audioTracks": [
+        {
+          "id": "main",
+          "label": "Original Audio (English)",
+          "languageName": "English",
+          "streamUrl": "https://hn.bfvvs.com/play/dNk8Pype/index.m3u8",
+          "isSwahiliNarrated": false,
+          "versionLabel": "Original Audio",
+          "audioLanguage": "English",
+          "languageConfirmed": true,
+          "isOriginalAudio": true,
+          "isDubbed": false,
+          "providerName": "NeliPlay",
+          "sourceStatus": "active"
+        },
+        {
+          "id": "sw",
+          "label": "Swahili Narrated",
+          "languageName": "Swahili",
+          "streamUrl": "https://vz-1bb50f2e-8ea.b-cdn.net/9b158355-a980-4899-ac90-9bf978afaf83/play_480p.mp4",
+          "isSwahiliNarrated": true,
+          "versionLabel": "Swahili Narrated",
+          "audioLanguage": "Swahili",
+          "languageConfirmed": true,
+          "isOriginalAudio": false,
+          "isDubbed": true,
+          "providerName": "NeliPlay Swahili",
+          "sourceStatus": "active"
+        }
       ]
     },
     {
@@ -3476,7 +5483,8 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Horror"
+        "Horror",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3506,7 +5514,15 @@
           "sw": "The Last House — Tazama sasa kwenye NeliPlay.",
           "en": "The Last House — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "The Last House",
+      "alternativeTitles": [
+        "The Last House",
+        "最后的房子"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "onslaught",
@@ -3519,7 +5535,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Action"
+        "Action",
+        "Sci-Fi",
+        "Thriller"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3549,7 +5567,16 @@
           "sw": "Onslaught — Tazama sasa kwenye NeliPlay.",
           "en": "Onslaught — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Onslaught",
+      "alternativeTitles": [
+        "Onslaught",
+        "猛烈进攻",
+        "绝地反击"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "atlas-king",
@@ -3562,7 +5589,9 @@
       "year": 2025,
       "country": "USA",
       "genres": [
-        "Drama"
+        "Drama",
+        "Action",
+        "Crime"
       ],
       "language": "Swahili Narrated",
       "swahiliNarrated": true,
@@ -3592,7 +5621,15 @@
           "sw": "Atlas King — Tazama sasa kwenye NeliPlay.",
           "en": "Atlas King — Now streaming on NeliPlay."
         }
-      ]
+      ],
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "originalTitle": "Atlas King",
+      "alternativeTitles": [
+        "Atlas King",
+        "阿特拉斯之王"
+      ],
+      "isDualAudio": false
     },
     {
       "id": "wilderness-jungle",

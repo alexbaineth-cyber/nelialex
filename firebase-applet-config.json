@@ -1,12 +1,13 @@
 {
-  "projectId": "natural-quill-c8spf",
-  "appId": "1:249233555383:web:cc62bd36ce08fdb8dc7232",
-  "apiKey": "AIzaSyBqfev3yXPsTOvtVPiraAOYh1_dgIU0GXI",
-  "authDomain": "natural-quill-c8spf.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-neliplay-38262315-8203-4b39-9535-63a9ddb155dd",
-  "storageBucket": "natural-quill-c8spf.firebasestorage.app",
-  "messagingSenderId": "249233555383",
+  "projectId": "neliplay",
+  "appId": "",
+  "apiKey": "AIzaSyCbaB7Z0k6pHlDMorY_jezi8G9ItoaWw0s",
+  "authDomain": "neliplay.firebaseapp.com",
+  "databaseURL": "https://neliplay-default-rtdb.firebaseio.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "neliplay.firebasestorage.app",
+  "messagingSenderId": "39702563643",
   "measurementId": "",
-  "oAuthClientId": "249233555383-u4je7e3okf4mersp53unboe6vuj92453.apps.googleusercontent.com",
+  "oAuthClientId": "39702563643-ffg3f9g17s23vjngij5umvtvujrd7g3m.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }

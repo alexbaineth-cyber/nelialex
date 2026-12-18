@@ -1,19 +1,127 @@
 {
   "playbackErrors": 0,
   "downloadErrors": 0,
-  "totalPlays": 1,
+  "totalPlays": 2,
+  "totalSearches": 3,
+  "totalShares": 0,
+  "totalDownloads": 0,
+  "totalTzAdTaps": 0,
+  "tzAdTotalUniqueUsersAllTime": 0,
+  "tzAdTapsByPlacement": {},
+  "tzAdTapsByAdId": {},
+  "tzAdUniqueUsers": {},
+  "tzAdDailyStats": {},
   "viewCountsById": {
-    "never-a-thief": 1
+    "never-a-thief": 1,
+    "tmdb-movie-1315772": 1
   },
-  "totalPageViews": 3,
+  "sharesById": {},
+  "downloadsById": {},
+  "playsByCategory": {
+    "movie": 1
+  },
+  "totalPageViews": 12,
   "pageViewsByPath": {
-    "/": 3
+    "/": 3,
+    "/short-dramas": 2,
+    "/genre/ceo-romance": 1,
+    "/genre/period-rebirth": 1,
+    "/genre/ai-animated-drama": 1,
+    "/genre/modern-urban": 1,
+    "/search": 2,
+    "/watch/W110": 1
   },
   "recentVisitors": {
-    "02731bf0-99bb-4148-bee0-e815263a9f75": 1797254857796,
+    "02731bf0-99bb-4148-bee0-e815263a9f75": 1797539291141,
     "audit-smoke-1": 1797251858109
   },
+  "totalUniqueVisitorsAllTime": 2,
+  "appVisitors": {},
+  "totalAppUsersAllTime": 0,
+  "appSessionsTotal": 0,
+  "appPlaysTotal": 0,
+  "appDailyStats": {},
+  "visitorCountryMap": {
+    "02731bf0-99bb-4148-bee0-e815263a9f75": "TZ"
+  },
+  "visitorsByCountry": {
+    "TZ": {
+      "code": "TZ",
+      "name": "Tanzania",
+      "pageViews": 9,
+      "uniqueVisitors": 1,
+      "plays": 1
+    }
+  },
+  "searchQueries": {
+    "教我，触碰我": {
+      "query": "教我，触碰我",
+      "count": 1,
+      "zeroResults": 1,
+      "lastResultCount": 0,
+      "lastSearchedAt": 1797539088763
+    },
+    "teach": {
+      "query": "teach",
+      "count": 1,
+      "zeroResults": 0,
+      "lastResultCount": 19,
+      "lastSearchedAt": 1797539096518
+    },
+    "minions": {
+      "query": "minions",
+      "count": 1,
+      "zeroResults": 0,
+      "lastResultCount": 3,
+      "lastSearchedAt": 1797539269752
+    }
+  },
+  "devicesByType": {
+    "Desktop Browser": 9
+  },
+  "browsersByName": {
+    "Chrome": 9
+  },
+  "referrersBySource": {
+    "Direct": 9
+  },
+  "dailyStats": {
+    "2026-12-17": {
+      "date": "2026-12-17",
+      "pageViews": 9,
+      "plays": 1,
+      "searches": 3,
+      "shares": 0
+    }
+  },
   "recentEvents": [
+    {
+      "type": "play",
+      "mediaId": "tmdb-movie-1315772",
+      "countryCode": "TZ",
+      "timestamp": 1797539302323
+    },
+    {
+      "type": "search",
+      "mediaId": "minions",
+      "detail": "\"minions\" (3 results)",
+      "countryCode": "TZ",
+      "timestamp": 1797539269752
+    },
+    {
+      "type": "search",
+      "mediaId": "teach",
+      "detail": "\"teach\" (19 results)",
+      "countryCode": "TZ",
+      "timestamp": 1797539096518
+    },
+    {
+      "type": "search",
+      "mediaId": "教我，触碰我",
+      "detail": "\"教我，触碰我\" (0 results)",
+      "countryCode": "TZ",
+      "timestamp": 1797539088763
+    },
     {
       "type": "play",
       "mediaId": "never-a-thief",

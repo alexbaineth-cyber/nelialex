@@ -531,17 +531,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
     }
   };
 
-  // Side Spotlight Posters beside the Hero Slider (next 3 upcoming picks)
-  const sideSpotlightItems = useMemo(() => {
-    if (featuredItems.length <= 1) return [];
-    const picks: { item: MediaItem; idx: number }[] = [];
-    for (let offset = 1; offset <= Math.min(3, featuredItems.length - 1); offset += 1) {
-      const idx = (heroIndex + offset) % featuredItems.length;
-      picks.push({ item: featuredItems[idx], idx });
-    }
-    return picks;
-  }, [featuredItems, heroIndex]);
-
   // Auto-hide Continue Watching entries older than 2 days (48 hours)
   const continueItems = useMemo(
     () =>
@@ -852,26 +841,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
             </div>
 
-            {/* Subtle Up Next Poster Thumbs (Desktop) */}
-            {sideSpotlightItems.length > 0 && (
-              <div className="hidden lg:flex items-end gap-2.5 shrink-0">
-                {sideSpotlightItems.map(({ item, idx }) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setHeroIndex(idx)}
-                    aria-label={`Preview ${item.title}`}
-                    className="group relative w-[86px] aspect-[2/3] overflow-hidden rounded-md bg-[#121218] ring-1 ring-white/20 hover:ring-white/60 transition-all duration-200 hover:-translate-y-1 shadow-xl"
-                  >
-                    <PosterVisual item={item} variant="poster" priority />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                    <span className="absolute bottom-1.5 inset-x-1.5 text-[10px] font-semibold text-white line-clamp-1 text-left">
-                      {item.title}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
           {showTanzaniaAds && (

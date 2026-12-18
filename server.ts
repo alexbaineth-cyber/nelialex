@@ -29,10 +29,15 @@ import {
   saveTranslationCache,
 } from './server/storage-store.ts';
 import {
+  cleanEpisodesAndSubtitlesForItem,
   computeTranslationSourceHash,
   containsChinese,
+  getTranslationEpoch,
   getTranslationStatusSnapshot,
+  onTranslationsUpdated,
   runBackgroundTranslationPass,
+  translateBatchWithGemini,
+  translateSearchQueryToChineseWithGemini,
 } from './server/translation-service.ts';
 import {
   evaluateContentClassification,
@@ -73,9 +78,9 @@ const FIREBASE_APPLET_CONFIG = (() => {
   }
   return {};
 })();
-const FIREBASE_PROJECT_ID = FIREBASE_APPLET_CONFIG.projectId || 'natural-quill-c8spf';
+const FIREBASE_PROJECT_ID = FIREBASE_APPLET_CONFIG.projectId || 'neliplay';
 const ACCEPTED_FIREBASE_PROJECT_IDS = new Set(
-  [FIREBASE_PROJECT_ID, 'neliplay', 'natural-quill-c8spf'].filter(Boolean)
+  [FIREBASE_PROJECT_ID, 'neliplay'].filter(Boolean)
 );
 const DEFAULT_ANDROID_PACKAGE = 'com.nelitv.app';
 const TMDB_BASE = 'https://api.themoviedb.org/3';
@@ -2861,11 +2866,83 @@ ${liveUrls}
     gzipJson: Buffer;
   } | null = null;
 
+  onTranslationsUpdated(() => {
+    invalidateCatalogDataCache();
+    catalogResponseCache = null;
+  });
+
+  async function autoTranslateVisibleSlice(
+    items: CatalogMediaRecord[],
+    maxItems = 20
+  ): Promise<void> {
+    const needsTranslation = items
+      .filter(
+        (m) =>
+          containsChinese(m.title) ||
+          containsChinese(m.synopsisEn) ||
+          (m.translationStatus === 'pending' && m.sourceProvider === 'hongniu')
+      )
+      .sort(
+        (a, b) =>
+          (a.contentType === 'short_drama' ? 0 : 1) - (b.contentType === 'short_drama' ? 0 : 1)
+      )
+      .slice(0, maxItems);
+
+    if (needsTranslation.length === 0) return;
+
+    const hnStore = loadHongniuCatalogueStore();
+    const targetRecords: ServerMediaRecord[] = [];
+    const targetToVisibleMap = new Map<string, CatalogMediaRecord[]>();
+
+    for (const vis of needsTranslation) {
+      const storeRec = hnStore[vis.id];
+      const rec: ServerMediaRecord = storeRec
+        ? storeRec
+        : (vis as unknown as ServerMediaRecord);
+      targetRecords.push(rec);
+      const list = targetToVisibleMap.get(rec.id) || [];
+      list.push(vis);
+      targetToVisibleMap.set(rec.id, list);
+    }
+
+    const res = await translateBatchWithGemini(
+      targetRecords,
+      getTmdbAuth() ? tmdbFetch : null
+    );
+
+    if (res.translated > 0) {
+      let persistedAny = false;
+      for (const rec of targetRecords) {
+        if (hnStore[rec.id] || rec.sourceProvider === 'hongniu') {
+          hnStore[rec.id] = rec;
+          persistedAny = true;
+        }
+        const visibleRefs = targetToVisibleMap.get(rec.id) || [];
+        for (const vis of visibleRefs) {
+          vis.title = rec.title;
+          vis.originalTitle = rec.originalTitle || vis.originalTitle;
+          vis.alternativeTitles = rec.alternativeTitles || vis.alternativeTitles;
+          vis.synopsisEn = rec.synopsisEn;
+          vis.genres = rec.genres;
+          vis.categoryLabel = rec.categoryLabel || vis.categoryLabel;
+          vis.translationStatus = rec.translationStatus;
+          vis.translationSource = rec.translationSource;
+          cleanEpisodesAndSubtitlesForItem(vis as unknown as ServerMediaRecord);
+        }
+      }
+      if (persistedAny) {
+        saveHongniuCatalogueStore(hnStore);
+        invalidateCatalogDataCache();
+        catalogResponseCache = null;
+      }
+    }
+  }
+
   // Initial lightweight catalog payload (fast cached/gzipped preview for large concurrent traffic; full episodes hydrate on demand)
   app.get('/api/catalog', (req, res) => {
     const data = loadCatalogData();
     const syncAt = loadHongniuSyncState().lastSyncedAt || 0;
-    const cacheKey = `${data.media.length}:${syncAt}:${data.liveChannels.length}`;
+    const cacheKey = `${data.media.length}:${syncAt}:${data.liveChannels.length}:t${getTranslationEpoch()}`;
 
     if (!catalogResponseCache || catalogResponseCache.key !== cacheKey) {
       const counts = computeCatalogCounts(data.media);
@@ -2955,7 +3032,7 @@ ${liveUrls}
   });
 
   // Backend paginated browse & overlapping search endpoint across full catalogue
-  app.get('/api/catalog/browse', (req, res) => {
+  app.get('/api/catalog/browse', async (req, res) => {
     const data = loadCatalogData();
     const page = Math.max(1, Number(req.query.page || 1) || 1);
     const limit = Math.min(200, Math.max(6, Number(req.query.limit || 36) || 36));
@@ -3030,25 +3107,65 @@ ${liveUrls}
       if (year !== 'All' && String(item.year) !== year) {
         return false;
       }
-      if (audio === 'swahili' && !item.swahiliNarrated) return false;
-      if (audio === 'original' && item.swahiliNarrated) return false;
+      if (audio !== 'all') {
+        const tracks = item.audioTracks || item.playbackVersions || [];
+        const hasMainTrack =
+          tracks.some((t) => !t.isSwahiliNarrated) || !item.swahiliNarrated;
+        const hasSwTrack =
+          Boolean(item.swahiliNarrated) ||
+          tracks.some((t) => Boolean(t.isSwahiliNarrated));
+        if (audio === 'swahili' && !hasSwTrack) return false;
+        if (audio === 'original' && !hasMainTrack) return false;
+        if (audio === 'dual' && !(hasMainTrack && hasSwTrack)) return false;
+      }
       return true;
     });
 
     let ordered: CatalogMediaRecord[];
     if (q) {
+      const staticChinese = getCrossLingualChineseTerms(q);
+      const aiHints =
+        q.length >= 2 && /[a-zA-Z]{2,}/.test(q) && !containsChinese(q)
+          ? await Promise.race([
+              translateSearchQueryToChineseWithGemini(q),
+              new Promise<{ chineseKeywords: string[]; englishKeywords: string[] }>((resolve) =>
+                setTimeout(() => resolve({ chineseKeywords: [], englishKeywords: [] }), 2200)
+              ),
+            ])
+          : { chineseKeywords: [], englishKeywords: [] };
+
+      const extraChinese = Array.from(new Set([...staticChinese, ...aiHints.chineseKeywords]));
+      const extraEnglish = aiHints.englishKeywords;
+
       ordered = baseFiltered
         .map((item) => {
           const castObjs = (item.castIds || [])
             .map((cid) => castDir[cid]?.name)
             .filter((n): n is string => Boolean(n))
             .map((name) => ({ name }));
-          const score = scoreMediaSearchMatch({ ...item, cast: castObjs }, q);
+          let score = scoreMediaSearchMatch({ ...item, cast: castObjs }, q);
+          if (score === 0 && (extraChinese.length > 0 || extraEnglish.length > 0)) {
+            const haystack = `${item.title || ''} ${item.originalTitle || ''} ${(item.alternativeTitles || []).join(' ')} ${item.originalSynopsis || ''} ${item.synopsisEn || ''}`;
+            const zhMatches = extraChinese.filter((kw) => haystack.includes(kw)).length;
+            const enLower = haystack.toLowerCase();
+            const enMatches = extraEnglish.filter((kw) => enLower.includes(kw)).length;
+            if (zhMatches > 0 || enMatches > 0) {
+              score = 120 + zhMatches * 65 + enMatches * 45;
+            }
+          }
           return { item, score };
         })
         .filter((entry) => entry.score > 0)
         .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0))
         .map((entry) => entry.item);
+    } else if (contentType === 'short_drama') {
+      // Show already-translated & newest short dramas first while auto-translating pending pages
+      ordered = baseFiltered.slice().sort((a, b) => {
+        const aTranslated = a.translationStatus === 'translated' && !containsChinese(a.title) ? 1 : 0;
+        const bTranslated = b.translationStatus === 'translated' && !containsChinese(b.title) ? 1 : 0;
+        if (aTranslated !== bTranslated) return bTranslated - aTranslated;
+        return (b.year || 0) - (a.year || 0) || (b.updatedAt || 0) - (a.updatedAt || 0);
+      });
     } else {
       ordered = baseFiltered;
     }
@@ -3057,9 +3174,13 @@ ${liveUrls}
     const totalPages = Math.max(1, Math.ceil(total / limit));
     const safePage = Math.min(page, totalPages);
     const start = (safePage - 1) * limit;
-    const items = ordered.slice(start, start + limit).map(toCatalogSummaryRecord);
+    const pageRecords = ordered.slice(start, start + limit);
 
-    res.set('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+    // Auto-translate any Chinese titles in the visible slice before returning
+    await autoTranslateVisibleSlice(pageRecords, 20);
+    const items = pageRecords.map(toCatalogSummaryRecord);
+
+    res.set('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
     res.json({
       items,
       page: safePage,
@@ -3073,7 +3194,7 @@ ${liveUrls}
   });
 
   // Lookup full single item (including all episodes) by token for deep links & details
-  app.get('/api/catalog/item/:token', (req, res) => {
+  app.get('/api/catalog/item/:token', async (req, res) => {
     const rawToken = String(req.params.token || '').trim();
     if (!rawToken) {
       res.status(400).json({ error: 'Missing item token' });
@@ -3085,6 +3206,10 @@ ${liveUrls}
       res.status(404).json({ error: 'Item not found' });
       return;
     }
+    if (containsChinese(found.title) || containsChinese(found.synopsisEn)) {
+      await autoTranslateVisibleSlice([found], 1);
+    }
+    cleanEpisodesAndSubtitlesForItem(found as unknown as ServerMediaRecord);
     res.json({ item: found });
   });
 
@@ -5834,11 +5959,17 @@ ${liveUrls}
 
   const unifiedSearchCache = new Map<string, CachedSearchResponse>();
 
+  onTranslationsUpdated(() => {
+    unifiedSearchCache.clear();
+  });
+
   function runLocalCatalogSearch(
     q: string,
     contentType: string,
-    genre: string
-  ): CatalogMediaRecord[] {
+    genre: string,
+    chineseHints: string[] = [],
+    englishHints: string[] = []
+  ): { items: CatalogMediaRecord[]; hintIds: Set<string> } {
     const data = loadCatalogData();
     const castDir = (data.cast || {}) as Record<string, { name?: string }>;
     const scoped = data.media.filter((item) => {
@@ -5852,19 +5983,40 @@ ${liveUrls}
       return true;
     });
 
-    if (!q) return scoped.slice(0, 120);
+    if (!q) return { items: scoped.slice(0, 120), hintIds: new Set<string>() };
 
-    return scoped
+    const hintIds = new Set<string>();
+    const cleanZhHints = chineseHints.filter((t) => t.trim().length >= 1);
+    const cleanEnHints = englishHints.filter((t) => t.trim().length >= 2).map((t) => t.toLowerCase());
+
+    const scored = scoped
       .map((item) => {
         const castObjs = (item.castIds || [])
           .map((cid) => castDir[cid]?.name)
           .filter((n): n is string => Boolean(n))
           .map((name) => ({ name }));
-        return { item, score: scoreMediaSearchMatch({ ...item, cast: castObjs }, q) };
+        let score = scoreMediaSearchMatch({ ...item, cast: castObjs }, q);
+
+        if (cleanZhHints.length > 0 || cleanEnHints.length > 0) {
+          const rawHaystack = `${item.title || ''} ${item.originalTitle || ''} ${(item.alternativeTitles || []).join(' ')} ${item.originalSynopsis || ''} ${item.synopsisEn || ''}`;
+          const zhHits = cleanZhHints.filter((term) => rawHaystack.includes(term)).length;
+          const lowerHaystack = rawHaystack.toLowerCase();
+          const enHits = cleanEnHints.filter((term) => lowerHaystack.includes(term)).length;
+          if (zhHits > 0 || enHits > 0) {
+            hintIds.add(item.id);
+            const boostScore = 110 + zhHits * 75 + enHits * 50;
+            score = Math.max(score, boostScore);
+          }
+        }
+        return { item, score };
       })
       .filter((entry) => entry.score > 0)
-      .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0))
-      .map((entry) => entry.item);
+      .sort((a, b) => b.score - a.score || (b.item.year || 0) - (a.item.year || 0));
+
+    return {
+      items: scored.map((entry) => entry.item),
+      hintIds,
+    };
   }
 
   async function queryTmdbSearchProvider(
@@ -6261,16 +6413,20 @@ ${liveUrls}
       });
     }
 
-    // 1. Instant local+full-Hongniu index scan (already filtered to playable & grouped)
+    // 1. Instant local+full-Hongniu index scan (including static cross-lingual Chinese trope matching)
     const localStart = Date.now();
-    const localHits = runLocalCatalogSearch(q, contentType, genre);
+    const staticChinese = q.length >= 2 ? getCrossLingualChineseTerms(q) : [];
+    const initialLocal = runLocalCatalogSearch(q, contentType, genre, staticChinese);
+    let localHits = initialLocal.items;
     providerStatuses.catalog = {
       status: localHits.length > 0 ? 'ok' : 'empty',
       count: localHits.length,
       latencyMs: Date.now() - localStart,
     };
 
-    if (streamMode && !reqAbort.signal.aborted) {
+    const hintMatchedIds = new Set<string>(initialLocal.hintIds);
+
+    if (streamMode && !reqAbort.signal.aborted && localHits.length > 0) {
       const initialSlice = localHits.slice(0, limit);
       res.write(
         `${JSON.stringify({
@@ -6284,15 +6440,23 @@ ${liveUrls}
       );
     }
 
-    // 2. Parallel external providers (TMDB metadata + Live Hongniu playable streams with cross-lingual Chinese lookup)
+    // 2. Parallel external providers (TMDB metadata + Gemini English->Chinese query translation + Live Hongniu playable streams)
     let tmdbHits: CatalogMediaRecord[] = [];
     let hongniuLiveHits: CatalogMediaRecord[] = [];
-    const hintMatchedIds = new Set<string>();
 
     if (q.length >= 2 && !reqAbort.signal.aborted) {
       const tmdbStart = Date.now();
       const hnStart = Date.now();
-      const crossChinese = getCrossLingualChineseTerms(q);
+
+      const aiQueryPromise =
+        /[a-zA-Z]{2,}/.test(q) && !containsChinese(q)
+          ? Promise.race([
+              translateSearchQueryToChineseWithGemini(q),
+              new Promise<{ chineseKeywords: string[]; englishKeywords: string[] }>((resolve) =>
+                setTimeout(() => resolve({ chineseKeywords: [], englishKeywords: [] }), 2400)
+              ),
+            ])
+          : Promise.resolve({ chineseKeywords: [], englishKeywords: [] });
 
       const tmdbPromise = queryTmdbSearchProvider(q, contentType, reqAbort.signal).then((r) => {
         providerStatuses.tmdb = {
@@ -6302,7 +6466,7 @@ ${liveUrls}
           message: r.message,
         };
         tmdbHits = r.items;
-        if (streamMode && !reqAbort.signal.aborted) {
+        if (streamMode && !reqAbort.signal.aborted && tmdbHits.length > 0) {
           res.write(
             `${JSON.stringify({
               type: 'provider',
@@ -6318,20 +6482,46 @@ ${liveUrls}
       });
 
       const hongniuDirectPromise = queryHongniuLiveSearchProvider(
-        [q, ...crossChinese],
+        [q, ...staticChinese],
         contentType,
         genre,
         reqAbort.signal
       );
 
-      const [tmdbOutcome, hnDirectOutcome] = await Promise.all([tmdbPromise, hongniuDirectPromise]);
+      const [tmdbOutcome, hnDirectOutcome, aiQueryOutcome] = await Promise.all([
+        tmdbPromise,
+        hongniuDirectPromise,
+        aiQueryPromise,
+      ]);
+
       hongniuLiveHits = hnDirectOutcome.items;
-      if (crossChinese.length > 0) {
+      if (staticChinese.length > 0) {
         hnDirectOutcome.items.forEach((it) => hintMatchedIds.add(it.id));
       }
 
-      // If TMDB revealed Chinese titles not yet queried on Hongniu, fetch them swiftly!
-      const extraChinese = tmdbOutcome.chineseHints.filter((h) => !crossChinese.includes(h));
+      // Re-scan local catalogue using Gemini-translated Chinese & English keywords to uncover untranslated short dramas/movies!
+      if (aiQueryOutcome.chineseKeywords.length > 0 || aiQueryOutcome.englishKeywords.length > 0) {
+        const expandedLocal = runLocalCatalogSearch(
+          q,
+          contentType,
+          genre,
+          Array.from(new Set([...staticChinese, ...aiQueryOutcome.chineseKeywords])),
+          aiQueryOutcome.englishKeywords
+        );
+        localHits = expandedLocal.items;
+        expandedLocal.hintIds.forEach((id) => hintMatchedIds.add(id));
+        providerStatuses.catalog = {
+          status: localHits.length > 0 ? 'ok' : 'empty',
+          count: localHits.length,
+          latencyMs: Date.now() - localStart,
+        };
+      }
+
+      // Query Hongniu live search for any newly discovered Chinese keywords from TMDB or Gemini
+      const extraChinese = Array.from(
+        new Set([...tmdbOutcome.chineseHints, ...aiQueryOutcome.chineseKeywords])
+      ).filter((h) => !staticChinese.includes(h));
+
       let hnExtraStatus = hnDirectOutcome.status;
       let hnExtraMsg = hnDirectOutcome.message;
       if (extraChinese.length > 0 && !reqAbort.signal.aborted) {
@@ -6360,21 +6550,40 @@ ${liveUrls}
 
     if (reqAbort.signal.aborted) return;
 
-    const mergedAll = mergeAndRankSearchResults(
+    let mergedAll = mergeAndRankSearchResults(
       q,
       [localHits, hongniuLiveHits],
       tmdbHits,
       hintMatchedIds
     );
-    if (unifiedSearchCache.size >= 250) unifiedSearchCache.clear();
-    unifiedSearchCache.set(cacheKey, {
-      expiresAt: Date.now() + 3 * 60 * 1000,
-      items: mergedAll,
-      providers: providerStatuses,
-    });
 
     const start = (page - 1) * limit;
-    const paged = mergedAll.slice(start, start + limit);
+    let paged = mergedAll.slice(start, start + limit);
+
+    // On-demand Auto-Translate any Chinese-titled Short Dramas / results in this search page to clean English!
+    if (paged.some((m) => containsChinese(m.title) || containsChinese(m.synopsisEn))) {
+      await autoTranslateVisibleSlice(paged, 20);
+      // Re-rank once with newly translated English titles for crisper relevance
+      mergedAll = mergeAndRankSearchResults(
+        q,
+        [localHits, hongniuLiveHits],
+        tmdbHits,
+        hintMatchedIds
+      );
+      paged = mergedAll.slice(start, start + limit);
+      if (paged.some((m) => containsChinese(m.title))) {
+        await autoTranslateVisibleSlice(paged, 20);
+      }
+    }
+
+    if (mergedAll.length > 0 && !paged.some((m) => containsChinese(m.title))) {
+      if (unifiedSearchCache.size >= 250) unifiedSearchCache.clear();
+      unifiedSearchCache.set(cacheKey, {
+        expiresAt: Date.now() + 3 * 60 * 1000,
+        items: mergedAll,
+        providers: providerStatuses,
+      });
+    }
 
     if (streamMode) {
       res.write(
@@ -6558,23 +6767,29 @@ ${liveUrls}
 
     // Always ground recommendations strictly from verified NeliPlay catalogue records
     const matched = findGroundedCatalogForAssistant(userMessage);
-    const cards = matched.slice(0, 6).map((item) => ({
-      id: item.id,
-      contentId: item.contentId,
-      watchId: item.watchId,
-      shareId: item.shareId,
-      title: item.title,
-      originalTitle: item.originalTitle || null,
-      year: item.year,
-      country: item.country,
-      language: item.swahiliNarrated ? 'Swahili Narrated' : item.language,
-      swahiliNarrated: Boolean(item.swahiliNarrated),
-      contentType: item.contentType || item.kind,
-      genres: item.genres.slice(0, 3),
-      episodesCount: item.episodes?.length || null,
-      image: item.image || item.backdropImage || null,
-      rating: item.rating,
-    }));
+    const cards = matched.slice(0, 6).map((item) => {
+      const tracks = item.audioTracks || item.playbackVersions || [];
+      const hasSwTrack = Boolean(item.swahiliNarrated) || tracks.some((t) => Boolean(t.isSwahiliNarrated));
+      const hasMainTrack = tracks.some((t) => !t.isSwahiliNarrated);
+      return {
+        id: item.id,
+        contentId: item.contentId,
+        watchId: item.watchId,
+        shareId: item.shareId,
+        title: item.title,
+        originalTitle: item.originalTitle || null,
+        year: item.year,
+        country: item.country,
+        language: item.swahiliNarrated ? 'Swahili Narrated' : item.language,
+        swahiliNarrated: Boolean(item.swahiliNarrated),
+        isDualAudio: Boolean(item.isDualAudio || (hasSwTrack && hasMainTrack)),
+        contentType: item.contentType || item.kind,
+        genres: item.genres.slice(0, 3),
+        episodesCount: item.episodes?.length || null,
+        image: item.image || item.backdropImage || null,
+        rating: item.rating,
+      };
+    });
 
     const ollamaStatus = await probeOllamaStatus();
 

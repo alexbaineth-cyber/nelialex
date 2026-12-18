@@ -87,6 +87,7 @@ export interface ServerMediaRecord {
   originalLanguage?: string;
   languageConfirmed?: boolean;
   swahiliNarrated?: boolean;
+  isDualAudio?: boolean;
   rating: number;
   votes?: string;
   durationMinutes?: number;

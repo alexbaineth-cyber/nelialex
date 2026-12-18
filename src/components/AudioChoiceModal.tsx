@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Languages, Play, X } from 'lucide-react';
 import { AudioTrackOption, LanguageCode, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
+import { useViewerRegion } from '../lib/regionContext';
 
 interface AudioChoiceModalProps {
   item: MediaItem;
@@ -19,6 +20,14 @@ export const AudioChoiceModal: React.FC<AudioChoiceModalProps> = ({
   onClose,
 }) => {
   const t = UI_COPY[language].player;
+  const { isSwahiliPriorityRegion } = useViewerRegion();
+
+  const orderedOptions = useMemo(() => {
+    if (!isSwahiliPriorityRegion || options.length < 2) return options;
+    return [...options].sort(
+      (a, b) => Number(Boolean(b.isSwahiliNarrated)) - Number(Boolean(a.isSwahiliNarrated))
+    );
+  }, [isSwahiliPriorityRegion, options]);
 
   return (
     <div
@@ -56,7 +65,7 @@ export const AudioChoiceModal: React.FC<AudioChoiceModalProps> = ({
         <p className="text-sm text-zinc-300 leading-relaxed">{t.chooseAudioSubtitle}</p>
 
         <div className="space-y-2.5">
-          {options.map((track, idx) => {
+          {orderedOptions.map((track, idx) => {
             const isSw = track.id === 'sw' || Boolean(track.isSwahiliNarrated);
             const primaryLabel =
               track.versionLabel || (isSw ? t.playSwahiliLanguage : t.playMainLanguage);

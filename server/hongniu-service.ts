@@ -14,6 +14,8 @@ import {
   saveHongniuSyncState,
 } from './storage-store.ts';
 import {
+  applyCachedTranslationToRecord,
+  cleanEpisodesAndSubtitlesForItem,
   computeTranslationSourceHash,
   containsChinese,
   mapChineseCountryToEnglish,
@@ -510,20 +512,31 @@ export function normalizeHongniuVod(raw: RawHongniuVod): ServerMediaRecord | nul
   let genres = mapChineseGenresList(rawVodClass, rawTypeName);
   let categoryLabel = rawTypeName ? mapChineseGenreToEnglish(rawTypeName) : undefined;
 
-  if (cachedTrans && cachedTrans.sourceHash === hash && cachedTrans.translatedTitle) {
+  if (
+    cachedTrans &&
+    cachedTrans.translatedTitle &&
+    !containsChinese(cachedTrans.translatedTitle) &&
+    (cachedTrans.sourceHash === hash || cachedTrans.originalTitle === originalTitle)
+  ) {
     displayTitle = stripVersionTagsFromTitle(cachedTrans.translatedTitle) || cachedTrans.translatedTitle;
-    if (cachedTrans.translatedSynopsis) displaySynopsis = cachedTrans.translatedSynopsis;
+    if (cachedTrans.translatedSynopsis && !containsChinese(cachedTrans.translatedSynopsis)) {
+      displaySynopsis = cachedTrans.translatedSynopsis;
+    } else if (containsChinese(displaySynopsis)) {
+      displaySynopsis = `${displayTitle} (${yearNum}, ${country}) — Streaming on NeliPlay.`;
+    }
     if (cachedTrans.translatedGenres?.length) {
       genres = Array.from(
         new Set([
-          ...cachedTrans.translatedGenres.flatMap((g) => g.split(',').map((s) => s.trim())),
+          ...cachedTrans.translatedGenres.flatMap((g) => g.split(',').map((s) => mapChineseGenreToEnglish(s.trim()))),
           ...genres,
         ])
       )
         .filter(Boolean)
         .slice(0, 4);
     }
-    if (cachedTrans.translatedCategory) categoryLabel = cachedTrans.translatedCategory;
+    if (cachedTrans.translatedCategory && !containsChinese(cachedTrans.translatedCategory)) {
+      categoryLabel = cachedTrans.translatedCategory;
+    }
     translationStatus = 'translated';
     translationSource = cachedTrans.provider;
   }
@@ -997,9 +1010,12 @@ export async function syncHongniuPages(options: {
 
       saveHongniuCatalogueStore(store);
 
-      // Auto-translate a compact initial slice cleanly with Gemini 4 Hydrogen
+      // Auto-translate an initial slice (short dramas prioritized first) with Gemini
       if (newlyTouched.length > 0) {
-        const toTranslate = newlyTouched.slice(0, 25);
+        const sortedTouched = newlyTouched
+          .slice()
+          .sort((a, b) => (a.contentType === 'short_drama' ? 0 : 1) - (b.contentType === 'short_drama' ? 0 : 1));
+        const toTranslate = sortedTouched.slice(0, 30);
         await translateBatchWithGemini(toTranslate, options.tmdbFetch || null);
         for (const item of toTranslate) {
           store[item.id] = item;
@@ -1144,9 +1160,9 @@ export async function runContinuousHongniuTick(
       saveHongniuSyncState(st);
     }
 
-    if (mergeRes.touchedRecords.length > 0 && tmdbFetch) {
-      // Translate newly ingested slice asynchronously without blocking 1-second loop
-      void runBackgroundTranslationPass({ limit: 20, tmdbFetch });
+    if (mergeRes.touchedRecords.length > 0) {
+      // Translate newly ingested slice asynchronously without blocking 1-second loop (works with or without TMDB)
+      void runBackgroundTranslationPass({ limit: 40, tmdbFetch: tmdbFetch || null });
     }
   } catch (err) {
     st.lastError = err instanceof Error ? err.message : 'Continuous sync error';
@@ -1158,9 +1174,19 @@ export async function runContinuousHongniuTick(
 
 export function backfillExistingCatalogClassification(): number {
   const store = loadHongniuCatalogueStore();
+  const translationCache = loadTranslationCache();
   let updatedCount = 0;
   for (const item of Object.values(store)) {
     let changed = false;
+
+    if (item.translationStatus !== 'translated' || containsChinese(item.title)) {
+      if (applyCachedTranslationToRecord(item, translationCache[item.id])) {
+        changed = true;
+      }
+    }
+    if (cleanEpisodesAndSubtitlesForItem(item)) {
+      changed = true;
+    }
 
     // 1. Split any legacy comma-joined genre strings cleanly
     if (Array.isArray(item.genres) && item.genres.some((g) => g.includes(','))) {
@@ -1252,16 +1278,16 @@ export function initializeHongniuStartup(tmdbFetch: ((path: string) => Promise<u
       void syncHongniuPages({ mode: 'bootstrap', tmdbFetch });
     }, 1000);
   } else {
-    // Resume translating any untranslated or transient-failed records immediately
+    // Resume translating any untranslated short dramas & pending records immediately
     setTimeout(() => {
-      void runBackgroundTranslationPass({ limit: 60, retryFailed: true, tmdbFetch });
-    }, 1800);
+      void runBackgroundTranslationPass({ limit: 80, retryFailed: true, tmdbFetch });
+    }, 1200);
   }
 
-  // Fast paced background translation worker (40 items every 12s using primary + Flash Lite fallback)
+  // Fast paced background translation worker (60 items every 6s, Short Dramas prioritized first)
   setInterval(() => {
-    void runBackgroundTranslationPass({ limit: 40, tmdbFetch });
-  }, 12 * 1000);
+    void runBackgroundTranslationPass({ limit: 60, tmdbFetch });
+  }, 6 * 1000);
 
   // Continuous 1-second guarded Hongniu live ingestion & 0CCCCS/t=21 category sync without tiny caps
   setInterval(() => {

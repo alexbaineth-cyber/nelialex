@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { LanguageCode } from '../types/media';
+import { useViewerRegion } from '../lib/regionContext';
 
 export interface AiRecommendedCard {
   id: string;
@@ -23,6 +24,7 @@ export interface AiRecommendedCard {
   country: string;
   language: string;
   swahiliNarrated?: boolean;
+  isDualAudio?: boolean;
   contentType: string;
   genres: string[];
   episodesCount?: number | null;
@@ -89,6 +91,7 @@ export const FloatingNeliAI: React.FC<FloatingNeliAIProps> = ({
   avoidBottomRight = false,
   onSelectRecommendation,
 }) => {
+  const { isSwahiliPriorityRegion } = useViewerRegion();
   const defaultChatLang: 'en' | 'sw' = language === 'sw' ? 'sw' : 'en';
   const [chatLang, setChatLang] = useState<'en' | 'sw'>(defaultChatLang);
   const [isOpen, setIsOpen] = useState(false);
@@ -415,7 +418,13 @@ export const FloatingNeliAI: React.FC<FloatingNeliAIProps> = ({
                         <span>{card.year}</span>
                         <span>·</span>
                         <span className="truncate max-w-[110px]">
-                          {card.swahiliNarrated ? 'Swahili Narrated' : card.language}
+                          {card.isDualAudio
+                            ? isSwahiliPriorityRegion
+                              ? 'Swahili'
+                              : 'Dual Audio'
+                            : card.swahiliNarrated
+                            ? 'Swahili Narrated'
+                            : card.language}
                         </span>
                         {card.episodesCount ? (
                           <>

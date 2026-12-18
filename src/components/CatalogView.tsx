@@ -121,7 +121,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
       }
       if (filters.audio !== 'all') {
         const audioOpts = resolveAudioOptionsForItem(item, catalog);
-        const hasMain = audioOpts.some((a) => a.id === 'main');
+        const hasMain = audioOpts.some((a) => !a.isSwahiliNarrated);
         const hasSw = audioOpts.some((a) => a.id === 'sw' || a.isSwahiliNarrated);
         if (filters.audio === 'swahili' && !hasSw) return false;
         if (filters.audio === 'original' && !hasMain) return false;

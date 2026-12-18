@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI } from '@google/genai';
 import type { ServerMediaRecord, TranslationCacheEntry } from './shared-types.ts';
 import {
   loadHongniuCatalogueStore,
@@ -233,6 +233,135 @@ const translationRunStatus: TranslationRunStatus = {
   lastError: null,
 };
 
+let hydrogenCooldownUntil = 0;
+
+function isGeminiTransientOrRateLimitError(err: unknown): boolean {
+  const errObj = err as { statusCode?: number; status?: number; message?: string; code?: string } | null;
+  const code = errObj?.statusCode ?? errObj?.status;
+  if (code === 429 || code === 503 || code === 502 || code === 504) return true;
+  const msg = err instanceof Error ? err.message : String(errObj?.message || '');
+  return /429|503|rate\s*limit|too_many_requests|RESOURCE_EXHAUSTED|UNAVAILABLE|quota/i.test(msg);
+}
+
+function noteHydrogenRateLimit(err: unknown): void {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  const isDaily = /per day|free tier|daily/i.test(msg);
+  hydrogenCooldownUntil = Date.now() + (isDaily ? 6 * 60 * 60 * 1000 : 10 * 60 * 1000);
+}
+
+let translationEpoch = 1;
+const translationUpdateListeners = new Set<() => void>();
+
+export function getTranslationEpoch(): number {
+  return translationEpoch;
+}
+
+export function onTranslationsUpdated(listener: () => void): () => void {
+  translationUpdateListeners.add(listener);
+  return () => {
+    translationUpdateListeners.delete(listener);
+  };
+}
+
+function notifyTranslationsUpdated(): void {
+  translationEpoch += 1;
+  for (const listener of translationUpdateListeners) {
+    try {
+      listener();
+    } catch {
+      // Ignore listener errors
+    }
+  }
+}
+
+export function cleanEpisodesAndSubtitlesForItem(item: ServerMediaRecord): boolean {
+  let changed = false;
+  const displayTitle = stripVersionTagsFromTitle(item.title) || item.title;
+  if (Array.isArray(item.episodes) && item.episodes.length > 0) {
+    for (const ep of item.episodes) {
+      const nextLabel = normalizeEpisodeLabelToEnglish(ep.titleEn || ep.originalTitle || '', ep.number);
+      if (containsChinese(ep.titleEn) || !ep.titleEn) {
+        ep.titleEn = nextLabel;
+        changed = true;
+      }
+      if (containsChinese(ep.titleSw) || !ep.titleSw) {
+        ep.titleSw = nextLabel;
+        changed = true;
+      }
+      if (!ep.synopsisEn || containsChinese(ep.synopsisEn)) {
+        ep.synopsisEn = `${nextLabel} of ${containsChinese(displayTitle) ? 'this title' : displayTitle} on NeliPlay.`;
+        changed = true;
+      }
+      if (!ep.synopsisSw || containsChinese(ep.synopsisSw)) {
+        ep.synopsisSw = `${containsChinese(displayTitle) ? 'Kipindi' : displayTitle} — Kipindi cha ${ep.number} kwenye NeliPlay.`;
+        changed = true;
+      }
+      if (!ep.seasonName || containsChinese(ep.seasonName)) {
+        ep.seasonName = `Season ${ep.season || 1}`;
+        changed = true;
+      }
+    }
+  }
+  if (Array.isArray(item.subtitles) && item.subtitles.length > 0 && !containsChinese(displayTitle)) {
+    for (const sub of item.subtitles) {
+      if (containsChinese(sub.en)) {
+        sub.en = `${displayTitle} — Streaming on NeliPlay.`;
+        changed = true;
+      }
+      if (containsChinese(sub.sw)) {
+        sub.sw = `${displayTitle} — Tazama kwenye NeliPlay.`;
+        changed = true;
+      }
+    }
+  }
+  return changed;
+}
+
+export function applyCachedTranslationToRecord(
+  item: ServerMediaRecord,
+  cached: TranslationCacheEntry | undefined
+): boolean {
+  if (!cached || !cached.translatedTitle || containsChinese(cached.translatedTitle)) {
+    return false;
+  }
+  const hash = computeTranslationSourceHash(item);
+  const rawOrig = (item.originalTitle || item.title || '').trim();
+  const matchesHash = cached.sourceHash === hash;
+  const matchesOriginal = Boolean(cached.originalTitle && rawOrig && cached.originalTitle.trim() === rawOrig);
+  if (!matchesHash && !matchesOriginal) {
+    return false;
+  }
+
+  const engTitle = stripVersionTagsFromTitle(cached.translatedTitle) || cached.translatedTitle;
+  item.originalTitle = item.originalTitle || (containsChinese(item.title) ? item.title : cached.originalTitle);
+  item.title = engTitle;
+  if (cached.translatedSynopsis && !containsChinese(cached.translatedSynopsis)) {
+    item.synopsisEn = cached.translatedSynopsis;
+  } else if (containsChinese(item.synopsisEn)) {
+    item.synopsisEn = `${engTitle} (${item.year}, ${item.country}) — Streaming on NeliPlay.`;
+  }
+  if (cached.translatedGenres?.length) {
+    item.genres = Array.from(
+      new Set(
+        cached.translatedGenres
+          .flatMap((g) => g.split(',').map((s) => mapChineseGenreToEnglish(s.trim())))
+          .filter(Boolean)
+      )
+    ).slice(0, 4);
+  }
+  if (cached.translatedCategory && !containsChinese(cached.translatedCategory)) {
+    item.categoryLabel = cached.translatedCategory;
+  }
+  item.alternativeTitles = Array.from(
+    new Set([...(item.alternativeTitles || []), item.originalTitle || '', engTitle].filter(Boolean))
+  ).slice(0, 8);
+  item.translationStatus = 'translated';
+  item.translationSource = cached.provider;
+  item.translationError = undefined;
+  cleanEpisodesAndSubtitlesForItem(item);
+  return true;
+}
+
 export function getTranslationStatusSnapshot() {
   const store = loadHongniuCatalogueStore();
   const items = Object.values(store);
@@ -241,6 +370,13 @@ export function getTranslationStatusSnapshot() {
   const failed = items.filter((m) => m.translationStatus === 'failed').length;
   const notNeeded = items.filter((m) => m.translationStatus === 'not_needed').length;
   const tmdbMatched = items.filter((m) => Boolean(m.tmdbId)).length;
+  const shortDramas = items.filter((m) => m.contentType === 'short_drama');
+  const shortDramasTranslated = shortDramas.filter(
+    (m) => m.translationStatus === 'translated' || (m.translationStatus === 'not_needed' && !containsChinese(m.title))
+  ).length;
+  const shortDramasPending = shortDramas.filter(
+    (m) => m.translationStatus === 'pending' || containsChinese(m.title)
+  ).length;
 
   return {
     ...translationRunStatus,
@@ -253,6 +389,10 @@ export function getTranslationStatusSnapshot() {
     failed,
     notNeeded,
     tmdbMatched,
+    shortDramasTotal: shortDramas.length,
+    shortDramasTranslated,
+    shortDramasPending,
+    translationEpoch,
   };
 }
 
@@ -495,17 +635,10 @@ export async function translateBatchWithGemini(
   for (const item of items) {
     const hash = computeTranslationSourceHash(item);
     const cached = translationCache[item.id];
-    if (cached && cached.sourceHash === hash && cached.translatedTitle && !containsChinese(cached.translatedTitle)) {
-      item.title = stripVersionTagsFromTitle(cached.translatedTitle) || cached.translatedTitle;
-      if (cached.translatedSynopsis) item.synopsisEn = cached.translatedSynopsis;
-      if (cached.translatedGenres?.length) item.genres = cached.translatedGenres;
-      if (cached.translatedCategory) item.categoryLabel = cached.translatedCategory;
-      item.translationStatus = 'translated';
-      item.translationSource = cached.provider;
-      item.translationError = undefined;
+    if (applyCachedTranslationToRecord(item, cached)) {
       translatedCount += 1;
 
-      if (tmdbFetch && !item.tmdbId) {
+      if (tmdbFetch && !item.tmdbId && item.contentType !== 'short_drama') {
         const tmdbHit = await matchTmdbStrictlyForItem(item, tmdbFetch);
         if (tmdbHit && tmdbHit.status === 'matched') {
           applyTmdbHitToItem(item, tmdbHit);
@@ -514,14 +647,15 @@ export async function translateBatchWithGemini(
       continue;
     }
 
-    // Try confident TMDB enrichment first if TMDB is configured
-    if (tmdbFetch) {
+    // Try confident TMDB enrichment first if TMDB is configured (skip for short dramas)
+    if (tmdbFetch && item.contentType !== 'short_drama') {
       const tmdbHit = await matchTmdbStrictlyForItem(item, tmdbFetch);
       if (tmdbHit && tmdbHit.status === 'matched' && tmdbHit.tmdbId && tmdbHit.title && !containsChinese(tmdbHit.title)) {
         applyTmdbHitToItem(item, tmdbHit);
         item.translationStatus = 'translated';
         item.translationSource = 'tmdb';
         item.translationError = undefined;
+        cleanEpisodesAndSubtitlesForItem(item);
         if (item.explicitContentReviewStatus === 'manual_review') {
           item.explicitContentReviewStatus = 'approved';
           item.catalogueEligibility = 'eligible';
@@ -551,6 +685,7 @@ export async function translateBatchWithGemini(
       containsChinese(item.originalSynopsis);
 
     if (!hasChinese) {
+      cleanEpisodesAndSubtitlesForItem(item);
       item.translationStatus = 'not_needed';
       continue;
     }
@@ -559,7 +694,10 @@ export async function translateBatchWithGemini(
   }
 
   if (needsGemini.length === 0) {
-    saveTranslationCache(translationCache);
+    if (translatedCount > 0) {
+      saveTranslationCache(translationCache);
+      notifyTranslationsUpdated();
+    }
     return { translated: translatedCount, failed: failedCount };
   }
 
@@ -571,40 +709,44 @@ export async function translateBatchWithGemini(
     return { translated: translatedCount, failed: needsGemini.length };
   }
 
-  // Process in compact batches of 20 using gemini-4-hydrogen with automatic gemini-3.5-flash-lite fallback on 429/503
+  // Process in compact batches of 20 using gemini-4-hydrogen (Interactions API) with gemini-3.5-flash-lite fallback
   const BATCH_SIZE = 20;
   for (let i = 0; i < needsGemini.length; i += BATCH_SIZE) {
     if (i > 0) {
-      await new Promise((resolve) => setTimeout(resolve, 2500));
+      await new Promise((resolve) => setTimeout(resolve, 900));
     }
     const chunk = needsGemini.slice(i, i + BATCH_SIZE);
     const payload = chunk.map((item) => ({
       id: item.id,
-      title: item.originalTitle || item.title,
+      contentType: item.contentType || item.kind,
+      title: containsChinese(item.title) ? item.title : item.originalTitle || item.title,
       synopsis: (item.originalSynopsis || item.synopsisEn || '').slice(0, 240),
       category: item.categoryLabel || '',
       genres: item.genres,
     }));
 
-    const callModel = async (modelName: string) =>
-      ai.models.generateContent({
+    const callModel = async (modelName: string): Promise<string> => {
+      const interaction = await ai.interactions.create({
         model: modelName,
-        contents: `Translate the following Chinese movie, series, anime, and short drama metadata cleanly into natural English for a streaming catalog. Keep titles crisp and cinematic (no extra quotes or commentary). Return accurate English translations for each item matching its exact id.\n\nInput JSON:\n${JSON.stringify(payload)}`,
-        config: {
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: Type.OBJECT,
+        input: `Translate the following Chinese movie, series, anime, and vertical short drama metadata cleanly into natural, idiomatic English for a global streaming catalog. Keep titles crisp, natural, and accurate (never leave Chinese characters in englishTitle or englishSynopsis; keep short drama titles catchy like popular vertical drama titles). Return accurate English translations matching each item's exact id.\n\nInput JSON:\n${JSON.stringify(payload)}`,
+        ...(modelName.startsWith('gemini-4') ? { generation_config: { thinking_level: 'low' as const } } : {}),
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
             properties: {
               items: {
-                type: Type.ARRAY,
+                type: 'array',
                 items: {
-                  type: Type.OBJECT,
+                  type: 'object',
                   properties: {
-                    id: { type: Type.STRING },
-                    englishTitle: { type: Type.STRING },
-                    englishSynopsis: { type: Type.STRING },
-                    englishCategory: { type: Type.STRING },
-                    englishGenre: { type: Type.STRING },
+                    id: { type: 'string' },
+                    englishTitle: { type: 'string' },
+                    englishSynopsis: { type: 'string' },
+                    englishCategory: { type: 'string' },
+                    englishGenre: { type: 'string' },
                   },
                   required: ['id', 'englishTitle', 'englishSynopsis'],
                 },
@@ -614,26 +756,27 @@ export async function translateBatchWithGemini(
           },
         },
       });
+      return interaction.output_text || '{}';
+    };
 
     try {
-      let response;
-      try {
-        response = await callModel('gemini-4-hydrogen');
-      } catch (primaryErr) {
-        const pMsg = primaryErr instanceof Error ? primaryErr.message : '';
-        const isTransientPrimary =
-          pMsg.includes('429') ||
-          pMsg.includes('503') ||
-          pMsg.includes('RESOURCE_EXHAUSTED') ||
-          pMsg.includes('UNAVAILABLE');
-        if (isTransientPrimary) {
-          response = await callModel('gemini-3.5-flash-lite');
-        } else {
-          throw primaryErr;
+      let rawJsonText = '{}';
+      if (Date.now() < hydrogenCooldownUntil) {
+        rawJsonText = await callModel('gemini-3.5-flash-lite');
+      } else {
+        try {
+          rawJsonText = await callModel('gemini-4-hydrogen');
+        } catch (primaryErr) {
+          if (isGeminiTransientOrRateLimitError(primaryErr)) {
+            noteHydrogenRateLimit(primaryErr);
+            rawJsonText = await callModel('gemini-3.5-flash-lite');
+          } else {
+            throw primaryErr;
+          }
         }
       }
 
-      const parsed = JSON.parse(response.text || '{}') as {
+      const parsed = JSON.parse(rawJsonText || '{}') as {
         items?: {
           id: string;
           englishTitle: string;
@@ -646,13 +789,16 @@ export async function translateBatchWithGemini(
 
       for (const item of chunk) {
         const res = resultMap.get(item.id);
-        if (res && res.englishTitle && res.englishTitle.trim()) {
-          const engTitle = stripVersionTagsFromTitle(res.englishTitle.trim().slice(0, 160)) || res.englishTitle.trim().slice(0, 160);
+        const candidateTitle = res?.englishTitle?.trim() || '';
+        if (candidateTitle && !containsChinese(candidateTitle)) {
+          const preCategory = item.categoryLabel;
+          const engTitle = stripVersionTagsFromTitle(candidateTitle.slice(0, 160)) || candidateTitle.slice(0, 160);
+          const rawSyn = res?.englishSynopsis?.trim() || '';
           const engSynopsis =
-            res.englishSynopsis && res.englishSynopsis.trim() && res.englishSynopsis.trim() !== 'No synopsis'
-              ? res.englishSynopsis.trim().slice(0, 600)
+            rawSyn && rawSyn !== 'No synopsis' && !containsChinese(rawSyn)
+              ? rawSyn.slice(0, 600)
               : `${engTitle} (${item.year}, ${item.country}) — Streaming on NeliPlay.`;
-          const engGenre = res.englishGenre?.trim()
+          const engGenre = res?.englishGenre?.trim()
             ? res.englishGenre
                 .split(/[,/、|;]+/)
                 .map((s) => mapChineseGenreToEnglish(s.trim()))
@@ -664,15 +810,21 @@ export async function translateBatchWithGemini(
           item.title = engTitle;
           item.synopsisEn = engSynopsis;
           item.genres = engGenre.length > 0 ? engGenre : item.genres;
-          if (res.englishCategory?.trim()) {
+          if (res?.englishCategory?.trim() && !containsChinese(res.englishCategory)) {
             item.categoryLabel = res.englishCategory.trim();
+          } else if (item.categoryLabel && containsChinese(item.categoryLabel)) {
+            item.categoryLabel = mapChineseGenreToEnglish(item.categoryLabel);
           }
+          item.alternativeTitles = Array.from(
+            new Set([...(item.alternativeTitles || []), item.originalTitle, engTitle].filter(Boolean))
+          ).slice(0, 8);
           item.translationStatus = 'translated';
           item.translationSource = 'gemini';
           item.translationError = undefined;
+          cleanEpisodesAndSubtitlesForItem(item);
 
-          // After translating into clean English, attempt strict TMDB match to attach official TMDB poster & tmdbId
-          if (tmdbFetch && !item.tmdbId) {
+          // After translating into clean English, attempt strict TMDB match for non-short-drama titles
+          if (tmdbFetch && !item.tmdbId && item.contentType !== 'short_drama') {
             const postHit = await matchTmdbStrictlyForItem(item, tmdbFetch);
             if (postHit && postHit.status === 'matched') {
               applyTmdbHitToItem(item, postHit);
@@ -680,7 +832,13 @@ export async function translateBatchWithGemini(
           }
 
           translationCache[item.id] = {
-            sourceHash: computeTranslationSourceHash(item),
+            sourceHash: computeTranslationSourceHash({
+              originalTitle: item.originalTitle,
+              title: item.title,
+              originalSynopsis: item.originalSynopsis,
+              synopsisEn: item.synopsisEn,
+              categoryLabel: preCategory,
+            }),
             originalTitle: item.originalTitle,
             translatedTitle: item.title,
             originalSynopsis: item.originalSynopsis,
@@ -699,11 +857,7 @@ export async function translateBatchWithGemini(
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Gemini translation request failed';
-      const isTransient =
-        msg.includes('429') ||
-        msg.includes('503') ||
-        msg.includes('RESOURCE_EXHAUSTED') ||
-        msg.includes('UNAVAILABLE');
+      const isTransient = isGeminiTransientOrRateLimitError(err);
       translationRunStatus.lastError = isTransient
         ? 'Gemini rate limit / transient demand spike — queued for auto-retry'
         : msg;
@@ -724,7 +878,133 @@ export async function translateBatchWithGemini(
   }
 
   saveTranslationCache(translationCache);
+  if (translatedCount > 0) {
+    notifyTranslationsUpdated();
+  }
   return { translated: translatedCount, failed: failedCount };
+}
+
+interface SearchQueryTranslationCacheEntry {
+  chineseKeywords: string[];
+  englishKeywords: string[];
+  expiresAt: number;
+}
+
+const searchQueryTranslationCache = new Map<string, SearchQueryTranslationCacheEntry>();
+const searchQueryInFlight = new Map<
+  string,
+  Promise<{ chineseKeywords: string[]; englishKeywords: string[] }>
+>();
+
+/**
+ * Automatically translates an English (or Swahili) search query into concise Chinese title/plot
+ * keywords + English synonym keywords via Gemini Interactions API so English searches discover
+ * matching Chinese short dramas and untranslated catalog records immediately.
+ */
+export async function translateSearchQueryToChineseWithGemini(
+  rawQuery: string
+): Promise<{ chineseKeywords: string[]; englishKeywords: string[] }> {
+  const cleanQuery = rawQuery.trim().slice(0, 120);
+  const cacheKey = cleanQuery.toLowerCase();
+  if (cleanQuery.length < 2 || !/[a-zA-Z]{2,}/.test(cleanQuery) || containsChinese(cleanQuery)) {
+    return { chineseKeywords: [], englishKeywords: [] };
+  }
+
+  const cached = searchQueryTranslationCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return { chineseKeywords: cached.chineseKeywords, englishKeywords: cached.englishKeywords };
+  }
+
+  const existingFlight = searchQueryInFlight.get(cacheKey);
+  if (existingFlight) return existingFlight;
+
+  const ai = getGeminiClient();
+  if (!ai) {
+    return { chineseKeywords: [], englishKeywords: [] };
+  }
+
+  const promise = (async () => {
+    const runQueryModel = async (modelName: string) =>
+      ai.interactions.create({
+        model: modelName,
+        input: `You help users search a Chinese movie, series, anime, and vertical short drama catalog using English or Swahili keywords.\nGiven the search query: "${cleanQuery}"\nReturn:\n1. "chineseKeywords": 3 to 6 concise Chinese words/title fragments (Simplified Chinese, 2 to 5 chars each) that frequently appear in Chinese movie/short-drama titles or plots matching this search.\n2. "englishKeywords": 2 to 4 concise related English search keywords or title synonyms.\nReturn strict JSON matching the schema.`,
+        ...(modelName.startsWith('gemini-4') ? { generation_config: { thinking_level: 'low' as const } } : {}),
+        store: false,
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              chineseKeywords: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+              englishKeywords: {
+                type: 'array',
+                items: { type: 'string' },
+              },
+            },
+            required: ['chineseKeywords', 'englishKeywords'],
+          },
+        },
+      });
+
+    try {
+      let interaction;
+      if (Date.now() < hydrogenCooldownUntil) {
+        interaction = await runQueryModel('gemini-3.5-flash-lite');
+      } else {
+        try {
+          interaction = await runQueryModel('gemini-4-hydrogen');
+        } catch (primaryErr) {
+          if (isGeminiTransientOrRateLimitError(primaryErr)) {
+            noteHydrogenRateLimit(primaryErr);
+            interaction = await runQueryModel('gemini-3.5-flash-lite');
+          } else {
+            throw primaryErr;
+          }
+        }
+      }
+
+      const parsed = JSON.parse(interaction.output_text || '{}') as {
+        chineseKeywords?: string[];
+        englishKeywords?: string[];
+      };
+      const chineseKeywords = Array.from(
+        new Set(
+          (parsed.chineseKeywords || [])
+            .map((s) => String(s || '').trim())
+            .filter((s) => s.length >= 1 && containsChinese(s))
+        )
+      ).slice(0, 6);
+      const englishKeywords = Array.from(
+        new Set(
+          (parsed.englishKeywords || [])
+            .map((s) => String(s || '').trim().toLowerCase())
+            .filter((s) => s.length >= 2 && !containsChinese(s))
+        )
+      ).slice(0, 5);
+
+      if (searchQueryTranslationCache.size >= 500) {
+        searchQueryTranslationCache.clear();
+      }
+      searchQueryTranslationCache.set(cacheKey, {
+        chineseKeywords,
+        englishKeywords,
+        expiresAt: Date.now() + 12 * 60 * 60 * 1000,
+      });
+
+      return { chineseKeywords, englishKeywords };
+    } catch {
+      return { chineseKeywords: [], englishKeywords: [] };
+    } finally {
+      searchQueryInFlight.delete(cacheKey);
+    }
+  })();
+
+  searchQueryInFlight.set(cacheKey, promise);
+  return promise;
 }
 
 export async function runBackgroundTranslationPass(
@@ -733,58 +1013,121 @@ export async function runBackgroundTranslationPass(
   if (translationRunStatus.isRunning) {
     return { processed: 0, translated: 0, failed: 0 };
   }
-  const limit = Math.min(200, Math.max(1, options.limit || 40));
+  const limit = Math.min(200, Math.max(1, options.limit || 60));
   translationRunStatus.isRunning = true;
   translationRunStatus.lastError = null;
 
   try {
     const store = loadHongniuCatalogueStore();
-    const candidates = Object.values(store)
-      .filter((item) => {
-        if (options.retryFailed) {
-          return item.translationStatus === 'failed' || item.translationStatus === 'pending';
+    const translationCache = loadTranslationCache();
+
+    // Step 1: Instantly apply any cached English translations already present in translation-cache.json
+    let hydratedFromCache = 0;
+    for (const item of Object.values(store)) {
+      if (item.translationStatus === 'translated' && !containsChinese(item.title)) {
+        if (cleanEpisodesAndSubtitlesForItem(item)) {
+          hydratedFromCache += 1;
         }
-        const transientFailed =
-          item.translationStatus === 'failed' &&
-          Boolean(
-            item.translationError &&
-              (item.translationError.includes('429') ||
-                item.translationError.includes('503') ||
-                item.translationError.includes('RESOURCE_EXHAUSTED') ||
-                item.translationError.includes('UNAVAILABLE'))
-          );
-        const needsTmdbAttach =
-          Boolean(options.tmdbFetch) &&
-          !item.tmdbId &&
-          item.tmdbStatus !== 'skipped' &&
-          !containsChinese(item.title) &&
-          item.contentType !== 'short_drama';
-        return (
-          item.translationStatus === 'pending' ||
-          transientFailed ||
-          needsTmdbAttach ||
-          (!item.translationStatus && (containsChinese(item.title) || containsChinese(item.synopsisEn)))
+        continue;
+      }
+      const cached = translationCache[item.id];
+      if (applyCachedTranslationToRecord(item, cached)) {
+        hydratedFromCache += 1;
+      }
+    }
+
+    // Step 2: Select remaining candidates with Short Dramas prioritized first
+    const scoredCandidates: { item: ServerMediaRecord; priority: number }[] = [];
+    for (const item of Object.values(store)) {
+      const titleHasZh = containsChinese(item.title);
+      const synHasZh = containsChinese(item.synopsisEn);
+      const isShortDrama = item.contentType === 'short_drama';
+      const transientFailed =
+        item.translationStatus === 'failed' &&
+        Boolean(
+          item.translationError &&
+            (item.translationError.includes('429') ||
+              item.translationError.includes('503') ||
+              item.translationError.includes('RESOURCE_EXHAUSTED') ||
+              item.translationError.includes('UNAVAILABLE'))
         );
-      })
-      .slice(0, limit);
+      const needsTmdbAttach =
+        Boolean(options.tmdbFetch) &&
+        !item.tmdbId &&
+        item.tmdbStatus !== 'skipped' &&
+        !titleHasZh &&
+        !isShortDrama;
+
+      const eligible = options.retryFailed
+        ? item.translationStatus === 'failed' || item.translationStatus === 'pending' || titleHasZh
+        : item.translationStatus === 'pending' ||
+          transientFailed ||
+          titleHasZh ||
+          synHasZh ||
+          needsTmdbAttach ||
+          (!item.translationStatus && (titleHasZh || synHasZh));
+
+      if (!eligible) continue;
+
+      let priority = 0;
+      if (isShortDrama && (titleHasZh || item.translationStatus === 'pending' || !item.translationStatus)) {
+        priority = 400;
+      } else if (isShortDrama && synHasZh) {
+        priority = 350;
+      } else if (titleHasZh) {
+        priority = 220;
+      } else if (synHasZh || item.translationStatus === 'pending') {
+        priority = 150;
+      } else if (transientFailed) {
+        priority = 90;
+      } else if (needsTmdbAttach) {
+        priority = 10;
+      }
+
+      if (priority > 0) {
+        scoredCandidates.push({ item, priority });
+      }
+    }
+
+    scoredCandidates.sort(
+      (a, b) =>
+        b.priority - a.priority ||
+        (b.item.year || 0) - (a.item.year || 0) ||
+        (b.item.updatedAt || 0) - (a.item.updatedAt || 0)
+    );
+
+    const candidates = scoredCandidates.slice(0, limit).map((c) => c.item);
 
     if (candidates.length === 0) {
+      if (hydratedFromCache > 0) {
+        saveHongniuCatalogueStore(store);
+        notifyTranslationsUpdated();
+      }
       translationRunStatus.lastRunAt = Date.now();
-      translationRunStatus.translatedInLastRun = 0;
+      translationRunStatus.translatedInLastRun = hydratedFromCache;
       translationRunStatus.failedInLastRun = 0;
-      return { processed: 0, translated: 0, failed: 0 };
+      return { processed: hydratedFromCache, translated: hydratedFromCache, failed: 0 };
     }
 
     const result = await translateBatchWithGemini(candidates, options.tmdbFetch || null);
     for (const updated of candidates) {
       store[updated.id] = updated;
     }
-    saveHongniuCatalogueStore(store);
+    if (result.translated > 0 || hydratedFromCache > 0) {
+      saveHongniuCatalogueStore(store);
+      notifyTranslationsUpdated();
+    } else {
+      saveHongniuCatalogueStore(store);
+    }
 
     translationRunStatus.lastRunAt = Date.now();
-    translationRunStatus.translatedInLastRun = result.translated;
+    translationRunStatus.translatedInLastRun = result.translated + hydratedFromCache;
     translationRunStatus.failedInLastRun = result.failed;
-    return { processed: candidates.length, ...result };
+    return {
+      processed: candidates.length + hydratedFromCache,
+      translated: result.translated + hydratedFromCache,
+      failed: result.failed,
+    };
   } finally {
     translationRunStatus.isRunning = false;
   }

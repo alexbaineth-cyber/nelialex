@@ -4,6 +4,7 @@ import { Episode, LanguageCode, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { resolveAudioOptionsForItem } from '../data/catalog';
 import { makeOfflineRecordKey, OfflineMediaRecord } from '../lib/offlineDownloads';
+import { useViewerRegion } from '../lib/regionContext';
 import { CastCredit, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
 import { AppDownloadModal } from './AppDownloadModal';
@@ -134,14 +135,17 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
     };
   }, [item]);
 
-  const audioOptions = useMemo(
-    () => resolveAudioOptionsForItem(enrichedItem, catalog),
-    [catalog, enrichedItem]
-  );
+  const { isSwahiliPriorityRegion } = useViewerRegion();
+
+  const audioOptions = useMemo(() => {
+    const opts = resolveAudioOptionsForItem(enrichedItem, catalog);
+    if (!isSwahiliPriorityRegion || opts.length < 2) return opts;
+    return [...opts].sort((a, b) => Number(Boolean(b.isSwahiliNarrated)) - Number(Boolean(a.isSwahiliNarrated)));
+  }, [catalog, enrichedItem, isSwahiliPriorityRegion]);
 
   const audioBadge = useMemo(
-    () => getVideoAudioBadge(enrichedItem, catalog),
-    [catalog, enrichedItem]
+    () => getVideoAudioBadge(enrichedItem, catalog, isSwahiliPriorityRegion),
+    [catalog, enrichedItem, isSwahiliPriorityRegion]
   );
 
   const seasons = useMemo(() => {

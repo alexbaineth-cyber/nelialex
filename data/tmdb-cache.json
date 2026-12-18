@@ -165,7 +165,8 @@
   },
   "hn-191637": {
     "tmdbId": null,
-    "matchedAt": 1796891247096,
+    "querySignature": "series:2026:trap of desire (2026)|yuwangdexianjing2026|欲望的陷阱（2026）",
+    "matchedAt": 1797538653381,
     "status": "unmatched"
   },
   "hn-202239": {
@@ -439,7 +440,8 @@
   },
   "hn-197790": {
     "tmdbId": null,
-    "matchedAt": 1796892414270,
+    "querySignature": "series:2026:high-risk forbidden drug makes me stronger the more i drink|gaoweijinyaowoqueyueheyueqiang|高危禁药我却越喝越强",
+    "matchedAt": 1797538652678,
     "status": "unmatched"
   },
   "hn-151931": {
@@ -499,43 +501,109 @@
     "status": "unmatched"
   },
   "hn-201444": {
-    "tmdbId": null,
-    "matchedAt": 1796892488505,
-    "status": "unmatched"
+    "tmdbId": 1817736,
+    "mediaType": "movie",
+    "title": "Dasher",
+    "originalTitle": "Dasher",
+    "originalLanguage": "English",
+    "overview": "Dasher is a 2026 Disney Jr. holiday special that tells the origin story of Santa's reindeer, focusing on a brave little doe named Dasher who escapes a traveling circus, helps Santa's sleigh, and eventually joins his team of reindeer.",
+    "poster": "https://image.tmdb.org/t/p/w500/c2Pr9BIfRkzAbjeTJlkCMJvqhfK.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/sqkwlQgZnrCI99I4wFFphhI0CY4.jpg",
+    "genres": [
+      "Animation",
+      "Adventure",
+      "Comedy",
+      "Family"
+    ],
+    "year": 2026,
+    "rating": 5.9,
+    "querySignature": "movie:2026:fast deer: christmas special|feibenxiaolushengdanteji|飞奔小鹿：圣诞特辑",
+    "matchedAt": 1797538653123,
+    "status": "matched"
   },
   "hn-201420": {
-    "tmdbId": null,
-    "matchedAt": 1796892488606,
-    "status": "unmatched"
+    "tmdbId": 1827764,
+    "mediaType": "movie",
+    "title": "Family Guy The Peter Clause",
+    "originalTitle": "Family Guy The Peter Clause",
+    "originalLanguage": "English",
+    "overview": "Peter and his friends compete to become Quahog's official town Santa. When Peter loses the competition, he decides to create a memorable spectacle instead of accepting it maturely.",
+    "poster": "https://image.tmdb.org/t/p/w500/rlpYUS3wS75R05z3Mf1J6h3RJR1.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/m3x3TS4Oe2Q6lw9Fgyg4fY7ueex.jpg",
+    "genres": [
+      "Comedy",
+      "Animation"
+    ],
+    "year": 2026,
+    "rating": 7.7,
+    "querySignature": "movie:2026:family guy: the peter clause|egaozhijiapitetiaokuan|恶搞之家：皮特条款",
+    "matchedAt": 1797538653129,
+    "status": "matched"
   },
   "hn-201280": {
-    "tmdbId": null,
-    "matchedAt": 1796892488702,
-    "status": "unmatched"
+    "tmdbId": 1715686,
+    "mediaType": "movie",
+    "title": "Mickey's Home Alone",
+    "originalTitle": "Mickey's Home Alone",
+    "originalLanguage": "English",
+    "overview": "Looking forward to spending Christmas at home, Mickey's plans take a turn when Minnie surprises him and the gang with tickets to spend Christmas at a world-famous Ice Palace. In the morning rush to make it out the door, Mickey and Pluto are left behind and home alone. They find themselves protecting their home from two feisty villains, a raccoon and a weasel, who are after their Christmas dinner, while Minnie and the gang desperately try to make their way back home.",
+    "poster": "https://image.tmdb.org/t/p/w500/tqep7mO0VRatflWDmYLTh8iYawy.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/2VWwc7jnjy6jQcmg0ALEWba8zkd.jpg",
+    "genres": [
+      "Animation",
+      "Family",
+      "TV Movie",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 7.4,
+    "querySignature": "movie:2026:mickey's christmas adventure|miqidangjia|米奇当家",
+    "matchedAt": 1797538653159,
+    "status": "matched"
   },
   "hn-200964": {
     "tmdbId": null,
-    "matchedAt": 1796892488893,
+    "querySignature": "movie:2010:sekirei ova: first outing|jilingnvshenovadiyiciwaichu|鹡鸰女神ova第一次外出",
+    "matchedAt": 1797538653178,
     "status": "unmatched"
   },
   "hn-200781": {
     "tmdbId": null,
-    "matchedAt": 1796892489086,
+    "querySignature": "movie:2026:girl in the clouds|yunzhongnvhai|云中女孩",
+    "matchedAt": 1797538653197,
     "status": "unmatched"
   },
   "hn-200651": {
     "tmdbId": null,
-    "matchedAt": 1796892489186,
+    "querySignature": "movie:2026:battle through the heavens: the battle of the two emperors|doupocangqiongjuchangbanshuangdizhizhan|斗破苍穹剧场版双帝之战",
+    "matchedAt": 1797538653217,
     "status": "unmatched"
   },
   "hn-200548": {
-    "tmdbId": null,
-    "matchedAt": 1796892489291,
-    "status": "unmatched"
+    "tmdbId": 1595124,
+    "mediaType": "movie",
+    "title": "Steps",
+    "originalTitle": "Steps",
+    "originalLanguage": "English",
+    "overview": "After being blamed for disrupting the Royal Ball with a stolen magic wand, a misunderstood stepsister accidentally turns her sister into a frog and must team up with Cinderella and an unlikely ally to save the kingdom and rewrite their fairytale ending.",
+    "poster": "https://image.tmdb.org/t/p/w500/jtfCcWZ3ZyKdgi0u7JVOxEOSSJP.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/g1bEboMx1a8JCg1jXeDCh24RtgW.jpg",
+    "genres": [
+      "Animation",
+      "Family",
+      "Comedy",
+      "Adventure"
+    ],
+    "year": 2026,
+    "rating": 7.4,
+    "querySignature": "movie:2026:the fairy tale stepsisters|tonghuajijiemei|童话继姐妹",
+    "matchedAt": 1797538653242,
+    "status": "matched"
   },
   "hn-200540": {
     "tmdbId": null,
-    "matchedAt": 1796892489395,
+    "querySignature": "movie:2015:ajin: impulse|yaren1chongdong|亚人1冲动",
+    "matchedAt": 1797538653260,
     "status": "unmatched"
   },
   "hn-200291": {
@@ -549,9 +617,23 @@
     "status": "matched"
   },
   "hn-200038": {
-    "tmdbId": null,
-    "matchedAt": 1796892489690,
-    "status": "unmatched"
+    "tmdbId": 1473881,
+    "mediaType": "movie",
+    "title": "Genesis",
+    "originalTitle": "Genesis",
+    "originalLanguage": "English",
+    "overview": "A short story of two best friends, or at least used to be until someone close to their heart manipulated one the friends into killing each other out of bloodthirsty jealously.",
+    "poster": "https://image.tmdb.org/t/p/w500/57AAHN1aHYyauNvgfk2TAZdY4HX.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/6oeH6SF6AJ8rml2Lvpgo9rWv9BI.jpg",
+    "genres": [
+      "Action",
+      "Sci-Fi",
+      "Adventure"
+    ],
+    "year": 2025,
+    "querySignature": "movie:2025:genesis|chuangshi|创世",
+    "matchedAt": 1797538653268,
+    "status": "matched"
   },
   "hn-200037": {
     "tmdbId": 1780407,
@@ -566,7 +648,8 @@
   },
   "hn-199315": {
     "tmdbId": null,
-    "matchedAt": 1796892489886,
+    "querySignature": "movie:2026:rascal does not dream of dear friend|qingchunzhutoushaonianbuhuimengdaoqinaidepengyou|青春猪头少年不会梦到亲爱的朋友",
+    "matchedAt": 1797538653289,
     "status": "unmatched"
   },
   "hn-152244": {
@@ -713,14 +796,42 @@
     "status": "matched"
   },
   "hn-197959": {
-    "tmdbId": null,
-    "matchedAt": 1796893688848,
-    "status": "unmatched"
+    "tmdbId": 334517,
+    "mediaType": "tv",
+    "title": "Oh! My Guard",
+    "originalTitle": "밑도 끝도 없이, 너다",
+    "originalLanguage": "Korean",
+    "overview": "A wildly unpredictable romance begins when a flawed “master of melodrama” actor encounters a mysterious woman who believes she is the female lead of a TV drama.",
+    "poster": "https://image.tmdb.org/t/p/w500/dg4IIruyBEtSgjW5fdXi46xrSzC.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/jFpUscK4vAj2F6pZH1ZT20cO6sw.jpg",
+    "genres": [
+      "Drama",
+      "Comedy",
+      "Sci-Fi & Fantasy"
+    ],
+    "year": 2026,
+    "querySignature": "series:2026:out of touch with you|밑도 끝도 없이 너다|不着边际的你",
+    "matchedAt": 1797538653341,
+    "status": "matched"
   },
   "hn-152468": {
-    "tmdbId": null,
-    "matchedAt": 1796893688858,
-    "status": "unmatched"
+    "tmdbId": 310326,
+    "mediaType": "tv",
+    "title": "Love on the Menu",
+    "originalTitle": "사랑이 온다",
+    "originalLanguage": "Korean",
+    "overview": "A cheerful side dish shop owner and a chef hiding a secret cross paths at a local market, but their path to romance won't be easy.",
+    "poster": "https://image.tmdb.org/t/p/w500/6M34aDRWttbjApzgWqYr43xpJzA.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/1tuHcp4IAwBZWK82UtmsdQk98Uw.jpg",
+    "genres": [
+      "Family",
+      "Drama"
+    ],
+    "year": 2026,
+    "rating": 5.6,
+    "querySignature": "series:2026:love is coming|aiqinglailiao|爱情来了",
+    "matchedAt": 1797538653315,
+    "status": "matched"
   },
   "hn-201417": {
     "tmdbId": null,
@@ -770,7 +881,8 @@
   },
   "hn-200550": {
     "tmdbId": null,
-    "matchedAt": 1796893689024,
+    "querySignature": "series:2026:good partner 2|굿파트너 시즌2|好搭档2",
+    "matchedAt": 1797538653361,
     "status": "unmatched"
   },
   "hn-202182": {
@@ -2797,7 +2909,8 @@
   },
   "hn-202274": {
     "tmdbId": null,
-    "matchedAt": 1797113490120,
+    "querySignature": "movie:2026:batman: knightfall part 2|bianfuxiaqishiyunluodierbu|蝙蝠侠：骑士陨落第二部",
+    "matchedAt": 1797538653036,
     "status": "unmatched"
   },
   "hn-192681": {
@@ -4064,116 +4177,116 @@
   },
   "hn-141697": {
     "tmdbId": null,
-    "querySignature": "series:2024:zuiqiangxianzunchenbeixuandi4jidongtaiman|最强仙尊陈北玄 第四季·动态漫",
-    "matchedAt": 1797378754331,
+    "querySignature": "series:2024:the strongest immortal venerable chen beixuan season 4 - motion comic|zuiqiangxianzunchenbeixuandi4jidongtaiman|最强仙尊陈北玄 第四季·动态漫",
+    "matchedAt": 1797538652222,
     "status": "unmatched"
   },
   "hn-202587": {
     "tmdbId": null,
-    "querySignature": "series:2026:liuyanxiongzhao|留言凶兆",
-    "matchedAt": 1797254849498,
+    "querySignature": "series:2026:message of doom|liuyanxiongzhao|留言凶兆",
+    "matchedAt": 1797538652374,
     "status": "unmatched"
   },
   "hn-141789": {
     "tmdbId": null,
-    "querySignature": "series:2024:douluodalu4zhongjidouluoheji|斗罗大陆4终极斗罗 合集",
-    "matchedAt": 1797254849510,
+    "querySignature": "series:2024:soul land 4: ultimate combat collection|douluodalu4zhongjidouluoheji|斗罗大陆4终极斗罗 合集",
+    "matchedAt": 1797538652401,
     "status": "unmatched"
   },
   "hn-202586": {
     "tmdbId": null,
-    "querySignature": "series:2026:kaijuxianyuqilinxitongnvdiguiqiuqiyue|开局咸鱼麒麟系统，女帝跪求契约",
-    "matchedAt": 1797254849520,
+    "querySignature": "series:2026:slacker qilin system: empress begs for a contract|kaijuxianyuqilinxitongnvdiguiqiuqiyue|开局咸鱼麒麟系统，女帝跪求契约",
+    "matchedAt": 1797538652422,
     "status": "unmatched"
   },
   "hn-202567": {
     "tmdbId": null,
-    "querySignature": "series:2026:wutuodehuanjing|乌托的幻境",
-    "matchedAt": 1797254849531,
+    "querySignature": "series:2026:utopia's illusion|wutuodehuanjing|乌托的幻境",
+    "matchedAt": 1797538652441,
     "status": "unmatched"
   },
   "hn-194669": {
     "tmdbId": null,
-    "querySignature": "series:2026:mangyanyuguishi|盲眼驭诡师",
-    "matchedAt": 1797254849540,
+    "querySignature": "series:2026:blind spirit controller|mangyanyuguishi|盲眼驭诡师",
+    "matchedAt": 1797538652461,
     "status": "unmatched"
   },
   "hn-192095": {
     "tmdbId": null,
-    "querySignature": "series:2026:beijiazupaoqiwojuexingjiuyishuxingdiandierji|被家族抛弃，我觉醒九亿属性点第二季",
-    "matchedAt": 1797254849551,
+    "querySignature": "series:2026:abandoned by the family, i awakened 900 million attribute points season 2|beijiazupaoqiwojuexingjiuyishuxingdiandierji|被家族抛弃，我觉醒九亿属性点第二季",
+    "matchedAt": 1797538652495,
     "status": "unmatched"
   },
   "hn-141678": {
     "tmdbId": null,
-    "querySignature": "series:2026:duyidifeizhinanlu|毒医帝妃指南录",
-    "matchedAt": 1797254849563,
+    "querySignature": "series:2026:guide to the poisonous medical empress|duyidifeizhinanlu|毒医帝妃指南录",
+    "matchedAt": 1797538652514,
     "status": "unmatched"
   },
   "hn-141660": {
     "tmdbId": null,
-    "querySignature": "series:2026:jinengwuxianzengfushuangdewobuxiangdangfuzhuliaodongtaimanhua|技能无限增幅，爽得我不想当辅助了！动态漫画",
-    "matchedAt": 1797254849575,
+    "querySignature": "series:2026:infinite skill amplification makes me not want to be a support anymore! motion comic|jinengwuxianzengfushuangdewobuxiangdangfuzhuliaodongtaimanhua|技能无限增幅，爽得我不想当辅助了！动态漫画",
+    "matchedAt": 1797538652545,
     "status": "unmatched"
   },
   "hn-141648": {
     "tmdbId": null,
-    "querySignature": "series:2026:modaozhongshengdenvwushen|魔道重生的女武神",
-    "matchedAt": 1797254849587,
+    "querySignature": "series:2026:the demonic reborn valkyrie|modaozhongshengdenvwushen|魔道重生的女武神",
+    "matchedAt": 1797538652575,
     "status": "unmatched"
   },
   "hn-192266": {
     "tmdbId": null,
-    "querySignature": "series:2026:zhangtianxianhu|掌天仙葫",
-    "matchedAt": 1797254849599,
+    "querySignature": "series:2026:mastering the immortal gourd|zhangtianxianhu|掌天仙葫",
+    "matchedAt": 1797538652777,
     "status": "unmatched"
   },
   "hn-144069": {
     "tmdbId": null,
-    "querySignature": "series:2026:yeyingjiadedazuozhandi2ji|夜樱家的大作战第二季",
-    "matchedAt": 1797254849610,
+    "querySignature": "series:2026:mission: yozakura family season 2|yeyingjiadedazuozhandi2ji|夜樱家的大作战第二季",
+    "matchedAt": 1797538652827,
     "status": "unmatched"
   },
   "hn-195292": {
     "tmdbId": null,
-    "querySignature": "series:2026:zhuanshengguizupingjiandingjinengniuzhuanrenshengdisanji|转生贵族凭鉴定技能扭转人生第三季",
-    "matchedAt": 1797254849625,
+    "querySignature": "series:2026:as a reincarnated aristocrat, i'll use my appraisal skill to rise in the world season 3|zhuanshengguizupingjiandingjinengniuzhuanrenshengdisanji|转生贵族凭鉴定技能扭转人生第三季",
+    "matchedAt": 1797538652847,
     "status": "unmatched"
   },
   "hn-196021": {
     "tmdbId": null,
-    "querySignature": "series:2026:hotel inhumans season 2|yirenjiudian2|异人酒店2",
-    "matchedAt": 1797254849648,
+    "querySignature": "series:2026:wandering inn 2|yirenjiudian2|异人酒店2",
+    "matchedAt": 1797538652865,
     "status": "unmatched"
   },
   "hn-144071": {
     "tmdbId": null,
-    "querySignature": "series:2026:zuanshiwangpaidisiji|钻石王牌第四季",
-    "matchedAt": 1797254849659,
+    "querySignature": "series:2026:ace of diamond season 4|zuanshiwangpaidisiji|钻石王牌第四季",
+    "matchedAt": 1797538652890,
     "status": "unmatched"
   },
   "hn-196025": {
     "tmdbId": null,
-    "querySignature": "series:2026:qingzhixiangdierji|青之箱第二季",
-    "matchedAt": 1797254849672,
+    "querySignature": "series:2026:blue box season 2|qingzhixiangdierji|青之箱第二季",
+    "matchedAt": 1797538652908,
     "status": "unmatched"
   },
   "hn-196016": {
     "tmdbId": null,
-    "querySignature": "series:2026:yijuexinglaizuoyongshenzhuanghefeichuanwojuedingyimaiyitaodumenduhudefangziweimubiaozuoweiyongbingziyoudihuoxiaqu|一觉醒来坐拥神装和飞船，我决定以买一套独门独户的房子为目标作为佣兵自由地活下去",
-    "matchedAt": 1797254849683,
+    "querySignature": "series:2026:reborn as a mercenary: i wake up with god-tier gear and a spaceship, aiming to buy a detached house and live freely|yijuexinglaizuoyongshenzhuanghefeichuanwojuedingyimaiyitaodumenduhudefangziweimubiaozuoweiyongbingziyoudihuoxiaqu|一觉醒来坐拥神装和飞船，我决定以买一套独门独户的房子为目标作为佣兵自由地活下去",
+    "matchedAt": 1797538652941,
     "status": "unmatched"
   },
   "hn-202525": {
     "tmdbId": null,
-    "querySignature": "movie:2010:jidongzhanshigaoda00juchangbanxianquzhedejuexing|机动战士高达00剧场版先驱者的觉醒",
-    "matchedAt": 1797254849695,
+    "querySignature": "movie:2010:mobile suit gundam 00 the movie: awakening of the trailblazer|jidongzhanshigaoda00juchangbanxianquzhedejuexing|机动战士高达00剧场版先驱者的觉醒",
+    "matchedAt": 1797538653012,
     "status": "unmatched"
   },
   "hn-202395": {
     "tmdbId": null,
-    "querySignature": "movie:2026:zailangzhong|在浪中",
-    "matchedAt": 1797254849707,
+    "querySignature": "movie:2026:in the waves|zailangzhong|在浪中",
+    "matchedAt": 1797538721871,
     "status": "unmatched"
   },
   "hn-202389": {
@@ -4325,6 +4438,759 @@
     "rating": 7.7,
     "querySignature": "series:2024:lingwudalu|灵武大陆",
     "matchedAt": 1797378755194,
+    "status": "matched"
+  },
+  "hn-196767": {
+    "tmdbId": 312359,
+    "mediaType": "tv",
+    "title": "Dragon Ball Super: Beerus",
+    "originalTitle": "ドラゴンボール超 ビルス",
+    "originalLanguage": "Japanese",
+    "overview": "When Beerus, the God of Destruction, awakens in search of a worthy rival, Goku and his friends face an epic battle to stop him from destroying Earth.\n\nRemastered and re-edited version of Dragon Ball Super.",
+    "poster": "https://image.tmdb.org/t/p/w500/AojgldgsOlzZV8ahyOzaiAjJWvV.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/kIDWT8gOEu6AufLKvT3Zq0gRodh.jpg",
+    "genres": [
+      "Animation",
+      "Action",
+      "Sci-Fi"
+    ],
+    "year": 2026,
+    "rating": 9.6,
+    "querySignature": "series:2026:dragon ball super: beerus|qilongzhuchaobilusi|七龙珠超：比鲁斯",
+    "matchedAt": 1797538652784,
+    "status": "matched"
+  },
+  "hn-196763": {
+    "tmdbId": 324502,
+    "mediaType": "tv",
+    "title": "Overgeared",
+    "originalTitle": "テムパル～アイテムの力～",
+    "originalLanguage": "Japanese",
+    "overview": "Escape everyday life in SATISFY, a VR game where players earn real-world fame and fortune. One player, Grid, can't seem to catch a break in the game or in real life. That all changes when a challenging quest leads him to becoming the heir to a legendary blacksmith. His stats are reset to zero, but he's leveling up and crafting some seriously god-tier goods.",
+    "poster": "https://image.tmdb.org/t/p/w500/94GLmulA9qVGsuo9kLpVKi01E2Z.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/745xqHbiUWwO51TM60MXRCR4Onm.jpg",
+    "genres": [
+      "Animation",
+      "Sci-Fi",
+      "Action"
+    ],
+    "year": 2026,
+    "rating": 7.5,
+    "querySignature": "series:2026:overgeared|zhuangbeiwozuiqiang|装备我最强",
+    "matchedAt": 1797538652797,
+    "status": "matched"
+  },
+  "hn-196024": {
+    "tmdbId": 329096,
+    "mediaType": "tv",
+    "title": "From Far Away",
+    "originalTitle": "彼方から",
+    "originalLanguage": "Japanese",
+    "overview": "Noriko is an ordinary high school student, until an explosion pulls her into a world of magic where no one speaks her language. Completely lost, Noriko is rescued by Izark, a shunned swordsman determined to kill the Awakening: a prophesied figure said to control the Sky Demon. As Izark and Noriko bond, he realizes she may be the very person he’s hunting.",
+    "poster": "https://image.tmdb.org/t/p/w500/9pFVkn1dcgmulDqG2zFuYchOZgj.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/inwM4LXqXYYauU1eJkfJ6uDkV11.jpg",
+    "genres": [
+      "Animation",
+      "Action",
+      "Sci-Fi"
+    ],
+    "year": 2026,
+    "rating": 7.5,
+    "querySignature": "series:2026:from far away|来自远方2026",
+    "matchedAt": 1797538652804,
+    "status": "matched"
+  },
+  "hn-196144": {
+    "tmdbId": 320377,
+    "mediaType": "tv",
+    "title": "TANK CHAIR",
+    "originalTitle": "TANK CHAIR-戦車椅子-",
+    "originalLanguage": "Japanese",
+    "overview": "Nagi Taira was the strongest assassin until he fell into a coma protecting his younger sister from a bullet. However, his unique physical constitution allows him to regain consciousness for a short time when “intent to kill” is directed toward him. Now begins Nagi’s “rehabilitation”! He will fight powerful targets in his custom wheelchair until he achieves a full awakening!",
+    "poster": "https://image.tmdb.org/t/p/w500/d4aAFoLt57BvnRUgdVqj9QDgp7X.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/cFxouAuLIa54PEwYlCFdJwCm0lc.jpg",
+    "genres": [
+      "Animation"
+    ],
+    "year": 2026,
+    "rating": 8.1,
+    "querySignature": "series:2026:tank chair|sensha isu|战车椅子",
+    "matchedAt": 1797538652810,
+    "status": "matched"
+  },
+  "hn-195898": {
+    "tmdbId": 305313,
+    "mediaType": "tv",
+    "title": "Romelia War Chronicle",
+    "originalTitle": "ロメリア戦記",
+    "originalLanguage": "Japanese",
+    "overview": "Victory over the Demon King should have been Romelia’s triumph. Instead, her fiance, Prince Henri, breaks off their engagement and sends her home in disgrace to a province in ruins. With no aid in sight, Romelia vows to raise an army, rebuild the ruined towns, and restore a struggling kingdom as new conflicts arise. The war may be over, but her story’s just begun.",
+    "poster": "https://image.tmdb.org/t/p/w500/xOhx5KpSAlrEbqsu9TaCdmdIb72.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/6LeBjYSPULKwSv5R6sX6Iovwoad.jpg",
+    "genres": [
+      "Animation",
+      "Action",
+      "Sci-Fi"
+    ],
+    "year": 2026,
+    "rating": 8.5,
+    "querySignature": "series:2026:romelia war chronicle|a history of the romelia|罗梅莉亚战记",
+    "matchedAt": 1797538652871,
+    "status": "matched"
+  },
+  "hn-196758": {
+    "tmdbId": 288588,
+    "mediaType": "tv",
+    "title": "Full Clearing Another World Under a Goddess with Zero Believers",
+    "originalTitle": "信者ゼロの女神サマと始める異世界攻略",
+    "originalLanguage": "Japanese",
+    "overview": "An isekai fantasy where an ordinary gamer reincarnates without special powers, teams up with a minor goddess, and rises from the weakest to the strongest in a new world.",
+    "poster": "https://image.tmdb.org/t/p/w500/9sxf8ELacFS9Hs746xpfRZ2cDjs.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/4hKtdyTXt4O2hy4zqadlENY1qpM.jpg",
+    "genres": [
+      "Animation",
+      "Comedy",
+      "Action",
+      "Sci-Fi"
+    ],
+    "year": 2026,
+    "rating": 7,
+    "querySignature": "series:2026:full clearing another world under a goddess with zero believers|hemeiyouxintudenvshendarenyiqigonglueyishijie|和没有信徒的女神大人一起攻略异世界",
+    "matchedAt": 1797538652915,
+    "status": "matched"
+  },
+  "hn-196019": {
+    "tmdbId": 303060,
+    "mediaType": "tv",
+    "title": "Even Though I'm a Super Timid Noble Girl, I Accepted the Bet from My Cunning Fiancé",
+    "originalTitle": "弱気MAX令嬢なのに、辣腕婚約者様の賭けに乗ってしまった",
+    "originalLanguage": "Japanese",
+    "overview": "Pia Rockwell is a minor villainess in the game Caroline and the Rainbow Magic Sweets. At the end of the game, she's destined to be judged at her graduation party, see her engagement broken off, and be banished from the kingdom. Realizing she's doomed, Pia offers to end her engagement with Rufus Stan…but this only inspires the proud chancellor’s son to make a bet with her about their future!",
+    "poster": "https://image.tmdb.org/t/p/w500/deFPIrhtwbVp1juu0b5Vi94DVLN.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/6tdkrWkbHlNZ8ZGn5blye4KTm57.jpg",
+    "genres": [
+      "Animation",
+      "Comedy",
+      "Sci-Fi"
+    ],
+    "year": 2026,
+    "rating": 8.5,
+    "querySignature": "series:2026:even though i'm a super timid noble girl, i accepted the bet from my cunning fiancé|ruoqimaxdedaxiaojiejuranjieshouliaotiewanweihunfudeduyue|弱气max的大小姐、居然接受了铁腕未婚夫的赌约",
+    "matchedAt": 1797538652922,
+    "status": "matched"
+  },
+  "hn-196015": {
+    "tmdbId": 330505,
+    "mediaType": "tv",
+    "title": "Uncle's Obsession with Cute Things",
+    "originalTitle": "おじさんはカワイイものがお好き",
+    "originalLanguage": "Japanese",
+    "overview": "By day, Mitsutaka Oji is the handsome, dependable boss everyone admires. By night, he dotes on his favorite mascot, Pugtaro, and indulges his secret obsession with all things cute! He's kept his double life hidden for years—but one unexpected encounter turns everything upside down and forces Oji to face his feelings head-on!",
+    "poster": "https://image.tmdb.org/t/p/w500/mYsHzAdPXhlhqkcaxF6YiSmIoY0.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/kn0Vt7Zft7cDIp5YKwLkoNWJbJy.jpg",
+    "genres": [
+      "Animation",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 7,
+    "querySignature": "series:2026:uncle's obsession with cute things|dashuxihuankeaixiaowanyi|大叔喜欢可爱小玩意",
+    "matchedAt": 1797538652948,
+    "status": "matched"
+  },
+  "hn-198170": {
+    "tmdbId": 34163,
+    "mediaType": "tv",
+    "title": "Urusei Yatsura",
+    "originalTitle": "うる星やつら",
+    "originalLanguage": "Japanese",
+    "overview": "The invasion of an alien race known as the Oni begins a new life for Ataru Moroboshi, a lecherous trouble-making tenth grader in the small town of Tomobiki. After unwittingly proposing to the Oni princess Lum Invader instead of his sweetheart Shinobu, Ataru becomes a conduit for aliens arriving on Earth, causing all sorts of havoc for him and his companions, not to mention his own reputation!",
+    "poster": "https://image.tmdb.org/t/p/w500/bs0Q5TMYVUTNXCPbuPBNylzqrxk.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/v9ODt8XqxhdlGsImgVi7NBKeMDX.jpg",
+    "genres": [
+      "Animation",
+      "Comedy",
+      "Sci-Fi",
+      "Drama"
+    ],
+    "year": 1981,
+    "rating": 7.3,
+    "querySignature": "series:1981:urusei yatsura|fuxingxiaozi|福星小子",
+    "matchedAt": 1797538652954,
+    "status": "matched"
+  },
+  "hn-202101": {
+    "tmdbId": 34200,
+    "mediaType": "tv",
+    "title": "Platinumhugen Ordian",
+    "originalTitle": "銀装騎攻オーディアン",
+    "originalLanguage": "Japanese",
+    "overview": "Platinumhugen Ordian is a Japanese anime series. Directed by Masami Ōbari, the 24 episodes were broadcast on WOWOW between April 4, 2000 and September 19, 2000.",
+    "poster": "https://image.tmdb.org/t/p/w500/uAQeNeO2C42vljqlAlZgFcqvvDg.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/kLlKgqXUIfRZzJcXuMifUTziZTF.jpg",
+    "genres": [
+      "Animation",
+      "Action & Adventure",
+      "Sci-Fi & Fantasy",
+      "Drama"
+    ],
+    "year": 2000,
+    "rating": 8,
+    "querySignature": "series:2000:silver fleet|yinzhuangqigongdui|银装骑攻队",
+    "matchedAt": 1797538652981,
+    "status": "matched"
+  },
+  "hn-196760": {
+    "tmdbId": 307903,
+    "mediaType": "tv",
+    "title": "HORROR COLLECTOR",
+    "originalTitle": "恐怖コレクター",
+    "originalLanguage": "Japanese",
+    "overview": "Not all urban legends are myths. Some are real, and they’re coming to life. Fushigi roams Japan in a red hood, sealing them inside his magical notebook, with Jimmy, his human-faced dog, by his side. Each phenomenon brings him one step closer to capturing Himitsu, the girl responsible for manifesting the supernatural beings.",
+    "poster": "https://image.tmdb.org/t/p/w500/pDVlDfr5RxSltpU2RMKV1ugAQRk.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/9SR35fCLp6VmuPPxRjfPQLucyU5.jpg",
+    "genres": [
+      "Animation",
+      "Mystery"
+    ],
+    "year": 2026,
+    "rating": 8.1,
+    "querySignature": "series:2026:horror collector|kyoufu collector|恐怖收集者",
+    "matchedAt": 1797538652988,
+    "status": "matched"
+  },
+  "hn-195895": {
+    "tmdbId": 283938,
+    "mediaType": "tv",
+    "title": "Even the Student Council Has Its Holes!",
+    "originalTitle": "生徒会にも穴はある！",
+    "originalLanguage": "Japanese",
+    "overview": "In a student council filled with weirdos, one new member is about to have a hell of a school year! Mizunoe Ume just wanted to avoid repeating a grade when he joined the student council. After all, it seemed like an easy fix to his current academic problems. But then, he met his fellow council members. Each of them is eccentric in their own way—one's an airhead, another's scary, one's secretly a pervert, but all in all, they're just really weird! Yet somehow, they're also oddly cute and endearing. Which means Mizunoe is stuck with them and all the chaos they bring to the table. Get ready for a slice-of-life story that's irresistibly charming, quirky, and a little bit naughty!",
+    "poster": "https://image.tmdb.org/t/p/w500/lpjQKu1KfceCLeO8ga71gwJMieg.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/kuYMjcQ6BeLTBYUR1l1T8W8ZMcf.jpg",
+    "genres": [
+      "Animation",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 8.7,
+    "querySignature": "series:2026:even the student council has its holes!|there is also a hole in the student organization!|学生会也有洞！",
+    "matchedAt": 1797538652994,
+    "status": "matched"
+  },
+  "hn-202390": {
+    "tmdbId": 940009,
+    "mediaType": "movie",
+    "title": "Ray Gunn",
+    "originalTitle": "Ray Gunn",
+    "originalLanguage": "English",
+    "overview": "In Metropia, a gigantic city in an alternate future as seen from 1939, private eye Raymond Gunn is drawn into a case involving aliens, murder and a multimedia star named Venus Nova.",
+    "poster": "https://image.tmdb.org/t/p/w500/rpP29aOKpHy1FhX8OZQdUICEs2j.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/fIasmgdkIAJVMrDsPtjVQJR8DsT.jpg",
+    "genres": [
+      "Animation",
+      "Sci-Fi",
+      "Crime",
+      "Mystery"
+    ],
+    "year": 2026,
+    "rating": 8,
+    "querySignature": "movie:2026:ray gunn|leiguenheianxingcheng|雷·古恩：黑暗星城",
+    "matchedAt": 1797538653018,
+    "status": "matched"
+  },
+  "hn-198683": {
+    "tmdbId": 791523,
+    "mediaType": "movie",
+    "title": "Wildwood",
+    "originalTitle": "Wildwood",
+    "originalLanguage": "English",
+    "overview": "Prue and her classmate Curtis are drawn into a magical forest filled with enchanted creatures, loyal allies, and formidable adversaries as they embark on a desperate quest to rescue Prue's abducted baby brother from a murder of crows led by a mysterious woman named Alexandra.",
+    "poster": "https://image.tmdb.org/t/p/w500/snFM00mpNAfUzUtkdEW0uDEvXA0.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/cf7cL3raEGYTGa3qT8LOas7QWgN.jpg",
+    "genres": [
+      "Animation",
+      "Fantasy",
+      "Adventure"
+    ],
+    "year": 2026,
+    "rating": 8.3,
+    "querySignature": "movie:2026:wildwood|huangyeconglin|荒野丛林",
+    "matchedAt": 1797538653042,
+    "status": "matched"
+  },
+  "hn-201895": {
+    "tmdbId": 1538497,
+    "mediaType": "movie",
+    "title": "Hexed",
+    "originalTitle": "Hexed",
+    "originalLanguage": "English",
+    "overview": "An impulsive and unconventional teenage girl named Billie discovers secret magical abilities which, once unleashed, hurtle her into a spectacle-filled journey out of suburbia and into a vast witch realm called Hexe. Forced to team up with her cautious mother, Alice, they uncover family mysteries that could change the world of witches forever.",
+    "poster": "https://image.tmdb.org/t/p/w500/yykeYKbDBM9eUMJUucaaDo2mi1p.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/wdjW11Tp4w9EfDBxbjyBJvDVHDA.jpg",
+    "genres": [
+      "Animation",
+      "Adventure",
+      "Fantasy",
+      "Family"
+    ],
+    "year": 2026,
+    "rating": 6.5,
+    "querySignature": "movie:2026:spellbound|mofamijing|魔法秘境",
+    "matchedAt": 1797538653066,
+    "status": "matched"
+  },
+  "hn-191928": {
+    "tmdbId": 1724637,
+    "mediaType": "movie",
+    "title": "To Your Island",
+    "originalTitle": "去你的岛",
+    "originalLanguage": "Mandarin",
+    "overview": "After a mysterious paper crane leads Wang Jiexiang to a strange island, she is reunited with her former boyfriend Yin Xian. Now transformed into a rabbit and stripped of his memories, he has no recollection of their past together. As they explore the island, the memories they uncover gradually reveal the truth behind their separation.",
+    "poster": "https://image.tmdb.org/t/p/w500/goewchMbcsmo8xtM4tvTHpKA4oB.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/sUtCmlkUcup2aI10p5XxVELaFbg.jpg",
+    "genres": [
+      "Romance",
+      "Animation",
+      "Fantasy"
+    ],
+    "year": 2026,
+    "rating": 6.8,
+    "querySignature": "movie:2026:to your island|qunidedao|去你的岛",
+    "matchedAt": 1797538653073,
+    "status": "matched"
+  },
+  "hn-201509": {
+    "tmdbId": 1427833,
+    "mediaType": "movie",
+    "title": "A Mouse Hunt for Christmas",
+    "originalTitle": "Hvis ingen går i fella",
+    "overview": "A small mouse family plans a quiet Christmas outside the city, but their celebration is disrupted when humans unexpectedly appear. As the mice try to hide their preparations, the humans react to the noises behind the walls with determination.",
+    "poster": "https://image.tmdb.org/t/p/w500/2LgEDVRubQNsWzgJaUfIV4DcW7S.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/eDPV9s2FzDPzy7ThjNQv7D7MijG.jpg",
+    "genres": [
+      "Family",
+      "Animation",
+      "Comedy"
+    ],
+    "year": 2025,
+    "rating": 7,
+    "querySignature": "movie:2025:the pest|shuyuanyichang|鼠愿以偿",
+    "matchedAt": 1797538653099,
+    "status": "matched"
+  },
+  "hn-126626": {
+    "tmdbId": 293608,
+    "mediaType": "tv",
+    "title": "Undercover Miss Hong",
+    "originalTitle": "언더커버 미쓰홍",
+    "originalLanguage": "Korean",
+    "overview": "A retro office comedy depicting the chaotic events that unfold in the late 1990s when Sammo Hung, a 30-year-old elite securities supervisor who only cares about work, goes undercover as a 20-year-old high school graduate employee at a securities firm where suspicious money flows are detected.",
+    "poster": "https://image.tmdb.org/t/p/w500/bZr3i8yczHGDzyqZQ9oOArEEVON.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/6yyKOxjQgb0C3I43T6qyXbieHni.jpg",
+    "genres": [
+      "Crime",
+      "Comedy",
+      "Drama"
+    ],
+    "year": 2026,
+    "rating": 8.4,
+    "querySignature": "series:2026:miss undercover boss|미스 언더커버 보스|卧底洪小姐",
+    "matchedAt": 1797539267932,
+    "status": "matched"
+  },
+  "hn-196426": {
+    "tmdbId": 934644,
+    "mediaType": "movie",
+    "title": "Mistletoe Massacre",
+    "originalTitle": "Mistletoe Massacre",
+    "originalLanguage": "English",
+    "overview": "When a ruthless holiday power struggle fractures a powerful family-run company, hidden grudges and a forbidden office romance send their fight for control spiraling into murder as bodies fall one by one… and their \"Holly Jolly Christmas\" devolves into a \"Mistletoe Massacre!\"",
+    "poster": "https://image.tmdb.org/t/p/w500/41yzwojmEStlnQB2t0MbqOp1YzB.jpg",
+    "genres": [
+      "Comedy",
+      "Horror"
+    ],
+    "year": 2026,
+    "querySignature": "movie:2026:mistletoe massacre|xiejishengdatusha|榭寄生大屠杀",
+    "matchedAt": 1797539268020,
+    "status": "matched"
+  },
+  "hn-198490": {
+    "tmdbId": 1378537,
+    "mediaType": "movie",
+    "title": "Mirzapur: The Movie",
+    "originalTitle": "मिर्ज़ापुर: द मूवी",
+    "originalLanguage": "Hindi",
+    "overview": "Akhandanand Tripathi sits on the throne of Mirzapur. Munna Tripathi is heir apparent. Rati Shankar Shukla is the rival from Jaunpur. And, Guddu and Bablu are the two brothers who came like a tornado and changed things irreversibly. And now comes a new claimant in town. Babban Babua, from the desert of Jaisalmer. A ruthless man who is power hungry.",
+    "poster": "https://image.tmdb.org/t/p/w500/tCyTNhOv8NB1iK3U95spJdCaQED.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/nTkQBI8ldvPByIkxsemGxtKlr8E.jpg",
+    "genres": [
+      "Action",
+      "Crime",
+      "Thriller"
+    ],
+    "year": 2026,
+    "rating": 7.2,
+    "querySignature": "movie:2026:mirzapur: the film|mierzhabuerdadianying|米尔扎布尔：大电影",
+    "matchedAt": 1797539268396,
+    "status": "matched"
+  },
+  "hn-198177": {
+    "tmdbId": 1381221,
+    "mediaType": "movie",
+    "title": "Misty Green",
+    "originalTitle": "Misty Green",
+    "originalLanguage": "English",
+    "overview": "Years after her Hollywood breakthrough, a talented actress whose career has stalled fights for her second act.",
+    "poster": "https://image.tmdb.org/t/p/w500/dUFtfnSfUK5IUfC5XMlMEY36EAp.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/vb8ynrTs7xp7gaEIplf0zcjJZeh.jpg",
+    "genres": [
+      "Drama",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 6.7,
+    "querySignature": "movie:2026:misty green|misidigelin|米斯蒂·格林",
+    "matchedAt": 1797539268481,
+    "status": "matched"
+  },
+  "hn-81052": {
+    "tmdbId": 438148,
+    "mediaType": "movie",
+    "title": "Minions: The Rise of Gru",
+    "originalTitle": "Minions: The Rise of Gru",
+    "originalLanguage": "English",
+    "overview": "A fanboy of a supervillain supergroup known as the Vicious 6, Gru hatches a plan to become evil enough to join them, with the backup of his followers, the Minions.",
+    "poster": "https://image.tmdb.org/t/p/w500/4dBDk1LPdvdhcZdjQBmdXwiVKUA.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/wZS4xSfPtk1NPQnx9zsT5R2WhCu.jpg",
+    "genres": [
+      "Animation",
+      "Comedy",
+      "Crime",
+      "Science Fiction"
+    ],
+    "year": 2022,
+    "rating": 7.3,
+    "querySignature": "movie:2022:minions 2|小黄人大眼萌：神偷奶爸前传",
+    "matchedAt": 1797539268568,
+    "status": "matched"
+  },
+  "hn-199607": {
+    "tmdbId": 725691,
+    "mediaType": "movie",
+    "title": "Midnight Swan",
+    "originalTitle": "ミッドナイトスワン",
+    "originalLanguage": "Japanese",
+    "overview": "Nagisa is transgender. She grew up in Hiroshima as a man, but now lives in Shinjuku, Tokyo as a woman. Due to an incident, she begins to live with middle school student Ichika, who is a distant relative. Ichika has been neglected by her mother Saori. From living in solitude by herself, to now living with Ichika, Nagisa develops maternal instincts for the first time.",
+    "poster": "https://image.tmdb.org/t/p/w500/7zdJSbj5pZbeQgiMyVnGq9lysiI.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/lmgFNGkrL7h9OIb2IOV7RSmoTo7.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2020,
+    "rating": 6.9,
+    "querySignature": "movie:2020:midnight swan|wuyetiane|午夜天鹅",
+    "matchedAt": 1797539268593,
+    "status": "matched"
+  },
+  "hn-53590": {
+    "tmdbId": 211672,
+    "mediaType": "movie",
+    "title": "Minions",
+    "originalTitle": "Minions",
+    "originalLanguage": "English",
+    "overview": "Minions Stuart, Kevin and Bob are recruited by Scarlet Overkill, a super-villain who, alongside her inventor husband Herb, hatches a plot to take over the world.",
+    "poster": "https://image.tmdb.org/t/p/w500/dr02BdCNAUPVU07aOodwPYv6HCf.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/wKrxeY6lbu7KFBsWVcMH6M8avwr.jpg",
+    "genres": [
+      "Family",
+      "Animation",
+      "Adventure",
+      "Comedy"
+    ],
+    "year": 2015,
+    "rating": 6.4,
+    "querySignature": "movie:2015:xiaohuangrendayanmeng|小黄人大眼萌",
+    "matchedAt": 1797539268838,
+    "status": "matched"
+  },
+  "hn-62012": {
+    "tmdbId": null,
+    "querySignature": "movie:2014:miss call|hujiaoxiaojie|呼叫小姐",
+    "matchedAt": 1797539269340,
+    "status": "unmatched"
+  },
+  "hn-62418": {
+    "tmdbId": 11553,
+    "mediaType": "movie",
+    "title": "Millennium Mambo",
+    "originalTitle": "千禧曼波",
+    "originalLanguage": "Mandarin",
+    "overview": "In 2011, Vicky looks back on her life a decade earlier, recalling her turbulent relationship with her controlling boyfriend Hao Hao and her growing connection to a compassionate gangster amid the neon haze of Taipei's nightlife.",
+    "poster": "https://image.tmdb.org/t/p/w500/wSc6tOp1yoAFbZqxG5XVGHcFvRN.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/k603HQRxzlSnYAtyz9wNZndaAzg.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2001,
+    "rating": 7,
+    "querySignature": "movie:2001:millennium mambo|qianximanbo|千禧曼波",
+    "matchedAt": 1797539269431,
+    "status": "matched"
+  },
+  "hn-62747": {
+    "tmdbId": 197998,
+    "mediaType": "movie",
+    "title": "Minazuki",
+    "originalTitle": "皆月",
+    "originalLanguage": "Japanese",
+    "overview": "Akira's wife walks out on him, leaving him to confide in his gangster brother-in-law. Using only a cryptic note as a clue the two brothers go on a road trip to find his wife. After a series of violent encounters with strangers, Akira meets a prostitute. The pair start a relationship. After Akira finds his wife, he questions whether he still wants to be with her.",
+    "poster": "https://image.tmdb.org/t/p/w500/ktGYnyK53ngY0xA4kuGBgPneygQ.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/yrXw004rHWSdFdQ1QntPZiyFrnc.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 1999,
+    "rating": 5.8,
+    "querySignature": "movie:1999:minazuki|jieyue|皆月",
+    "matchedAt": 1797539269557,
+    "status": "matched"
+  },
+  "hn-70650": {
+    "tmdbId": null,
+    "querySignature": "series:2022:missing: the other side season 2|미씽: 그들이 있었다 시즌2|missing：他们存在过 第二季",
+    "matchedAt": 1797539311979,
+    "status": "unmatched"
+  },
+  "hn-62308": {
+    "tmdbId": 437035,
+    "mediaType": "movie",
+    "title": "Mist & the Maiden",
+    "originalTitle": "La niebla y la doncella",
+    "originalLanguage": "Spanish",
+    "overview": "A Sergeant of the Civil Guard and his subordinate are tasked to reopen the inquiry on the death of a young man in a Canary Island. The last person who saw him alive, a corporal of the Civil Guard, will help them to clarify the case.",
+    "poster": "https://image.tmdb.org/t/p/w500/mcTEhuLU7Yy768EXQ4ToxikcN6w.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/4h30X1Ss9QIy9zKPLZJSbL8W8G7.jpg",
+    "genres": [
+      "Thriller",
+      "Crime",
+      "Mystery"
+    ],
+    "year": 2017,
+    "rating": 5.6,
+    "querySignature": "movie:2017:mist & the maiden|sheju|设局",
+    "matchedAt": 1797539269848,
+    "status": "matched"
+  },
+  "hn-63702": {
+    "tmdbId": 442158,
+    "mediaType": "movie",
+    "title": "Midnight",
+    "originalTitle": "黑色午夜",
+    "originalLanguage": "Cantonese",
+    "overview": "Hong Kong drama film.",
+    "poster": "https://image.tmdb.org/t/p/w500/xrlAScO7EHAt1REc9YCziIa92PF.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 1987,
+    "rating": 2,
+    "querySignature": "movie:1987:midnight|heisewuye|黑色午夜",
+    "matchedAt": 1797539269947,
+    "status": "matched"
+  },
+  "hn-62626": {
+    "tmdbId": 296372,
+    "mediaType": "movie",
+    "title": "Mizo",
+    "originalTitle": "미조",
+    "originalLanguage": "Korean",
+    "overview": "Mizo is a lost bird born in trash. She's been sexually abused by her foster parents so she sets out to find her birth parents with the blood-stained uniform she was abandoned with.  Meanwhile, Woo-sang, the man who abandoned his baby girl in the trash, still lives a trashy life. Mizo approaches him to take revenge in the most painful way possible. The revenge steps over the line and they have no idea what gruesome end they are headed for...",
+    "poster": "https://image.tmdb.org/t/p/w500/2LM3POOti9Nps6IsMYlr0sfdVd8.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/kwVagCupJPhagu37xinPov6IkPw.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2014,
+    "rating": 4.7,
+    "querySignature": "movie:2014:mizo|mizuodefuchou|米佐的复仇",
+    "matchedAt": 1797539270042,
+    "status": "matched"
+  },
+  "hn-63501": {
+    "tmdbId": 72059,
+    "mediaType": "movie",
+    "title": "MicroSex Office",
+    "originalTitle": "潮性辦公室",
+    "originalLanguage": "Cantonese",
+    "overview": "Once upon a time in Hong Kong, there's this traditional medicine oil company that has come seriously close to bankruptcy. However, its bored-stiff staff - the mean manager Ben Chow, sleazy Tyson, love-deficient Hatou, and clueless newbie Rachel - has nothing better to do than fantasizing about all kinds of sexual escapades in their cold drab little cubicles. Thankfully, their company is taken over by an adult toy enterprise from China, and their wet dreams come true when four delectable new coworkers come to jazz up their office life!",
+    "poster": "https://image.tmdb.org/t/p/w500/dEhOXkBwTzvqb8xrkMQrVNI85g4.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/neLfyurMDuZsjfbDYmz3Iq0Ah3r.jpg",
+    "genres": [
+      "Comedy"
+    ],
+    "year": 2011,
+    "rating": 6.6,
+    "querySignature": "movie:2011:micro sex office|chaoxingbangongshi|潮性办公室",
+    "matchedAt": 1797539270424,
+    "status": "matched"
+  },
+  "hn-133480": {
+    "tmdbId": 1291335,
+    "mediaType": "movie",
+    "title": "Solo Mio",
+    "originalTitle": "Solo Mio",
+    "originalLanguage": "English",
+    "overview": "After Matt's dreams of a picturesque Italian wedding are shattered when his fiancée leaves him at the altar, he embarks on his planned honeymoon across Italy alone, immersing himself in the country's vibrant culture, food, and beauty, meeting Gia along the way.",
+    "poster": "https://image.tmdb.org/t/p/w500/efSsZJaddeq0LOABZqpCXdMxv9P.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/eVXBp5BBskAj0RJ6pDSNPcBs1uI.jpg",
+    "genres": [
+      "Romance",
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 7.4,
+    "querySignature": "movie:2026:solo mio|danduzhilian|单独之恋",
+    "matchedAt": 1797539270515,
+    "status": "matched"
+  },
+  "hn-196438": {
+    "tmdbId": 1757506,
+    "mediaType": "movie",
+    "title": "Crooked Miles",
+    "originalTitle": "Crooked Miles",
+    "originalLanguage": "English",
+    "overview": "Desperate people receive a mystical gift that grants wishes, collects souls, and creates monsters.",
+    "poster": "https://image.tmdb.org/t/p/w500/12c2YK60wyb8xtGwBxhyddRbAB4.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/v3jBfEuLdMpUFFtmOOYvILqyUO6.jpg",
+    "genres": [
+      "Horror",
+      "Drama",
+      "Fantasy"
+    ],
+    "year": 2026,
+    "rating": 5.3,
+    "querySignature": "movie:2026:crooked miles|niuquzhilu|扭曲之路",
+    "matchedAt": 1797539270599,
+    "status": "matched"
+  },
+  "hn-197323": {
+    "tmdbId": 1446912,
+    "mediaType": "movie",
+    "title": "A Sucker's Born Every Minute",
+    "originalTitle": "Cada día nace un listo",
+    "originalLanguage": "Spanish",
+    "overview": "Toni, once a famous singer, now has gambling debts and struggles to make ends meet. His luck changes when Malena, a former lover, introduces him to Junior, a wealthy young man, ready to hire him to steal a priceless painting from his own mother. To carry out this supposedly easy heist, Toni recruits a clumsy crew, forming a team in which each one pursues their own interests.",
+    "poster": "https://image.tmdb.org/t/p/w500/h9MlIuR0HGdmY0T16C9Sy0LJ7l9.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/jvxp3EuQQI0UNYrVhxNeeSvauED.jpg",
+    "genres": [
+      "Comedy"
+    ],
+    "year": 2026,
+    "rating": 5.7,
+    "querySignature": "movie:2026:a sucker’s born every minute|jianghudaiyouchuncaichu|江湖代有蠢才出",
+    "matchedAt": 1797539271528,
+    "status": "matched"
+  },
+  "hn-198722": {
+    "tmdbId": 1572116,
+    "mediaType": "movie",
+    "title": "Monster Mia",
+    "originalTitle": "Monster Mia",
+    "originalLanguage": "English",
+    "overview": "12-year-old Mia and her scruffy pet rat Quentin are sent to the mysterious Rotwood Academy after one too many problems at school. The new school gives her the creeps, and Mia needs to figure a way out before the students realize she isn't a monster like them! But the vice principal Van Vlad hosts a particular dislike for humans, and Mia is scared he has seen through her act...",
+    "poster": "https://image.tmdb.org/t/p/w500/t6XnZqHGq6dCLixjHTjEb0q73tX.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/tWUDo5HL2lCKhn3RMBPHBgnrOOA.jpg",
+    "genres": [
+      "Animation",
+      "Fantasy",
+      "Family"
+    ],
+    "year": 2026,
+    "rating": 7.5,
+    "querySignature": "movie:2026:monster mia|miyayuguaiwuxueyuan2026|米娅与怪物学院2026",
+    "matchedAt": 1797539271615,
+    "status": "matched"
+  },
+  "hn-199416": {
+    "tmdbId": 1596248,
+    "mediaType": "movie",
+    "title": "If I Go Will They Miss Me",
+    "originalTitle": "If I Go Will They Miss Me",
+    "originalLanguage": "English",
+    "overview": "In Watts, California, a 12-year-old boy attempts to connect with his distant father following his incarceration while sensing mysterious visions, from airplanes and Greek gods, that seem to follow him through his everyday world.",
+    "poster": "https://image.tmdb.org/t/p/w500/v8Bcs5kC5EtKmFMomBv5BAB5SRi.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/iWZy17VdWHSiiUy0GWLqMnMwuTw.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2026,
+    "rating": 7.9,
+    "querySignature": "movie:2026:if i go will they miss me|ruguowozouliaoshuihuixiangnianwo|如果我走了，谁会想念我",
+    "matchedAt": 1797539271700,
+    "status": "matched"
+  },
+  "hn-63504": {
+    "tmdbId": null,
+    "querySignature": "movie:2017:revenge with an old flame|fuchoujiuai|复仇旧爱",
+    "matchedAt": 1797539429847,
+    "status": "unmatched"
+  },
+  "hn-196429": {
+    "tmdbId": 1630307,
+    "mediaType": "movie",
+    "title": "Charlie Shaw's Revenge",
+    "originalTitle": "Charlie Shaw's Revenge",
+    "originalLanguage": "English",
+    "overview": "A group of workers preparing for the re-opening of a remote adventure park on the brink of bankruptcy, find themselves stalked by a silent killer. Cut off from any form of rescue, the survivors must band together to fight for their lives.",
+    "poster": "https://image.tmdb.org/t/p/w500/fVRD1OFTaMzEqC5ZENJEQ9Tq3Fm.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/zgmmK0xcX4FEZtSqSxVuwOU1snv.jpg",
+    "genres": [
+      "Horror",
+      "Thriller"
+    ],
+    "year": 2026,
+    "querySignature": "movie:2026:charlie shaw's revenge|chalixiaodefuchou|查理・肖的复仇",
+    "matchedAt": 1797539389973,
+    "status": "matched"
+  },
+  "hn-46446": {
+    "tmdbId": 1101250,
+    "mediaType": "movie",
+    "title": "Strangers",
+    "originalTitle": "Strangers",
+    "originalLanguage": "English",
+    "overview": "In a story based on real events, a boy deals with disease and despair in a remote Nigerian village -- until an unexpected source of help changes his life.",
+    "poster": "https://image.tmdb.org/t/p/w500/yDyiqYJ94LVjDOY8t4stJkZfBQd.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/tiBsZX7kLRGspvvRqNw0i8Mtkx.jpg",
+    "genres": [
+      "Drama"
+    ],
+    "year": 2022,
+    "rating": 4,
+    "querySignature": "movie:2022:strangers|fuchoushaonvzu|复仇少女组",
+    "matchedAt": 1797539390063,
+    "status": "matched"
+  },
+  "hn-57250": {
+    "tmdbId": 580,
+    "mediaType": "movie",
+    "title": "Jaws: The Revenge",
+    "originalTitle": "Jaws: The Revenge",
+    "originalLanguage": "English",
+    "overview": "After another deadly shark attack, Ellen Brody decides she has had enough of New England's Amity Island and moves to the Caribbean to join her son, Michael, and his family. But a great white shark has followed her there, hungry for more lives.",
+    "poster": "https://image.tmdb.org/t/p/w500/ebYw9tR0iqBzDGA6HVBhtd2xJM3.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/AhO8oeEkfwhWi6o9P29pJcVK31V.jpg",
+    "genres": [
+      "Adventure",
+      "Thriller",
+      "Horror"
+    ],
+    "year": 1987,
+    "rating": 4.1,
+    "querySignature": "movie:1987:dabaisha4|大白鲨4",
+    "matchedAt": 1797539390340,
     "status": "matched"
   }
 }

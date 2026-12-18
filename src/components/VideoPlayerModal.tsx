@@ -487,18 +487,23 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [item.id, activeEpisodeId]);
 
-  // Embedded intro / ad skip: custom per-item adConfig or default 5m30s (330s) skip for Swahili movies
+  // Embedded intro / ad skip: only show Skip Ad when actually playing Swahili audio;
+  // remove Skip Ad completely when playing the English/original main-language track of Swahili content
   const adConfig = item.adConfig;
-  const isSwahiliMovie =
-    item.kind === 'movie' &&
-    Boolean(
-      item.swahiliNarrated ||
-      activeTrack?.isSwahiliNarrated ||
-      item.language.toLowerCase() === 'swahili' ||
-      /swahili/i.test(item.categoryLabel || '')
-    );
+  const isPlayingSwahiliTrack = activeTrack
+    ? Boolean(activeTrack.isSwahiliNarrated || activeTrack.id === 'sw')
+    : Boolean(
+        item.swahiliNarrated ||
+        item.language.toLowerCase() === 'swahili' ||
+        /swahili/i.test(item.categoryLabel || '')
+      );
+  const isSwahiliContentOnMainAudio =
+    Boolean(item.swahiliNarrated || /swahili/i.test(item.categoryLabel || '')) &&
+    Boolean(activeTrack && !activeTrack.isSwahiliNarrated && activeTrack.id !== 'sw');
+  const isSwahiliMovie = item.kind === 'movie' && isPlayingSwahiliTrack;
   const hasCustomAdConfig = Boolean(adConfig?.hasEmbeddedAd);
-  const hasEmbeddedAd = hasCustomAdConfig || isSwahiliMovie;
+  const hasEmbeddedAd =
+    !isSwahiliContentOnMainAudio && (hasCustomAdConfig || isSwahiliMovie);
   const adSkipTargetSec =
     adConfig?.skipTargetSeconds && adConfig.skipTargetSeconds > 0 ? adConfig.skipTargetSeconds : 330;
   const adSkipWindowSec =

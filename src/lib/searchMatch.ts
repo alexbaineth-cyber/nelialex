@@ -40,16 +40,19 @@ const GENRE_SYNONYM_GROUPS: string[][] = [
   ['drama', 'melodrama', 'family', 'urban', 'period', '剧情'],
   ['fantasy', 'magic', 'xianxia', 'mythology', 'immortal', 'supernatural', '奇幻', '古装仙侠'],
   ['horror', 'scary', 'ghost', 'zombie', 'haunted', 'slasher', 'demon', '恐怖'],
-  ['romance', 'romantic', 'love', 'ceo', 'marriage', 'wedding', 'couple', '爱情', '言情总裁'],
+  ['romance', 'romantic', 'love', 'ceo', 'marriage', 'wedding', 'couple', 'sweet', 'crush', 'husband', 'wife', '爱情', '言情总裁', '言情', '甜宠'],
+  ['revenge', 'betray', 'betrayal', 'payback', 'counterattack', 'karma', '复仇', '逆袭', '反转爽剧'],
+  ['rebirth', 'reincarnation', 'transmigrate', 'time travel', 'past life', '重生', '穿越', '穿越年代', '重生民国'],
+  ['billionaire', 'rich', 'wealthy', 'tycoon', 'heir', 'heiress', '豪门', '首富', '总裁', '千金'],
   ['sci-fi', 'scifi', 'sci', 'science fiction', 'cyberpunk', 'space', 'alien', 'future', 'robot', '科幻'],
-  ['thriller', 'suspense', 'mystery', 'psychological', 'spy', 'noir', '惊悚', '悬疑'],
+  ['thriller', 'suspense', 'mystery', 'psychological', 'spy', 'noir', '惊悚', '悬疑', '脑洞悬疑'],
   ['war', 'military', 'army', 'soldier', 'battle', '战争'],
   ['adult theme', 'adult theme 18', 'adult', '18+', '18', 'tv ma', 'nc 17', 'mature cinema', 'mature drama', 'mature', '0ccccs', 'relationship drama', '伦理片', '伦理'],
-  ['short drama', 'short_drama', 'short', 'vertical', 'reel', 'mini', '短剧'],
+  ['short drama', 'short_drama', 'short', 'vertical', 'reel', 'mini', 'micro drama', '短剧', '漫剧'],
   ['swahili', 'kiswahili', 'swahili narrated', 'tafsiri', 'dj'],
 ];
 
-// Cross-lingual keyword bridges so partial English queries can also match Chinese/provider titles
+// Cross-lingual keyword bridges so partial or full English queries also match Chinese/provider titles (especially Short Dramas)
 const CROSS_LINGUAL_HINTS: { prefixes: string[]; chineseTerms: string[]; aliases: string[] }[] = [
   { prefixes: ['spi', 'spid', 'spide', 'spider'], chineseTerms: ['蜘蛛侠', '蜘蛛'], aliases: ['spider-man', 'spiderman', 'spider'] },
   { prefixes: ['ava', 'avat', 'avata', 'avatar'], chineseTerms: ['阿凡达'], aliases: ['avatar'] },
@@ -73,8 +76,27 @@ const CROSS_LINGUAL_HINTS: { prefixes: string[]; chineseTerms: string[]; aliases
   { prefixes: ['ali', 'alie', 'alien'], chineseTerms: ['异形', '外星'], aliases: ['alien'] },
   { prefixes: ['gho', 'ghos', 'ghost'], chineseTerms: ['鬼', '幽灵'], aliases: ['ghost'] },
   { prefixes: ['nin', 'ninj', 'ninja'], chineseTerms: ['忍者'], aliases: ['ninja'] },
-  { prefixes: ['kin', 'king'], chineseTerms: ['国王', '王者'], aliases: ['king'] },
-  { prefixes: ['lov', 'love'], chineseTerms: ['爱', '恋'], aliases: ['love', 'romance'] },
+  { prefixes: ['kin', 'king'], chineseTerms: ['国王', '王者', '王'], aliases: ['king'] },
+  { prefixes: ['lov', 'love'], chineseTerms: ['爱', '恋', '偏爱', '宠'], aliases: ['love', 'romance', 'sweet love'] },
+  // Short Drama & Asian Drama English -> Chinese Tropes
+  { prefixes: ['ceo', 'bos', 'boss'], chineseTerms: ['总裁', '霸总', 'boss'], aliases: ['ceo', 'boss', 'president'] },
+  { prefixes: ['bil', 'bill', 'rich', 'weal', 'tyco'], chineseTerms: ['首富', '豪门', '亿万', '富豪'], aliases: ['billionaire', 'rich', 'wealthy', 'tycoon'] },
+  { prefixes: ['mar', 'marr', 'wed', 'flas'], chineseTerms: ['闪婚', '婚', '嫁', '婚礼', '新娘'], aliases: ['marriage', 'married', 'wedding', 'flash marriage', 'bride'] },
+  { prefixes: ['hus', 'husb'], chineseTerms: ['老公', '夫', '丈夫', '前夫'], aliases: ['husband', 'ex-husband'] },
+  { prefixes: ['wif', 'wife'], chineseTerms: ['老婆', '妻', '妻子', '前妻'], aliases: ['wife', 'ex-wife'] },
+  { prefixes: ['div', 'divo', 'divor'], chineseTerms: ['离婚', '离异', '弃'], aliases: ['divorce'] },
+  { prefixes: ['rev', 'reve', 'reven', 'betr'], chineseTerms: ['复仇', '逆袭', '打脸', '虐渣', '报复'], aliases: ['revenge', 'betrayal', 'payback', 'counterattack'] },
+  { prefixes: ['reb', 'rebi', 'rein', 'tran'], chineseTerms: ['重生', '穿越', '回到', '重来'], aliases: ['rebirth', 'reborn', 'reincarnation', 'transmigrate', 'time travel'] },
+  { prefixes: ['sec', 'secr', 'hidd'], chineseTerms: ['隐瞒', '秘密', '隐藏', '马甲', '真身', '身份'], aliases: ['secret', 'hidden', 'disguise', 'undercover'] },
+  { prefixes: ['hei', 'heir', 'prin', 'quee', 'empr'], chineseTerms: ['千金', '公主', '女王', '皇后', '少爷', '大小姐'], aliases: ['heiress', 'heir', 'princess', 'queen', 'empress'] },
+  { prefixes: ['sub', 'subs', 'fake'], chineseTerms: ['替身', '假', '冒牌', '契约'], aliases: ['substitute', 'fake', 'contract'] },
+  { prefixes: ['doc', 'doct', 'heal'], chineseTerms: ['神医', '医生', '医仙'], aliases: ['doctor', 'miracle doctor'] },
+  { prefixes: ['bab', 'baby', 'kid', 'twin', 'preg'], chineseTerms: ['萌宝', '娃', '孕', '龙凤胎', '孩子'], aliases: ['baby', 'kids', 'twins', 'pregnant'] },
+  { prefixes: ['sho', 'shor', 'dram'], chineseTerms: ['短剧', '漫剧'], aliases: ['short drama', 'short dramas', 'drama'] },
+  { prefixes: ['aca', 'acad', 'sch'], chineseTerms: ['学院', '校园', '大学'], aliases: ['academy', 'school', 'campus'] },
+  { prefixes: ['maf', 'mafi', 'gang'], chineseTerms: ['黑帮', '大佬', '枭雄'], aliases: ['mafia', 'gangster'] },
+  { prefixes: ['sys', 'syst'], chineseTerms: ['系统'], aliases: ['system'] },
+  { prefixes: ['kun', 'kung', 'mart', 'wuxi'], chineseTerms: ['功夫', '武侠', '战神', '剑'], aliases: ['kung fu', 'martial arts', 'wuxia', 'god of war'] },
 ];
 
 export function normalizeSearchText(raw?: string | null): string {
@@ -114,12 +136,16 @@ export function expandGenreSynonyms(term: string): string[] {
 export function getCrossLingualChineseTerms(query: string): string[] {
   const norm = normalizeSearchText(query);
   if (norm.length < 2) return [];
+  const tokens = norm.split(' ').filter((t) => t.length >= 2);
+  const candidates = [norm, ...tokens];
   const out: string[] = [];
   for (const hint of CROSS_LINGUAL_HINTS) {
-    if (
-      hint.prefixes.some((p) => norm === p || norm.startsWith(p) || p.startsWith(norm)) ||
-      hint.aliases.some((a) => a.includes(norm) || norm.includes(a))
-    ) {
+    const hit = candidates.some(
+      (cand) =>
+        hint.prefixes.some((p) => cand === p || cand.startsWith(p) || p.startsWith(cand)) ||
+        hint.aliases.some((a) => a.includes(cand) || cand.includes(a))
+    );
+    if (hit) {
       out.push(...hint.chineseTerms);
     }
   }
