@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Volume2, VolumeX } from 'lucide-react';
 import { useViewerRegion } from '../lib/regionContext';
 
@@ -86,48 +86,43 @@ function buildBannerSrcDoc(opts: {
 </html>`;
 }
 
-function buildNativeSrcDoc(): string {
-  return `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <style>
-      html, body {
-        margin: 0;
-        padding: 0;
-        background: transparent;
-        color: #e4e4e7;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        overflow: hidden;
-      }
-      a { color: #e4e4e7; text-decoration: none; }
-    </style>
-  </head>
-  <body>
-    <script async fetchpriority="high" data-cfasync="false" src="${ADSTERRA_UNITS.nativeScriptSrc}"></script>
-    <div id="${ADSTERRA_UNITS.nativeContainerId}"></div>
-  </body>
-</html>`;
-}
-
 const AdsterraIframeUnit: React.FC<{
   title: string;
   width: number;
   height: number;
-  srcDoc: string;
+  unit: {
+    key: string;
+    width: number;
+    height: number;
+    scriptSrc: string;
+  };
   className?: string;
-}> = ({ title, width, height, srcDoc, className = '' }) => {
+}> = ({ title, width, height, unit, className = '' }) => {
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    try {
+      const doc = iframe.contentDocument || iframe.contentWindow?.document;
+      if (!doc) return;
+      doc.open();
+      doc.write(buildBannerSrcDoc(unit));
+      doc.close();
+    } catch {
+      // Ignore cross-origin iframe write errors
+    }
+  }, [unit]);
+
   return (
     <iframe
+      ref={iframeRef}
       title={title}
-      srcDoc={srcDoc}
       width={width}
       height={height}
       loading="lazy"
       scrolling="no"
       referrerPolicy="no-referrer-when-downgrade"
-      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-top-navigation-by-user-activation"
       className={`border-0 bg-transparent overflow-hidden ${className}`}
       style={{ width: `${width}px`, height: `${height}px`, maxWidth: '100%' }}
     />
@@ -145,15 +140,6 @@ export const AdsterraResponsiveLeaderboard: React.FC<{
 }> = ({ hidden = false, label = 'Sponsored', className = '' }) => {
   const { showAdsterraAds } = useViewerRegion();
 
-  const srcDocDesktop = useMemo(
-    () => buildBannerSrcDoc(ADSTERRA_UNITS.banner728x90),
-    []
-  );
-  const srcDocMobile = useMemo(
-    () => buildBannerSrcDoc(ADSTERRA_UNITS.banner320x50),
-    []
-  );
-
   if (hidden || !showAdsterraAds) return null;
 
   return (
@@ -169,7 +155,7 @@ export const AdsterraResponsiveLeaderboard: React.FC<{
           title="Advertisement 728x90"
           width={ADSTERRA_UNITS.banner728x90.width}
           height={ADSTERRA_UNITS.banner728x90.height}
-          srcDoc={srcDocDesktop}
+          unit={ADSTERRA_UNITS.banner728x90}
         />
       </div>
       <div className="flex md:hidden items-center justify-center rounded-lg border border-white/8 bg-[#101017]/80 p-1 overflow-hidden max-w-full">
@@ -177,7 +163,7 @@ export const AdsterraResponsiveLeaderboard: React.FC<{
           title="Advertisement 320x50"
           width={ADSTERRA_UNITS.banner320x50.width}
           height={ADSTERRA_UNITS.banner320x50.height}
-          srcDoc={srcDocMobile}
+          unit={ADSTERRA_UNITS.banner320x50}
         />
       </div>
     </section>
@@ -194,10 +180,6 @@ export const AdsterraRectangle300x250: React.FC<{
   className?: string;
 }> = ({ hidden = false, label = 'Sponsored', className = '' }) => {
   const { showAdsterraAds } = useViewerRegion();
-  const srcDoc = useMemo(
-    () => buildBannerSrcDoc(ADSTERRA_UNITS.banner300x250),
-    []
-  );
 
   if (hidden || !showAdsterraAds) return null;
 
@@ -214,7 +196,7 @@ export const AdsterraRectangle300x250: React.FC<{
           title="Advertisement 300x250"
           width={ADSTERRA_UNITS.banner300x250.width}
           height={ADSTERRA_UNITS.banner300x250.height}
-          srcDoc={srcDoc}
+          unit={ADSTERRA_UNITS.banner300x250}
         />
       </div>
     </section>
@@ -222,7 +204,8 @@ export const AdsterraRectangle300x250: React.FC<{
 };
 
 /**
- * Adsterra Native Banner isolated inside a clean dark card container.
+ * Adsterra Native Banner mounted directly with its official container ID and async script
+ * so Adsterra's domain/referrer validation works reliably.
  * Shown ONLY outside Tanzania so it never collides with direct ads.
  */
 export const AdsterraNativeBanner: React.FC<{
@@ -231,7 +214,22 @@ export const AdsterraNativeBanner: React.FC<{
   className?: string;
 }> = ({ hidden = false, label = 'Sponsored', className = '' }) => {
   const { showAdsterraAds } = useViewerRegion();
-  const srcDoc = useMemo(() => buildNativeSrcDoc(), []);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (hidden || !showAdsterraAds) return;
+    const host = wrapperRef.current;
+    if (!host) return;
+    if (host.querySelector('script[data-neliplay-adsterra-native="1"]')) return;
+
+    const script = document.createElement('script');
+    script.async = true;
+    script.setAttribute('fetchpriority', 'high');
+    script.setAttribute('data-cfasync', 'false');
+    script.setAttribute('data-neliplay-adsterra-native', '1');
+    script.src = ADSTERRA_UNITS.nativeScriptSrc;
+    host.appendChild(script);
+  }, [hidden, showAdsterraAds]);
 
   if (hidden || !showAdsterraAds) return null;
 
@@ -243,17 +241,11 @@ export const AdsterraNativeBanner: React.FC<{
       <div className="mb-1.5 flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-zinc-500">
         <span>{label}</span>
       </div>
-      <div className="w-full overflow-hidden rounded-xl border border-white/8 bg-[#111119] p-2">
-        <iframe
-          title="Sponsored native banner"
-          srcDoc={srcDoc}
-          loading="lazy"
-          scrolling="no"
-          referrerPolicy="no-referrer-when-downgrade"
-          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-forms allow-top-navigation-by-user-activation"
-          className="w-full border-0 bg-transparent overflow-hidden"
-          style={{ minHeight: '160px', height: '220px' }}
-        />
+      <div
+        ref={wrapperRef}
+        className="w-full overflow-hidden rounded-xl border border-white/8 bg-[#111119] p-3 min-h-[120px]"
+      >
+        <div id={ADSTERRA_UNITS.nativeContainerId} />
       </div>
     </section>
   );
