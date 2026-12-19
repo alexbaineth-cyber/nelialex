@@ -47,6 +47,7 @@ import {
   runDomainHealthChecks,
   syncHongniuPages,
 } from './server/hongniu-service.ts';
+import { getExternalAnalyticsPayload } from './server/external-analytics.ts';
 import {
   getCrossLingualChineseTerms,
   matchesGenreFilter,
@@ -59,6 +60,15 @@ import {
   stripVersionTagsFromTitle,
   tmdbIsoToLanguageName,
 } from './server/version-grouping.ts';
+import {
+  CONTENT_SIGNAL_POLICY,
+  buildLlmsTxt,
+  buildRobotsTxt,
+  estimateMarkdownTokens,
+  getCanonicalSiteUrl,
+  prefersMarkdown,
+  renderMarkdownForRequest,
+} from './server/markdown-negotiation.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -784,7 +794,8 @@ function getBaseUrl(req: express.Request): string {
 }
 
 function escapeXml(str: string): string {
-  return str
+  return String(str)
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -1257,6 +1268,24 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
     );
   }
 
+  // Keep canonical & og:url aligned with the resolved page URL
+  if (/<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i.test(out)) {
+    out = out.replace(
+      /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+      `<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`
+    );
+  } else {
+    out = out.replace('</head>', `    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />\n  </head>`);
+  }
+  if (/<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i.test(out)) {
+    out = out.replace(
+      /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`
+    );
+  } else {
+    out = out.replace('</head>', `    <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />\n  </head>`);
+  }
+
   return out;
 }
 
@@ -1514,95 +1543,169 @@ async function startServer() {
       .send(PROBE_BUFFER);
   });
 
-  // Dynamic Robots.txt for search engines
-  app.get('/robots.txt', (req, res) => {
-    const origin = getBaseUrl(req);
+  // Normalize accidental duplicate leading slashes on discovery endpoints (e.g. //sitemap.xml)
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    const normalizedPath = req.path.replace(/^\/{2,}/, '/');
+    if (
+      normalizedPath !== req.path &&
+      (normalizedPath === '/sitemap.xml' ||
+        normalizedPath === '/robots.txt' ||
+        normalizedPath === '/llms.txt' ||
+        normalizedPath === '/data.txt')
+    ) {
+      res.redirect(301, normalizedPath);
+      return;
+    }
+    next();
+  });
+
+  // Dynamic Robots.txt (RFC 9309 + AI Crawler Permissions + Content Signals)
+  app.get('/robots.txt', (_req, res) => {
+    const siteOrigin = getCanonicalSiteUrl();
     res
       .status(200)
       .set({
         'Content-Type': 'text/plain; charset=utf-8',
-        'Cache-Control': 'no-cache, must-revalidate',
+        'Cache-Control': 'public, max-age=300, must-revalidate',
+        'Content-Signal': CONTENT_SIGNAL_POLICY,
+        'X-Robots-Tag': 'all',
       })
-      .send(
-        [
-          'User-agent: *',
-          'Disallow: /api/admin/',
-          'Allow: /',
-          'Allow: /movies',
-          'Allow: /series',
-          'Allow: /anime',
-          'Allow: /short-dramas',
-          'Allow: /live',
-          'Allow: /watch/',
-          'Allow: /live/',
-          'Allow: /country/',
-          'Allow: /genre/',
-          'Allow: /year/',
-          'Allow: /swahili-narrated',
-          'Allow: /data.txt',
-          '',
-          `Sitemap: ${origin}/sitemap.xml`,
-        ].join('\n')
-      );
+      .send(buildRobotsTxt(siteOrigin));
   });
 
-  // 100% Automatic XML Sitemap read dynamically from catalog
-  app.get('/sitemap.xml', async (req, res) => {
-    const origin = getBaseUrl(req);
-    const { media: allMedia, liveChannels } = loadCatalogData();
-    const media = allMedia.slice(0, 1500);
-    const today = new Date().toISOString().slice(0, 10);
-
-    const basePages = ['/', '/movies', '/series', '/anime', '/short-dramas', '/live', '/swahili-narrated'];
-    const countries = Array.from(new Set(media.map((m) => slugify(m.country)).filter(Boolean)));
-    const genres = Array.from(new Set(media.flatMap((m) => m.genres.map((g) => slugify(g))).filter(Boolean)));
-    const years = Array.from(new Set(media.map((m) => String(m.year))));
-
-    const staticUrls = [
-      ...basePages.map((p) => ({ loc: `${origin}${p}`, freq: 'daily', prio: p === '/' ? '1.0' : '0.9' })),
-      ...countries.map((c) => ({ loc: `${origin}/country/${c}`, freq: 'daily', prio: '0.88' })),
-      ...genres.map((g) => ({ loc: `${origin}/genre/${g}`, freq: 'daily', prio: '0.85' })),
-      ...years.map((y) => ({ loc: `${origin}/year/${y}`, freq: 'weekly', prio: '0.8' })),
-    ]
-      .map(
-        (u) => `  <url>
-    <loc>${escapeXml(u.loc)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>${u.freq}</changefreq>
-    <priority>${u.prio}</priority>
-  </url>`
-      )
-      .join('\n');
-
-    const mediaUrls = media
-      .map((item) => {
-        const imgLoc = item.image
-          ? item.image.startsWith('http')
-            ? item.image
-            : `${origin}${item.image}`
-          : '';
-        const imageBlock = imgLoc
-          ? `\n    <image:image>\n      <image:loc>${escapeXml(imgLoc)}</image:loc>\n      <image:title>${escapeXml(item.title)} | Watch it on NeliPlay</image:title>\n    </image:image>`
-          : '';
-        return `  <url>
-    <loc>${escapeXml(`${origin}/watch/${item.watchId}`)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>${imageBlock}
-  </url>`;
+  // AI/Agent Catalog Index (/llms.txt)
+  app.get('/llms.txt', (_req, res) => {
+    const siteOrigin = getCanonicalSiteUrl();
+    const { cast, media, liveChannels } = loadCatalogData();
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Cache-Control': 'public, max-age=300, must-revalidate',
+        'Content-Signal': CONTENT_SIGNAL_POLICY,
+        'X-Robots-Tag': 'all',
       })
-      .join('\n');
+      .send(buildLlmsTxt({ cast, media, liveChannels }, siteOrigin));
+  });
 
-    const liveUrls = liveChannels
-      .map(
-        (ch) => `  <url>
-    <loc>${escapeXml(`${origin}/live/${ch.watchId}`)}</loc>
-    <lastmod>${today}</lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>0.82</priority>
-  </url>`
-      )
-      .join('\n');
+  // Automatic XML Sitemap read dynamically from live public catalog (Sitemaps protocol 0.9)
+  app.get('/sitemap.xml', async (_req, res) => {
+    const origin = getCanonicalSiteUrl();
+    const { media: allMedia, liveChannels } = loadCatalogData();
+    const media = allMedia.filter((m) => m.visibility !== 'hidden').slice(0, 10000);
+    const today = new Date().toISOString().slice(0, 10);
+    const seenLocs = new Set<string>();
+
+    const formatLastMod = (ts?: number): string => {
+      if (typeof ts === 'number' && Number.isFinite(ts) && ts > 946684800000) {
+        const d = new Date(ts);
+        if (!Number.isNaN(d.getTime()) && d.getTime() <= Date.now() + 86400000) {
+          return d.toISOString().slice(0, 10);
+        }
+      }
+      return today;
+    };
+
+    const urlEntries: string[] = [];
+    const pushUrl = (opts: {
+      loc: string;
+      lastmod: string;
+      changefreq: string;
+      priority: string;
+      imageLoc?: string;
+      imageTitle?: string;
+    }) => {
+      if (!opts.loc || seenLocs.has(opts.loc)) return;
+      seenLocs.add(opts.loc);
+      const validImage =
+        opts.imageLoc && /^https?:\/\//i.test(opts.imageLoc) ? opts.imageLoc : '';
+      const imageBlock = validImage
+        ? `\n    <image:image>\n      <image:loc>${escapeXml(validImage)}</image:loc>\n      <image:title>${escapeXml(opts.imageTitle || 'NeliPlay')}</image:title>\n    </image:image>`
+        : '';
+      urlEntries.push(
+        `  <url>\n    <loc>${escapeXml(opts.loc)}</loc>\n    <lastmod>${opts.lastmod}</lastmod>\n    <changefreq>${opts.changefreq}</changefreq>\n    <priority>${opts.priority}</priority>${imageBlock}\n  </url>`
+      );
+    };
+
+    const basePages = [
+      '/',
+      '/movies',
+      '/series',
+      '/anime',
+      '/short-dramas',
+      '/live',
+      '/swahili-narrated',
+      '/cast',
+    ];
+    for (const p of basePages) {
+      pushUrl({
+        loc: `${origin}${p}`,
+        lastmod: today,
+        changefreq: 'daily',
+        priority: p === '/' ? '1.0' : '0.9',
+      });
+    }
+
+    const countries = Array.from(new Set(media.map((m) => slugify(m.country)).filter(Boolean)));
+    for (const c of countries) {
+      pushUrl({
+        loc: `${origin}/country/${c}`,
+        lastmod: today,
+        changefreq: 'daily',
+        priority: '0.88',
+      });
+    }
+
+    const genres = Array.from(
+      new Set(media.flatMap((m) => m.genres.map((g) => slugify(g))).filter(Boolean))
+    );
+    for (const g of genres) {
+      pushUrl({
+        loc: `${origin}/genre/${g}`,
+        lastmod: today,
+        changefreq: 'daily',
+        priority: '0.85',
+      });
+    }
+
+    const years = Array.from(new Set(media.map((m) => String(m.year)).filter((y) => /^\d{4}$/.test(y))));
+    for (const y of years) {
+      pushUrl({
+        loc: `${origin}/year/${y}`,
+        lastmod: today,
+        changefreq: 'weekly',
+        priority: '0.8',
+      });
+    }
+
+    for (const item of media) {
+      const imgLoc = item.image
+        ? item.image.startsWith('http')
+          ? item.image
+          : `${origin}${item.image.startsWith('/') ? '' : '/'}${item.image}`
+        : '';
+      pushUrl({
+        loc: `${origin}/watch/${encodeURIComponent(item.watchId)}`,
+        lastmod: formatLastMod(item.updatedAt),
+        changefreq: 'weekly',
+        priority: '0.9',
+        imageLoc: imgLoc,
+        imageTitle: `${item.title} | Watch it on NeliPlay`,
+      });
+    }
+
+    for (const ch of liveChannels) {
+      pushUrl({
+        loc: `${origin}/live/${encodeURIComponent(ch.watchId)}`,
+        lastmod: today,
+        changefreq: 'hourly',
+        priority: '0.82',
+      });
+    }
 
     res
       .status(200)
@@ -1610,22 +1713,17 @@ async function startServer() {
         'Content-Type': 'application/xml; charset=utf-8',
         'Cache-Control': 'no-cache, must-revalidate',
         'Access-Control-Allow-Origin': '*',
+        'Content-Signal': CONTENT_SIGNAL_POLICY,
         'X-Robots-Tag': 'all',
       })
       .send(
-        `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
-${staticUrls}
-${mediaUrls}
-${liveUrls}
-</urlset>`
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urlEntries.join('\n')}\n</urlset>\n`
       );
   });
 
   // Dynamic structured data.txt catalog feed
-  app.get('/data.txt', (req, res) => {
-    const origin = getBaseUrl(req);
+  app.get('/data.txt', (_req, res) => {
+    const origin = getCanonicalSiteUrl();
     const { media, liveChannels } = loadCatalogData();
     const lines = [
       '# NeliPlay — Movies, Series, Countries & Live TV Catalog',
@@ -1643,7 +1741,13 @@ ${liveUrls}
           `[${ch.contentId}] ${ch.name} (${ch.categoryEn}) | live | WatchID: ${ch.watchId} | ShareID: ${ch.shareId} | ${origin}/live/${ch.watchId}`
       ),
     ];
-    res.status(200).type('text/plain; charset=utf-8').send(lines.join('\n'));
+    res
+      .status(200)
+      .set({
+        'Content-Type': 'text/plain; charset=utf-8',
+        'Content-Signal': CONTENT_SIGNAL_POLICY,
+      })
+      .send(lines.join('\n'));
   });
 
   // --- Hardened Media & HLS Stream Proxy (bypasses CORS / Referer hotlink / http-to-https Mixed Content) ---
@@ -2339,6 +2443,157 @@ ${liveUrls}
       countryCode: countryCode || null,
       source,
     });
+  });
+
+  // Server-side proxy for Adsterra VAST pre-roll (strictly disabled for Tanzania so direct ads stay exclusive)
+  const ADSTERRA_VAST_ENDPOINT =
+    'https://www.videosprofitnetwork.com/watch.xml?key=f20966c804af8dbd403cb04a34ba02e1';
+
+  const extractVastCdataOrText = (raw: string): string =>
+    raw
+      .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, '$1')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&')
+      .trim();
+
+  const isSafeExternalMediaUrl = (candidate: string): boolean => {
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return false;
+      const host = parsed.hostname.toLowerCase();
+      if (
+        host === 'localhost' ||
+        host === '127.0.0.1' ||
+        host === '::1' ||
+        host === '0.0.0.0' ||
+        host === '169.254.169.254' ||
+        /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host)
+      ) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  app.get('/api/vast-ad', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    try {
+      const rawHeaderCountry = String(
+        req.headers['cf-ipcountry'] ||
+          req.headers['x-appengine-country'] ||
+          req.headers['x-vercel-ip-country'] ||
+          req.headers['x-country-code'] ||
+          req.headers['x-geo-country'] ||
+          req.headers['cloudfront-viewer-country'] ||
+          ''
+      )
+        .trim()
+        .toUpperCase();
+
+      let countryCode =
+        /^[A-Z]{2}$/.test(rawHeaderCountry) &&
+        rawHeaderCountry !== 'ZZ' &&
+        rawHeaderCountry !== 'XX' &&
+        rawHeaderCountry !== 'T1'
+          ? rawHeaderCountry
+          : '';
+
+      if (!countryCode) {
+        const clientIp = extractPublicClientIp(req);
+        if (clientIp) {
+          countryCode = (await lookupCountryByIp(clientIp)) || '';
+        }
+      }
+
+      if (countryCode === 'TZ') {
+        res.json({ ad: null, reason: 'tz_direct_ads_only' });
+        return;
+      }
+
+      let targetUrl = ADSTERRA_VAST_ENDPOINT;
+      const impressionUrls: string[] = [];
+      let xml = '';
+
+      for (let hop = 0; hop < 2; hop += 1) {
+        if (!isSafeExternalMediaUrl(targetUrl)) {
+          res.json({ ad: null });
+          return;
+        }
+        const upstream = await fetch(targetUrl, {
+          headers: {
+            Accept: 'application/xml, text/xml, */*',
+            'User-Agent': String(req.headers['user-agent'] || 'Mozilla/5.0').slice(0, 240),
+          },
+          signal: AbortSignal.timeout(3000),
+        });
+        if (!upstream.ok) {
+          res.json({ ad: null });
+          return;
+        }
+        xml = await upstream.text();
+        if (!xml || xml.length > 300_000) {
+          res.json({ ad: null });
+          return;
+        }
+
+        const impMatches = xml.matchAll(/<Impression[^>]*>([\s\S]*?)<\/Impression>/gi);
+        for (const m of impMatches) {
+          const url = extractVastCdataOrText(m[1] || '');
+          if (url && isSafeExternalMediaUrl(url) && impressionUrls.length < 6) {
+            impressionUrls.push(url);
+          }
+        }
+
+        const wrapperMatch = xml.match(/<VASTAdTagURI[^>]*>([\s\S]*?)<\/VASTAdTagURI>/i);
+        if (wrapperMatch && hop === 0) {
+          const nextUrl = extractVastCdataOrText(wrapperMatch[1] || '');
+          if (nextUrl && isSafeExternalMediaUrl(nextUrl) && nextUrl.startsWith('https://')) {
+            targetUrl = nextUrl;
+            continue;
+          }
+        }
+        break;
+      }
+
+      const mediaMatches = Array.from(
+        xml.matchAll(/<MediaFile([^>]*)>([\s\S]*?)<\/MediaFile>/gi)
+      );
+      let mediaUrl = '';
+      for (const m of mediaMatches) {
+        const attrs = m[1] || '';
+        const candidate = extractVastCdataOrText(m[2] || '');
+        if (!candidate || !isSafeExternalMediaUrl(candidate)) continue;
+        if (/video\/mp4/i.test(attrs) || /\.mp4(\?|$)/i.test(candidate)) {
+          mediaUrl = candidate;
+          break;
+        }
+        if (!mediaUrl && /video\//i.test(attrs)) {
+          mediaUrl = candidate;
+        }
+      }
+
+      if (!mediaUrl) {
+        res.json({ ad: null });
+        return;
+      }
+
+      const clickMatch = xml.match(/<ClickThrough[^>]*>([\s\S]*?)<\/ClickThrough>/i);
+      const rawClick = clickMatch ? extractVastCdataOrText(clickMatch[1] || '') : '';
+      const clickThroughUrl = rawClick && isSafeExternalMediaUrl(rawClick) ? rawClick : null;
+
+      res.json({
+        ad: {
+          mediaUrl,
+          clickThroughUrl,
+          impressionUrls,
+          skipAfterSeconds: 5,
+        },
+      });
+    } catch {
+      res.json({ ad: null });
+    }
   });
 
   // --- Auto-Captions Translation & Track Generation Server (10 International Languages) ---
@@ -4470,6 +4725,21 @@ ${liveUrls}
         totalPages,
       },
     });
+  });
+
+  app.get('/api/admin/external-analytics', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    try {
+      const payload = await getExternalAnalyticsPayload({
+        days: req.query.days,
+        forceRefresh: String(req.query.refresh || '') === '1',
+      });
+      res.setHeader('Cache-Control', 'no-store');
+      res.json(payload);
+    } catch {
+      res.status(502).json({ error: 'Unable to fetch external analytics reports.' });
+    }
   });
 
   app.post('/api/admin/hongniu/health-check', async (req, res) => {
@@ -6909,6 +7179,43 @@ ${liveUrls}
   const isProd = process.env.NODE_ENV === 'production';
   const httpServer = http.createServer(app);
 
+  const trySendMarkdownResponse = (req: express.Request, res: express.Response): boolean => {
+    if (!prefersMarkdown(req.headers.accept)) return false;
+    const { cast, media, liveChannels } = loadCatalogData();
+    const siteOrigin = getCanonicalSiteUrl();
+    const rendered = renderMarkdownForRequest(
+      req.path,
+      req.query as Record<string, unknown>,
+      { cast, media, liveChannels },
+      siteOrigin,
+      {
+        extractTokens: () => extractRequestDeepLinkTokens(req.path, req.query),
+        findMediaByTokens: (tokens) => {
+          for (const tok of tokens) {
+            const match = findMediaByDeepLinkToken(media, tok);
+            if (match) return match;
+          }
+          return undefined;
+        },
+        matchesGenre: (item, genreSlug) => matchesGenreFilter(item, genreSlug),
+      }
+    );
+    if (!rendered) return false;
+    const tokens = estimateMarkdownTokens(rendered.markdown);
+    res
+      .status(rendered.status)
+      .set({
+        'Content-Type': 'text/markdown; charset=utf-8',
+        Vary: 'Accept',
+        'X-Markdown-Tokens': String(tokens),
+        'Content-Signal': CONTENT_SIGNAL_POLICY,
+        'X-Robots-Tag': 'all',
+        'Cache-Control': 'public, max-age=120, must-revalidate',
+      })
+      .send(rendered.markdown);
+    return true;
+  };
+
   if (!isProd) {
     // Clean up any previously installed Workbox dev-sw.js that cached raw index.html without Vite React preamble
     app.get('/dev-sw.js', (_req, res) => {
@@ -6971,6 +7278,9 @@ ${liveUrls}
         next();
         return;
       }
+      if (trySendMarkdownResponse(req, res)) {
+        return;
+      }
       try {
         const indexPath = path.resolve(__dirname, 'index.html');
         const rawHtml = fs.readFileSync(indexPath, 'utf-8');
@@ -6981,7 +7291,14 @@ ${liveUrls}
             '  <link rel="manifest" href="/manifest.webmanifest" />\n  </head>'
           );
         }
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(injectPageSeoIntoHtml(transformed, req));
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            Vary: 'Accept',
+            'Content-Signal': CONTENT_SIGNAL_POLICY,
+          })
+          .end(injectPageSeoIntoHtml(transformed, req));
       } catch (e) {
         next(e);
       }
@@ -6990,12 +7307,22 @@ ${liveUrls}
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir));
+    app.use(express.static(distDir, { index: false }));
     app.get('*', async (req, res) => {
+      if (trySendMarkdownResponse(req, res)) {
+        return;
+      }
       const indexFile = path.join(distDir, 'index.html');
       if (fs.existsSync(indexFile)) {
         const rawHtml = fs.readFileSync(indexFile, 'utf-8');
-        res.status(200).set({ 'Content-Type': 'text/html' }).end(injectPageSeoIntoHtml(rawHtml, req));
+        res
+          .status(200)
+          .set({
+            'Content-Type': 'text/html; charset=utf-8',
+            Vary: 'Accept',
+            'Content-Signal': CONTENT_SIGNAL_POLICY,
+          })
+          .end(injectPageSeoIntoHtml(rawHtml, req));
       } else {
         res.status(404).send('Build not found');
       }

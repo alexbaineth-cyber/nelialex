@@ -56,6 +56,8 @@ import {
 } from '../lib/casting';
 import { NeliLogoMark, PosterVisual } from './BrandMark';
 import { TanzaniaPlayerOverlayAd } from './TanzaniaSponsorAd';
+import { useViewerRegion } from '../lib/regionContext';
+import { AdsterraVastPreRoll, canShowVastPreRollNow } from './AdsterraAds';
 
 interface VideoPlayerModalProps {
   item: MediaItem;
@@ -247,6 +249,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   showTanzaniaAds = false,
 }) => {
   const t = UI_COPY[language].player;
+  const { showAdsterraAds } = useViewerRegion();
+  const [vastActive, setVastActive] = useState<boolean>(
+    () => showAdsterraAds && !showTanzaniaAds && canShowVastPreRollNow()
+  );
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -413,6 +419,21 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       handlePlayerAdOnPlay();
     }
   }, [handlePlayerAdOnPlay, resolvedStream?.kind, showTanzaniaAds]);
+
+  // Pause main movie while optional VAST pre-roll is active outside Tanzania
+  useEffect(() => {
+    if (!vastActive || showTanzaniaAds) return;
+    if (videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
+  }, [vastActive, showTanzaniaAds]);
+
+  const handleVastComplete = useCallback(() => {
+    setVastActive(false);
+    if (videoRef.current && videoRef.current.paused) {
+      videoRef.current.play().catch(() => {});
+    }
+  }, []);
 
   const pipSupported =
     typeof document !== 'undefined' &&
@@ -2610,6 +2631,14 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               </div>
             )}
           </div>
+        )}
+
+        {/* Optional, skippable, 20m frequency-capped Adsterra VAST pre-roll — NEVER shown in Tanzania */}
+        {!isMinimized && !showTanzaniaAds && showAdsterraAds && vastActive && (
+          <AdsterraVastPreRoll
+            enabled={vastActive && !showTanzaniaAds && showAdsterraAds}
+            onComplete={handleVastComplete}
+          />
         )}
 
         {/* Tanzania-Only In-Player Showcase Ad: centered at play/pause stage when paused; corner on initial play; vanishes on unpause or X */}

@@ -9,6 +9,7 @@ import { CastCredit, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
 import { AppDownloadModal } from './AppDownloadModal';
 import { TanzaniaBannerAdStrip } from './TanzaniaSponsorAd';
+import { AdsterraRectangle300x250 } from './AdsterraAds';
 
 interface MovieDetailsViewProps {
   item: MediaItem;
@@ -784,6 +785,10 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
           language={language}
           placement="details_page"
           initialBannerIndex={0}
+          className="max-w-5xl mx-auto pt-4"
+        />
+        <AdsterraRectangle300x250
+          hidden={showTanzaniaAds}
           className="max-w-5xl mx-auto pt-4"
         />
 

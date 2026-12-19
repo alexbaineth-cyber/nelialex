@@ -46,6 +46,10 @@ import {
   TanzaniaLeaderboardSlider728x90,
   TanzaniaShowcasePair,
 } from './TanzaniaSponsorAd';
+import {
+  AdsterraNativeBanner,
+  AdsterraResponsiveLeaderboard,
+} from './AdsterraAds';
 
 interface HomeViewProps {
   catalog: MediaItem[];
@@ -957,6 +961,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           placement="home_mid_banner"
           className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
         />
+        <AdsterraResponsiveLeaderboard
+          hidden={showTanzaniaAds}
+          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
+        />
 
         {continueItems.length > 0 && (
           <section className="group/rail relative">
@@ -1234,6 +1242,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           language={language}
           placement="home_showcase"
           className="px-4 sm:px-6 lg:px-10"
+        />
+        <AdsterraNativeBanner
+          hidden={showTanzaniaAds}
+          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
         />
 
         {/* Live TV Channels Rail */}

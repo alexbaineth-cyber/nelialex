@@ -65,6 +65,7 @@ export default defineConfig(() => {
             /^\/google.*\.html$/,
             /^\/sitemap\.xml$/,
             /^\/robots\.txt$/,
+            /^\/llms\.txt$/,
             /^\/data\.txt$/,
           ],
           runtimeCaching: [

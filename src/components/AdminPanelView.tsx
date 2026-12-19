@@ -33,6 +33,7 @@ import {
 } from 'lucide-react';
 import { AdSkipConfig, ContentCategory, LanguageCode, MediaItem } from '../types/media';
 import { syncAppAnalyticsSnapshotToFirestore } from '../lib/firebase';
+import { ExternalAnalyticsCard } from './ExternalAnalyticsCard';
 
 interface CustomMovieDraft {
   id: string;
@@ -1199,6 +1200,9 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   </div>
                 </div>
               )}
+
+              {/* Connected GA4 Data API & Unity Ads Analytics */}
+              {adminToken && <ExternalAnalyticsCard adminToken={adminToken} />}
 
               {/* Genuine Telemetry & Diagnostics */}
               <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">

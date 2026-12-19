@@ -19,6 +19,7 @@ import {
 import { MediaCard } from './MediaCard';
 import { matchesGenreFilter, scoreMediaSearchMatch } from '../lib/searchMatch';
 import { TanzaniaBannerAdStrip } from './TanzaniaSponsorAd';
+import { AdsterraResponsiveLeaderboard } from './AdsterraAds';
 
 interface CatalogViewProps {
   contentType: Extract<ContentCategory, 'movie' | 'series' | 'anime' | 'short_drama'>;
@@ -476,6 +477,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         language={language}
         placement={`catalog_${contentType}`}
         initialBannerIndex={1}
+        className="max-w-5xl mx-auto pt-2"
+      />
+      <AdsterraResponsiveLeaderboard
+        hidden={showTanzaniaAds}
         className="max-w-5xl mx-auto pt-2"
       />
     </section>

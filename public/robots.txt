@@ -1,0 +1,115 @@
+# NeliPlay Robots Policy (RFC 9309)
+# Full public access for search engines, AI crawlers, and agents.
+
+User-agent: *
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Allow: /movies
+Allow: /series
+Allow: /anime
+Allow: /short-dramas
+Allow: /live
+Allow: /cast
+Allow: /search
+Allow: /watch/
+Allow: /live/
+Allow: /country/
+Allow: /genre/
+Allow: /year/
+Allow: /swahili-narrated
+Allow: /data.txt
+Allow: /llms.txt
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: GPTBot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: OAI-SearchBot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: ChatGPT-User
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: Claude-Web
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: ClaudeBot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: anthropic-ai
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: Google-Extended
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: Googlebot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: PerplexityBot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: Applebot-Extended
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: CCBot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: Bytespider
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: Amazonbot
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: Meta-ExternalAgent
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+User-agent: cohere-ai
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
+Allow: /
+Disallow: /api/admin/
+Disallow: /123/admin
+
+Sitemap: https://neliplay.online/sitemap.xml

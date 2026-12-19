@@ -20,6 +20,7 @@ import { UI_COPY } from '../data/translations';
 import { getAdaptiveHlsConfig } from '../lib/network';
 import { NeliLogoMark } from './BrandMark';
 import { TanzaniaBannerAdStrip } from './TanzaniaSponsorAd';
+import { AdsterraResponsiveLeaderboard } from './AdsterraAds';
 
 interface LiveTVViewProps {
   channels: LiveChannel[];
@@ -960,6 +961,10 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
         language={language}
         placement="livetv_directory"
         initialBannerIndex={2}
+        className="max-w-5xl mx-auto pt-2"
+      />
+      <AdsterraResponsiveLeaderboard
+        hidden={showTanzaniaAds}
         className="max-w-5xl mx-auto pt-2"
       />
     </section>

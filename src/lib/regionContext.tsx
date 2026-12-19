@@ -1,10 +1,12 @@
 import React, { createContext, useContext } from 'react';
 import { LanguageCode } from '../types/media';
+import { isTanzaniaCountry } from '../data/tanzaniaAds';
 
 export interface ViewerRegionInfo {
   countryCode: string | null;
   countryName: string | null;
   language: LanguageCode | null;
+  regionResolved?: boolean;
 }
 
 /**
@@ -24,6 +26,8 @@ export function isSwahiliPriorityCountry(
 
 interface RegionContextValue extends ViewerRegionInfo {
   isSwahiliPriorityRegion: boolean;
+  regionResolved: boolean;
+  showAdsterraAds: boolean;
 }
 
 const RegionContext = createContext<RegionContextValue>({
@@ -31,6 +35,8 @@ const RegionContext = createContext<RegionContextValue>({
   countryName: null,
   language: null,
   isSwahiliPriorityRegion: false,
+  regionResolved: false,
+  showAdsterraAds: false,
 });
 
 export const RegionProvider: React.FC<{
@@ -41,8 +47,14 @@ export const RegionProvider: React.FC<{
     value.countryCode,
     value.countryName
   );
+  const regionResolved = Boolean(value.regionResolved);
+  const showAdsterraAds =
+    regionResolved && !isTanzaniaCountry(value.countryCode, value.countryName);
+
   return (
-    <RegionContext.Provider value={{ ...value, isSwahiliPriorityRegion }}>
+    <RegionContext.Provider
+      value={{ ...value, isSwahiliPriorityRegion, regionResolved, showAdsterraAds }}
+    >
       {children}
     </RegionContext.Provider>
   );
