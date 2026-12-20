@@ -550,22 +550,24 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     <span className="truncate">{isSaved ? t.savedInList : t.addToList}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => setShowAppDownloadModal(true)}
-                    className="inline-flex items-center justify-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
-                  >
-                    <Smartphone className="h-4 w-4 text-[#0099FF] shrink-0" />
-                    <span className="truncate">
-                      {enrichedItem.episodes && enrichedItem.episodes.length > 0
-                        ? language === 'sw'
-                          ? `Pakua App (${enrichedItem.episodes.length})`
-                          : `Download in App (${enrichedItem.episodes.length})`
-                        : language === 'sw'
-                        ? 'Pakua Kwenye App'
-                        : 'Download in App'}
-                    </span>
-                  </button>
+                  {!isAppOnlyItem(enrichedItem) && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAppDownloadModal(true)}
+                      className="inline-flex items-center justify-center gap-2 rounded-md bg-black/55 backdrop-blur-md border border-white/20 px-4 sm:px-5 py-3 text-xs sm:text-sm font-semibold text-white min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/75 transition-colors"
+                    >
+                      <Smartphone className="h-4 w-4 text-[#0099FF] shrink-0" />
+                      <span className="truncate">
+                        {enrichedItem.episodes && enrichedItem.episodes.length > 0
+                          ? language === 'sw'
+                            ? `Pakua App (${enrichedItem.episodes.length})`
+                            : `Download in App (${enrichedItem.episodes.length})`
+                          : language === 'sw'
+                          ? 'Pakua Kwenye App'
+                          : 'Download in App'}
+                      </span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -577,15 +579,17 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     <span>{t.share}</span>
                   </button>
 
-                  <button
-                    type="button"
-                    onClick={() => onShare(enrichedItem, 'embed')}
-                    aria-label={t.embed}
-                    className="inline-flex items-center justify-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-xs sm:text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
-                  >
-                    <Code2 className="h-4 w-4 text-[#FF7A1A]" />
-                    <span>{t.embed}</span>
-                  </button>
+                  {!isAppOnlyItem(enrichedItem) && (
+                    <button
+                      type="button"
+                      onClick={() => onShare(enrichedItem, 'embed')}
+                      aria-label={t.embed}
+                      className="inline-flex items-center justify-center gap-2 rounded-md bg-black/45 backdrop-blur-md border border-white/15 px-4 py-3 text-xs sm:text-sm font-medium text-zinc-100 min-h-[44px] whitespace-nowrap shrink-0 hover:bg-black/70 transition-colors"
+                    >
+                      <Code2 className="h-4 w-4 text-[#FF7A1A]" />
+                      <span>{t.embed}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

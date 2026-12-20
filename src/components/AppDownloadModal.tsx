@@ -207,7 +207,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
 
         {/* QR Code + Direct GitHub Install Card */}
         <div className="rounded-xl bg-[#181822] border border-white/10 p-4 space-y-4">
-          {item && (
+          {!appOnlyMode && item && (
             <div className="grid grid-cols-2 gap-1.5 rounded-lg bg-[#101017] p-1 border border-white/8">
               <button
                 type="button"
@@ -234,6 +234,14 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
             </div>
           )}
 
+          {appOnlyMode && (
+            <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-center text-xs leading-relaxed text-emerald-100">
+              {isSw
+                ? 'Kama tayari una App ya NeliPlay, ukibonyeza link itajifungua moja kwa moja kwenye App — hakuna haja ya kurudi kwenye web.'
+                : 'Already have the NeliPlay App? Tapping the link opens automatically inside the app — no need to come back to the web.'}
+            </div>
+          )}
+
           <div className="flex flex-col items-center gap-4 text-center">
             {/* Scannable QR Code Centered */}
             <div className="flex flex-col items-center shrink-0">
@@ -242,7 +250,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                   <img
                     src={qrDataUrl}
                     alt={
-                      qrMode === 'watch' && item
+                      qrMode === 'watch' && item && !appOnlyMode
                         ? `QR code to open ${item.title} in NeliPlay App`
                         : 'QR code to download NeliPlay Android APK from GitHub latest release'
                     }
@@ -253,36 +261,44 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                 )}
               </div>
               <span className="mt-2 text-xs font-medium text-zinc-400">
-                {isSw ? 'Scan kwa kamera ya simu' : 'Scan with phone camera'}
+                {appOnlyMode
+                  ? isSw
+                    ? 'Scan QR kusakinisha NeliPlay App'
+                    : 'Scan QR to install NeliPlay App'
+                  : isSw
+                  ? 'Scan kwa kamera ya simu'
+                  : 'Scan with phone camera'}
               </span>
             </div>
 
             {/* Direct Install Details & Button */}
             <div className="w-full space-y-2.5">
-              <div className="space-y-1">
-                <p className="font-display text-sm font-bold text-white">
-                  {qrMode === 'watch' && item
-                    ? isSw
-                      ? 'Fungua Filamu Moja kwa Moja'
-                      : 'Jump Straight to This Title'
-                    : isSw
-                    ? 'Sakinisha Moja kwa Moja Kutoka GitHub'
-                    : 'Direct Install from GitHub Latest Release'}
-                </p>
-                <p className="text-xs text-zinc-400 leading-relaxed">
-                  {qrMode === 'watch' && item
-                    ? isSw
-                      ? 'Scan QR kwenye simu yako kufungua filamu hii ndani ya NeliPlay App kwa upakuaji wa offline.'
-                      : 'Scan this QR code on your phone to open this movie inside the NeliPlay App for offline download.'
-                    : releaseInfo.tagName
-                    ? isSw
-                      ? `Toleo jipya (${releaseInfo.tagName})${apkSizeLabel ? ` · ${apkSizeLabel}` : ''} linapatikana kwa kupakua moja kwa moja.`
-                      : `Latest release ${releaseInfo.tagName}${apkSizeLabel ? ` (${apkSizeLabel})` : ''} ready for direct Android APK install & offline downloads.`
-                    : isSw
-                    ? 'Scan QR au bonyeza kitufe hapa chini kupakua toleo jipya la NeliPlay App kutoka GitHub Releases.'
-                    : 'Scan the QR code or tap below to install the latest NeliPlay Android release directly from GitHub.'}
-                </p>
-              </div>
+              {!appOnlyMode && (
+                <div className="space-y-1">
+                  <p className="font-display text-sm font-bold text-white">
+                    {qrMode === 'watch' && item
+                      ? isSw
+                        ? 'Fungua Filamu Moja kwa Moja'
+                        : 'Jump Straight to This Title'
+                      : isSw
+                      ? 'Sakinisha Moja kwa Moja Kutoka GitHub'
+                      : 'Direct Install from GitHub Latest Release'}
+                  </p>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    {qrMode === 'watch' && item
+                      ? isSw
+                        ? 'Scan QR kwenye simu yako kufungua filamu hii ndani ya NeliPlay App kwa upakuaji wa offline.'
+                        : 'Scan this QR code on your phone to open this movie inside the NeliPlay App for offline download.'
+                      : releaseInfo.tagName
+                      ? isSw
+                        ? `Toleo jipya (${releaseInfo.tagName})${apkSizeLabel ? ` · ${apkSizeLabel}` : ''} linapatikana kwa kupakua moja kwa moja.`
+                        : `Latest release ${releaseInfo.tagName}${apkSizeLabel ? ` (${apkSizeLabel})` : ''} ready for direct Android APK install & offline downloads.`
+                      : isSw
+                      ? 'Scan QR au bonyeza kitufe hapa chini kupakua toleo jipya la NeliPlay App kutoka GitHub Releases.'
+                      : 'Scan the QR code or tap below to install the latest NeliPlay Android release directly from GitHub.'}
+                  </p>
+                </div>
+              )}
 
               <a
                 href={releaseInfo.apkDownloadUrl}
@@ -295,86 +311,88 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                 <span>
                   {releaseInfo.hasDirectApk && releaseInfo.tagName
                     ? isSw
-                      ? `Pakua APK (${releaseInfo.tagName})`
+                      ? `Install NeliPlay App (${releaseInfo.tagName})`
                       : `Install NeliPlay App (${releaseInfo.tagName})`
-                    : isSw
-                    ? 'Pakua Toleo Jipya (GitHub)'
                     : 'Install NeliPlay App'}
                 </span>
               </a>
 
-              <a
-                href={releaseInfo.releasesPageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-zinc-400 hover:text-white transition-colors"
-              >
-                <ExternalLink className="h-3 w-3 shrink-0" />
-                <span className="truncate">github.com/baynith1/Nelitv/releases</span>
-              </a>
+              {!appOnlyMode && (
+                <a
+                  href={releaseInfo.releasesPageUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium text-zinc-400 hover:text-white transition-colors"
+                >
+                  <ExternalLink className="h-3 w-3 shrink-0" />
+                  <span className="truncate">github.com/baynith1/Nelitv/releases</span>
+                </a>
+              )}
             </div>
           </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="space-y-2.5">
-          {item && (
-            <button
-              type="button"
-              onClick={handleOpenInApp}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white transition-colors min-h-[44px]"
-            >
-              <ExternalLink className="h-4 w-4 shrink-0" />
-              <span>{isSw ? 'Fungua Kwenye NeliPlay App' : 'Open in NeliPlay App'}</span>
-            </button>
-          )}
-
-          <PWAInstallButton variant="card" />
-
-          <div className={`grid gap-2.5 ${item && onToggleSave ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1'}`}>
-            {item && onToggleSave && (
+        {/* Extra Action Buttons (hidden in appOnlyMode so only QR + Install button appear) */}
+        {!appOnlyMode && (
+          <div className="space-y-2.5">
+            {item && (
               <button
                 type="button"
-                onClick={() => onToggleSave(item.id)}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A24] hover:bg-[#232330] border border-white/10 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition-colors min-h-[42px]"
+                onClick={handleOpenInApp}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#F41E83] hover:bg-[#e01977] px-4 py-3 text-sm font-bold text-white transition-colors min-h-[44px]"
               >
-                {isSaved ? (
-                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-                ) : (
-                  <Bookmark className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
-                )}
-                <span className="truncate">
-                  {isSaved ? (isSw ? 'Imehifadhiwa' : 'In My List') : (isSw ? 'Weka My List' : 'Save to My List')}
-                </span>
+                <ExternalLink className="h-4 w-4 shrink-0" />
+                <span>{isSw ? 'Fungua Kwenye NeliPlay App' : 'Open in NeliPlay App'}</span>
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => handleCopyLink(qrTargetUrl)}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A24] hover:bg-[#232330] border border-white/10 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition-colors min-h-[42px]"
-            >
-              {copied ? (
-                <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-              ) : (
-                <Copy className="h-3.5 w-3.5 text-[#0099FF] shrink-0" />
+            <PWAInstallButton variant="card" />
+
+            <div className={`grid gap-2.5 ${item && onToggleSave ? 'grid-cols-1 min-[360px]:grid-cols-2' : 'grid-cols-1'}`}>
+              {item && onToggleSave && (
+                <button
+                  type="button"
+                  onClick={() => onToggleSave(item.id)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A24] hover:bg-[#232330] border border-white/10 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition-colors min-h-[42px]"
+                >
+                  {isSaved ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                  ) : (
+                    <Bookmark className="h-3.5 w-3.5 text-[#F41E83] shrink-0" />
+                  )}
+                  <span className="truncate">
+                    {isSaved ? (isSw ? 'Imehifadhiwa' : 'In My List') : (isSw ? 'Weka My List' : 'Save to My List')}
+                  </span>
+                </button>
               )}
-              <span className="truncate">
-                {copied
-                  ? isSw
-                    ? 'Imenakiliwa'
-                    : 'Link Copied'
-                  : qrMode === 'watch' && item
-                  ? isSw
-                    ? 'Nakili Link ya Filamu'
-                    : 'Copy Watch Link'
-                  : isSw
-                  ? 'Nakili Link ya APK'
-                  : 'Copy Release Link'}
-              </span>
-            </button>
+
+              <button
+                type="button"
+                onClick={() => handleCopyLink(qrTargetUrl)}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#1A1A24] hover:bg-[#232330] border border-white/10 px-3 py-2.5 text-xs font-semibold text-zinc-200 transition-colors min-h-[42px]"
+              >
+                {copied ? (
+                  <Check className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5 text-[#0099FF] shrink-0" />
+                )}
+                <span className="truncate">
+                  {copied
+                    ? isSw
+                      ? 'Imenakiliwa'
+                      : 'Link Copied'
+                    : qrMode === 'watch' && item
+                    ? isSw
+                      ? 'Nakili Link ya Filamu'
+                      : 'Copy Watch Link'
+                    : isSw
+                    ? 'Nakili Link ya APK'
+                    : 'Copy Release Link'}
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

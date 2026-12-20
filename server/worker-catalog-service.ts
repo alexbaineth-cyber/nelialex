@@ -175,8 +175,10 @@ function isAppOnlyTitle(item: {
   originalTitle?: string;
   tmdbId?: number;
 }): boolean {
-  if (item.tmdbId === 1003596) return true;
+  if (String(item.id || '').toLowerCase() === 'hn-152730') return false;
   const hay = `${item.id || ''} ${item.title || ''} ${item.originalTitle || ''}`.toLowerCase();
+  if (/spider[\s:._-]*man[\s:._-]*brand[\s:._-]*new[\s:._-]*day/.test(hay)) return false;
+  if (item.tmdbId === 1003596) return true;
   return /avengers[\s:._-]*dooms?\s*day/.test(hay);
 }
 

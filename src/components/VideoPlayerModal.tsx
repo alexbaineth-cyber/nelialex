@@ -716,8 +716,19 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             .map(({ label, index }) => ({ label, index }));
           setHlsLevels([{ label: 'Auto', index: -1 }, ...parsedLevels]);
         }
+        const autoIntroSkipSec =
+          item.adConfig?.hasEmbeddedAd &&
+          item.sourceProvider === 'hongniu' &&
+          (item.adConfig.skipTargetSeconds || 0) > 0 &&
+          (item.adConfig.skipTargetSeconds || 0) <= 45
+            ? item.adConfig.skipTargetSeconds
+            : 0;
         const resumeTarget =
-          pendingSeekSecRef.current !== null ? pendingSeekSecRef.current : initialTimeSec;
+          pendingSeekSecRef.current !== null
+            ? pendingSeekSecRef.current
+            : initialTimeSec > 0
+            ? initialTimeSec
+            : autoIntroSkipSec;
         if (resumeTarget > 0) {
           video.currentTime = resumeTarget;
           pendingSeekSecRef.current = null;

@@ -1498,6 +1498,10 @@ export default function App() {
             // Fall back to existing preview episode list if offline/error
           }
         }
+        if (isAppOnlyItem(playableItem)) {
+          setAppOnlyModalItem(playableItem);
+          return;
+        }
 
         const existing = watchProgress.find(
           (entry) =>

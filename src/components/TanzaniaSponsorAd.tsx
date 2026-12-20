@@ -358,14 +358,16 @@ export const TanzaniaPlayerOverlayAd: React.FC<TanzaniaPlayerOverlayAdProps> = (
     : ad.whatsappPrefill;
   const whatsappUrl = buildClassicBrandWhatsAppUrl(prefill);
 
+  const hasPositionClass = /\b(absolute|fixed|sticky)\b/.test(className);
+
   return (
     <div
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
-      className={`pointer-events-auto relative overflow-hidden rounded-xl border border-white/25 bg-[#121218]/95 backdrop-blur-md ${
+      className={`pointer-events-auto ${hasPositionClass ? '' : 'relative'} overflow-hidden rounded-xl border border-white/25 bg-[#121218]/95 backdrop-blur-md ${
         centered
           ? 'w-[260px] min-[400px]:w-[310px] sm:w-[390px] md:w-[420px] max-w-[88vw] shadow-[0_24px_64px_rgba(0,0,0,0.92)]'
-          : 'w-[230px] min-[420px]:w-[270px] sm:w-[320px] shadow-[0_16px_44px_rgba(0,0,0,0.85)]'
+          : 'w-[210px] min-[420px]:w-[250px] sm:w-[290px] shadow-[0_16px_44px_rgba(0,0,0,0.85)]'
       } ${className}`}
     >
       {/* Prominent X Close Button */}

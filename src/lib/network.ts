@@ -85,7 +85,7 @@ export function getNetworkQualitySnapshot(
     typeLower === 'slow-2g' ||
     typeLower === '2g' ||
     (resolvedMbps !== null && resolvedMbps < 1.5) ||
-    (resolvedRtt !== null && resolvedRtt > 550)
+    (resolvedRtt !== null && resolvedRtt > 550 && (resolvedMbps === null || resolvedMbps < 4.5))
   ) {
     return {
       tier: 'poor',
@@ -101,7 +101,7 @@ export function getNetworkQualitySnapshot(
   if (
     typeLower === '3g' ||
     (resolvedMbps !== null && resolvedMbps < 4.5) ||
-    (resolvedRtt !== null && resolvedRtt > 260)
+    (resolvedRtt !== null && resolvedRtt > 260 && (resolvedMbps === null || resolvedMbps < 6))
   ) {
     return {
       tier: 'fair',
@@ -116,7 +116,7 @@ export function getNetworkQualitySnapshot(
 
   if (
     (resolvedMbps !== null && resolvedMbps < 10) ||
-    (resolvedRtt !== null && resolvedRtt > 130)
+    (resolvedRtt !== null && resolvedRtt > 130 && (resolvedMbps === null || resolvedMbps < 12))
   ) {
     return {
       tier: 'good',

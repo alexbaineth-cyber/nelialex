@@ -53,6 +53,11 @@ import {
   refreshWorkerCatalog,
 } from './server/worker-catalog-service.ts';
 import {
+  applyAutomaticAppOnlyPolicy,
+  applyKnownIntroAdConfig,
+  sanitizeAppOnlyForWeb,
+} from './server/app-only-policy.ts';
+import {
   getCrossLingualChineseTerms,
   matchesGenreFilter,
   normalizeSearchText,
@@ -724,7 +729,9 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
     combined.push(item);
   }
 
-  const finalMedia = includeHidden ? combined : groupCatalogRecordsByIdentity(combined);
+  const groupedMedia = includeHidden ? combined : groupCatalogRecordsByIdentity(combined);
+  const policyMedia = includeHidden ? groupedMedia : applyAutomaticAppOnlyPolicy(groupedMedia);
+  const finalMedia = policyMedia.map(applyKnownIntroAdConfig);
 
   const filteredLiveChannels = (base.liveChannels || []).filter((ch) => {
     const tag = String(ch.streamTag || '').toLowerCase();
@@ -3114,12 +3121,13 @@ async function startServer() {
   }
 
   function toCatalogSummaryRecord(item: CatalogMediaRecord): CatalogMediaRecord {
-    const epTotal = item.episodes?.length || item.totalEpisodes;
-    if (!item.episodes || item.episodes.length <= 1) return item;
+    const safeItem = sanitizeAppOnlyForWeb(item);
+    const epTotal = safeItem.episodes?.length || safeItem.totalEpisodes;
+    if (!safeItem.episodes || safeItem.episodes.length <= 1) return safeItem;
     return {
-      ...item,
+      ...safeItem,
       totalEpisodes: epTotal,
-      episodes: item.episodes.slice(0, 1),
+      episodes: safeItem.episodes.slice(0, 1),
     };
   }
 
@@ -3474,7 +3482,7 @@ async function startServer() {
       await autoTranslateVisibleSlice([found], 1);
     }
     cleanEpisodesAndSubtitlesForItem(found as unknown as ServerMediaRecord);
-    res.json({ item: found });
+    res.json({ item: sanitizeAppOnlyForWeb(found) });
   });
 
   // Shared Android App Compatible Unified API Schema (paginated)
@@ -6015,7 +6023,7 @@ async function startServer() {
     res.json({
       type: found.contentType || found.kind,
       provider: 'NeliPlay',
-      item: found,
+      item: sanitizeAppOnlyForWeb(found),
       watchUrl,
       embedUrl,
       metadata: {

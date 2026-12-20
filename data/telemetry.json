@@ -3,7 +3,7 @@
   "downloadErrors": 0,
   "totalPlays": 2,
   "totalSearches": 3,
-  "totalShares": 0,
+  "totalShares": 2,
   "totalDownloads": 0,
   "totalTzAdTaps": 0,
   "tzAdTotalUniqueUsersAllTime": 0,
@@ -15,12 +15,14 @@
     "never-a-thief": 1,
     "tmdb-movie-1315772": 1
   },
-  "sharesById": {},
+  "sharesById": {
+    "tmdb-movie-1003596": 2
+  },
   "downloadsById": {},
   "playsByCategory": {
     "movie": 1
   },
-  "totalPageViews": 12,
+  "totalPageViews": 15,
   "pageViewsByPath": {
     "/": 3,
     "/short-dramas": 2,
@@ -29,10 +31,11 @@
     "/genre/ai-animated-drama": 1,
     "/genre/modern-urban": 1,
     "/search": 2,
-    "/watch/W110": 1
+    "/watch/W110": 1,
+    "/watch/W900": 3
   },
   "recentVisitors": {
-    "02731bf0-99bb-4148-bee0-e815263a9f75": 1797539291141,
+    "02731bf0-99bb-4148-bee0-e815263a9f75": 1797728006839,
     "audit-smoke-1": 1797251858109
   },
   "totalUniqueVisitorsAllTime": 2,
@@ -48,7 +51,7 @@
     "TZ": {
       "code": "TZ",
       "name": "Tanzania",
-      "pageViews": 9,
+      "pageViews": 12,
       "uniqueVisitors": 1,
       "plays": 1
     }
@@ -77,13 +80,14 @@
     }
   },
   "devicesByType": {
-    "Desktop Browser": 9
+    "Desktop Browser": 12
   },
   "browsersByName": {
-    "Chrome": 9
+    "Chrome": 12
   },
   "referrersBySource": {
-    "Direct": 9
+    "Direct": 11,
+    "Google Search": 1
   },
   "dailyStats": {
     "2026-12-17": {
@@ -92,9 +96,30 @@
       "plays": 1,
       "searches": 3,
       "shares": 0
+    },
+    "2026-12-20": {
+      "date": "2026-12-20",
+      "pageViews": 3,
+      "plays": 0,
+      "searches": 0,
+      "shares": 2
     }
   },
   "recentEvents": [
+    {
+      "type": "share",
+      "mediaId": "tmdb-movie-1003596",
+      "detail": "facebook: Avengers: Doomsday",
+      "countryCode": "TZ",
+      "timestamp": 1797727577951
+    },
+    {
+      "type": "share",
+      "mediaId": "tmdb-movie-1003596",
+      "detail": "whatsapp: Avengers: Doomsday",
+      "countryCode": "TZ",
+      "timestamp": 1797727569873
+    },
     {
       "type": "play",
       "mediaId": "tmdb-movie-1315772",
