@@ -231,6 +231,7 @@ export interface MediaItem {
   catalogueEligibility?: 'eligible' | 'review_required' | 'excluded';
   reviewReason?: string;
   adConfig?: AdSkipConfig;
+  appOnly?: boolean;
   updatedAt?: number;
   subtitles: SubtitleCue[];
 }

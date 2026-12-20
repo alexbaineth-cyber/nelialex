@@ -49,6 +49,10 @@ import {
 } from './server/hongniu-service.ts';
 import { getExternalAnalyticsPayload } from './server/external-analytics.ts';
 import {
+  getWorkerCatalogRecords,
+  refreshWorkerCatalog,
+} from './server/worker-catalog-service.ts';
+import {
   getCrossLingualChineseTerms,
   matchesGenreFilter,
   normalizeSearchText,
@@ -599,6 +603,7 @@ function isMediaEligibleForPublicCatalog(item: CatalogMediaRecord): boolean {
 }
 
 function hasPlayableMediaSource(item: CatalogMediaRecord): boolean {
+  if (item.appOnly) return true;
   if (typeof item.streamUrl === 'string' && item.streamUrl.trim().length > 0) return true;
   if (typeof item.bunnyVideoId === 'string' && item.bunnyVideoId.trim().length > 0) return true;
   if (
@@ -696,6 +701,10 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
       })
   );
 
+  const workerMedia = getWorkerCatalogRecords(invalidateCatalogDataCache).map((wm) =>
+    applyAdminOverrideToItem(wm, overrides[wm.id])
+  );
+
   const hongniuMedia = Object.values(hongniuStore)
     .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || b.year - a.year)
     .map((hm) => applyAdminOverrideToItem(hm, overrides[hm.id]));
@@ -706,7 +715,7 @@ function loadCatalogData(options: { includeHidden?: boolean } = {}): CatalogFile
 
   const seenIds = new Set<string>();
   const combined: CatalogMediaRecord[] = [];
-  for (const item of [...baseMedia, ...customMedia, ...hongniuMedia]) {
+  for (const item of [...baseMedia, ...customMedia, ...workerMedia, ...hongniuMedia]) {
     if (seenIds.has(item.id)) continue;
     if (!includeHidden && !isMediaEligibleForPublicCatalog(item)) continue;
     if (!includeHidden && !hasPlayableMediaSource(item)) continue;
@@ -3265,7 +3274,7 @@ async function startServer() {
     }
 
     res.set({
-      'Cache-Control': 'public, max-age=30, stale-while-revalidate=60',
+      'Cache-Control': 'public, max-age=120, stale-while-revalidate=600',
       ETag: catalogResponseCache.etag,
       Vary: 'Accept-Encoding',
       'Content-Type': 'application/json; charset=utf-8',
@@ -7332,6 +7341,7 @@ async function startServer() {
   httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`NeliPlay server listening on http://0.0.0.0:${PORT}`);
     initializeHongniuStartup(getTmdbAuth() ? tmdbFetch : null);
+    void refreshWorkerCatalog(invalidateCatalogDataCache);
   });
 }
 

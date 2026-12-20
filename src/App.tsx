@@ -14,6 +14,7 @@ import {
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from './data/translations';
 import { isTanzaniaCountry } from './data/tanzaniaAds';
 import { RegionProvider } from './lib/regionContext';
+import { isAppOnlyItem } from './lib/appOnly';
 import { AdsterraSocialBarLoader } from './components/AdsterraAds';
 import {
   AudioTrackOption,
@@ -634,6 +635,7 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showRecommendation, setShowRecommendation] = useState(false);
   const [showAppDownload, setShowAppDownload] = useState(false);
+  const [appOnlyModalItem, setAppOnlyModalItem] = useState<MediaItem | null>(null);
   const [shareModalState, setShareModalState] = useState<{
     item: MediaItem;
     initialTab?: 'share' | 'embed';
@@ -1473,6 +1475,10 @@ export default function App() {
   // Dual-audio check + lazy full-episode hydration (saves multi-MB catalog payloads for large user traffic)
   const handleOpenPlay = useCallback(
     async (item: MediaItem, episodeId?: string) => {
+      if (isAppOnlyItem(item)) {
+        setAppOnlyModalItem(item);
+        return;
+      }
       const startPlayback = async () => {
         let playableItem = item;
         if ((item.totalEpisodes || 0) > (item.episodes?.length || 0)) {
@@ -2044,6 +2050,19 @@ export default function App() {
           <AppDownloadModal
             language={language}
             onClose={() => setShowAppDownload(false)}
+          />
+        </Suspense>
+      )}
+
+      {appOnlyModalItem && (
+        <Suspense fallback={null}>
+          <AppDownloadModal
+            item={appOnlyModalItem}
+            language={language}
+            isSaved={savedIds.includes(appOnlyModalItem.id)}
+            onToggleSave={handleToggleSave}
+            appOnlyMode
+            onClose={() => setAppOnlyModalItem(null)}
           />
         </Suspense>
       )}

@@ -131,6 +131,7 @@ export interface ServerMediaRecord {
   catalogueEligibility?: 'eligible' | 'review_required' | 'excluded';
   reviewReason?: string;
   adConfig?: ServerAdConfig;
+  appOnly?: boolean;
   vodTime?: string;
   updatedAt?: number;
   subtitles?: { startSec: number; endSec: number; sw: string; en: string }[];

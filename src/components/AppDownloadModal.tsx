@@ -19,6 +19,7 @@ interface AppDownloadModalProps {
   language: LanguageCode;
   isSaved?: boolean;
   onToggleSave?: (mediaId: string) => void;
+  appOnlyMode?: boolean;
   onClose: () => void;
 }
 
@@ -47,6 +48,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
   language,
   isSaved = false,
   onToggleSave,
+  appOnlyMode = false,
   onClose,
 }) => {
   const isSw = language === 'sw';
@@ -163,7 +165,11 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="font-display text-base sm:text-lg font-extrabold text-white">
-                {item
+                {appOnlyMode
+                  ? isSw
+                    ? 'Inapatikana Kwenye App Pekee'
+                    : 'Only Available in App'
+                  : item
                   ? hasEpisodes
                     ? isSw
                       ? 'Pakua Vipindi Kwenye App Yetu'
@@ -176,7 +182,11 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                   : 'Get NeliPlay Android App'}
               </h2>
               <p className="text-xs text-zinc-400 truncate">
-                {item
+                {appOnlyMode && item
+                  ? isSw
+                    ? `${item.title} haichezwi kwenye web — fungua au pakua App kutazama.`
+                    : `${item.title} is only available to watch inside the NeliPlay App.`
+                  : item
                   ? `${item.title}${hasEpisodes ? ` · ${item.episodes?.length} Episodes` : ''}`
                   : releaseInfo.tagName
                   ? `GitHub Latest Release · ${releaseInfo.tagName}${apkSizeLabel ? ` · ${apkSizeLabel}` : ''}`

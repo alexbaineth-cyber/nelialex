@@ -5,6 +5,56 @@
   "cast": {},
   "media": [
     {
+      "id": "avengers-doomsday",
+      "contentId": "NP900",
+      "watchId": "W900",
+      "shareId": "S900",
+      "tmdbId": 1003596,
+      "kind": "movie",
+      "contentType": "movie",
+      "title": "Avengers: Doomsday",
+      "originalTitle": "Avengers: Doomsday",
+      "alternativeTitles": [
+        "Avengers Doomsday",
+        "Avengers: Doomsday (2026)"
+      ],
+      "year": 2026,
+      "country": "United States",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Science Fiction"
+      ],
+      "language": "English",
+      "originalLanguage": "English",
+      "languageConfirmed": true,
+      "swahiliNarrated": false,
+      "isDualAudio": false,
+      "appOnly": true,
+      "rating": 8.8,
+      "votes": "94.2k",
+      "durationMinutes": 165,
+      "durationLabel": "2h 45m",
+      "ageRating": "13+",
+      "synopsisSw": "Avengers: Doomsday — Filamu hii inapatikana kwenye App ya NeliPlay pekee. Pakua au fungua App ili kutazama.",
+      "synopsisEn": "Earth's mightiest heroes face their greatest threat yet as Doctor Doom arrives to reshape the multiverse. Exclusively available to watch inside the NeliPlay App.",
+      "image": "https://image.tmdb.org/t/p/w500/cWXtJhrlruF8CeYuaBGE8vdj3Q9.jpg",
+      "backdropImage": "https://image.tmdb.org/t/p/w1280/6KDDoTq8Vq3HuQHULzuvPiCJbMI.jpg",
+      "artworkTheme": {
+        "gradientFrom": "#0F1D17",
+        "gradientVia": "#182921",
+        "gradientTo": "#090B0A",
+        "accent": "#22C55E",
+        "motif": "horizon"
+      },
+      "featured": true,
+      "popular": true,
+      "topOfWeek": true,
+      "isNew": true,
+      "castIds": [],
+      "subtitles": []
+    },
+    {
       "id": "never-a-thief",
       "contentId": "NP101",
       "watchId": "W101",

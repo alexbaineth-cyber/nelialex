@@ -4,6 +4,7 @@ import { LanguageCode, MediaItem, WatchProgressEntry } from '../types/media';
 import { resolveAudioOptionsForItem } from '../data/catalog';
 import { isAdultThemeItem, useAgeVerification } from '../lib/ageVerification';
 import { useViewerRegion } from '../lib/regionContext';
+import { isAppOnlyItem } from '../lib/appOnly';
 import { PosterVisual } from './BrandMark';
 
 interface MediaCardProps {
@@ -89,6 +90,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
   const isAdult = isAdultThemeItem(item);
   const { verified: isAgeVerified } = useAgeVerification();
   const isLockedAdult = isAdult && !isAgeVerified;
+  const isAppOnly = isAppOnlyItem(item);
 
   const handlePrimaryClick = () => {
     if (progress) {
@@ -139,7 +141,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
           </button>
 
           {/* Subtle Audio Tag ONLY for Dual Audio / Swahili Narrated titles */}
-          {showAudioTag && (
+          {showAudioTag && !isAppOnly && (
             <span
               className={`pointer-events-none absolute top-2 left-2 rounded-sm px-1.5 py-0.5 text-[9px] font-bold tracking-wide uppercase ${
                 audioBadge.tone === 'dub'
@@ -148,6 +150,13 @@ export const MediaCard: React.FC<MediaCardProps> = ({
               }`}
             >
               {audioBadge.tone === 'dub' ? 'Dual Audio' : 'Swahili'}
+            </span>
+          )}
+
+          {isAppOnly && (
+            <span className="pointer-events-none absolute top-2 left-2 inline-flex items-center gap-1 rounded-sm bg-emerald-600/95 px-1.5 py-0.5 text-[9px] font-extrabold tracking-wide text-white uppercase shadow-sm">
+              <Lock className="h-2.5 w-2.5" />
+              <span>App Only</span>
             </span>
           )}
 

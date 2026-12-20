@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Bookmark, Check, Code2, Download, Play, Share2, Smartphone, Star, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, Bookmark, Check, Code2, Download, Lock, Play, Share2, Smartphone, Star, Volume2, VolumeX } from 'lucide-react';
 import { Episode, LanguageCode, MediaItem } from '../types/media';
 import { UI_COPY } from '../data/translations';
 import { resolveAudioOptionsForItem } from '../data/catalog';
 import { makeOfflineRecordKey, OfflineMediaRecord } from '../lib/offlineDownloads';
 import { useViewerRegion } from '../lib/regionContext';
+import { isAppOnlyItem } from '../lib/appOnly';
 import { CastCredit, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
 import { AppDownloadModal } from './AppDownloadModal';
@@ -504,15 +505,37 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   </div>
                 )}
 
+                {isAppOnlyItem(enrichedItem) && (
+                  <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+                    <Lock className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {language === 'sw'
+                        ? 'Inapatikana kwenye App ya NeliPlay pekee'
+                        : 'Only available to watch in the NeliPlay App'}
+                    </span>
+                  </div>
+                )}
+
                 <div className="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
-                  <button
-                    type="button"
-                    onClick={() => onPlay(enrichedItem, primaryEpisodeId)}
-                    className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 sm:px-6 py-3 text-sm font-bold text-white min-h-[44px] whitespace-nowrap shrink-0 transition-colors"
-                  >
-                    <Play className="h-4 w-4 fill-white" />
-                    <span>{t.watchNow}</span>
-                  </button>
+                  {isAppOnlyItem(enrichedItem) ? (
+                    <button
+                      type="button"
+                      onClick={() => setShowAppDownloadModal(true)}
+                      className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-md bg-emerald-600 hover:bg-emerald-500 px-5 sm:px-6 py-3 text-sm font-bold text-white min-h-[44px] whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <Lock className="h-4 w-4 shrink-0" />
+                      <span>{language === 'sw' ? 'Tazama Kwenye App' : 'Watch in App'}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onPlay(enrichedItem, primaryEpisodeId)}
+                      className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-2 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-5 sm:px-6 py-3 text-sm font-bold text-white min-h-[44px] whitespace-nowrap shrink-0 transition-colors"
+                    >
+                      <Play className="h-4 w-4 fill-white" />
+                      <span>{t.watchNow}</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -820,6 +843,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
           language={language}
           isSaved={isSaved}
           onToggleSave={onToggleSave}
+          appOnlyMode={isAppOnlyItem(enrichedItem)}
           onClose={() => setShowAppDownloadModal(false)}
         />
       )}
