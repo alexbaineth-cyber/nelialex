@@ -34,8 +34,8 @@ export const ADSTERRA_UNITS = {
 } as const;
 
 const VAST_COOLDOWN_KEY = 'neliplay_vast_last_shown_at';
-const VAST_COOLDOWN_MS = 20 * 60 * 1000; // Max 1 pre-roll every 20 minutes
-const SOCIAL_BAR_DELAY_MS = 12_000; // Calm delay so new users browse first
+const VAST_COOLDOWN_MS = 10 * 60 * 1000; // Max 1 pre-roll every 10 minutes
+const SOCIAL_BAR_DELAY_MS = 4_000; // Short calm delay before loading Social Bar
 
 function isSafeHttpUrl(url?: string | null): url is string {
   if (!url) return false;
@@ -98,29 +98,14 @@ const AdsterraIframeUnit: React.FC<{
   };
   className?: string;
 }> = ({ title, width, height, unit, className = '' }) => {
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-
-  useEffect(() => {
-    const iframe = iframeRef.current;
-    if (!iframe) return;
-    try {
-      const doc = iframe.contentDocument || iframe.contentWindow?.document;
-      if (!doc) return;
-      doc.open();
-      doc.write(buildBannerSrcDoc(unit));
-      doc.close();
-    } catch {
-      // Ignore cross-origin iframe write errors
-    }
-  }, [unit]);
+  const srcDoc = buildBannerSrcDoc(unit);
 
   return (
     <iframe
-      ref={iframeRef}
       title={title}
       width={width}
       height={height}
-      loading="lazy"
+      srcDoc={srcDoc}
       scrolling="no"
       referrerPolicy="no-referrer-when-downgrade"
       className={`border-0 bg-transparent overflow-hidden ${className}`}
@@ -131,7 +116,7 @@ const AdsterraIframeUnit: React.FC<{
 
 /**
  * Paired responsive Adsterra leaderboard: 728x90 on desktop, 320x50 on mobile.
- * Shown ONLY outside Tanzania so it never interferes with Classic Brand TZ direct ads.
+ * Placed in its own separate slot so it never collides with Classic Brand TZ direct ads.
  */
 export const AdsterraResponsiveLeaderboard: React.FC<{
   hidden?: boolean;
@@ -172,7 +157,7 @@ export const AdsterraResponsiveLeaderboard: React.FC<{
 
 /**
  * Single 300x250 Adsterra medium rectangle (ideal for Movie Details).
- * Shown ONLY outside Tanzania so it never collides with direct ads.
+ * Placed in its own separate slot so it never collides with direct ads.
  */
 export const AdsterraRectangle300x250: React.FC<{
   hidden?: boolean;
@@ -206,7 +191,6 @@ export const AdsterraRectangle300x250: React.FC<{
 /**
  * Adsterra Native Banner mounted directly with its official container ID and async script
  * so Adsterra's domain/referrer validation works reliably.
- * Shown ONLY outside Tanzania so it never collides with direct ads.
  */
 export const AdsterraNativeBanner: React.FC<{
   hidden?: boolean;
@@ -243,7 +227,7 @@ export const AdsterraNativeBanner: React.FC<{
       </div>
       <div
         ref={wrapperRef}
-        className="w-full overflow-hidden rounded-xl border border-white/8 bg-[#111119] p-3 min-h-[120px]"
+        className="w-full overflow-hidden rounded-xl border border-white/8 bg-[#111119] p-3 min-h-[100px]"
       >
         <div id={ADSTERRA_UNITS.nativeContainerId} />
       </div>
@@ -252,8 +236,7 @@ export const AdsterraNativeBanner: React.FC<{
 };
 
 /**
- * Delayed Social Bar loader — NEVER loads in Tanzania (TZ), NEVER loads on admin/embed routes,
- * and waits 12 seconds after landing so visitors have a smooth initial browsing experience.
+ * Delayed Social Bar loader — disabled on admin/embed routes and during active video playback.
  */
 export const AdsterraSocialBarLoader: React.FC<{
   disabled?: boolean;
@@ -317,9 +300,90 @@ function markVastPreRollShown(): void {
   }
 }
 
+function parseSkipOffsetToSeconds(raw: string | null | undefined): number {
+  if (!raw) return 5;
+  const clean = raw.trim();
+  const hms = clean.match(/^(\d{2}):(\d{2}):(\d{2})/);
+  if (hms) {
+    return Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+  }
+  const num = Number(clean.replace(/[^\d.]/g, ''));
+  return Number.isFinite(num) && num > 0 ? Math.round(num) : 5;
+}
+
+async function fetchVastDirectlyInBrowser(signal: AbortSignal): Promise<VastAdPayload | null> {
+  if (typeof DOMParser === 'undefined') return null;
+
+  let targetUrl: string = ADSTERRA_UNITS.vastUrl;
+  const impressionUrls: string[] = [];
+
+  for (let hop = 0; hop < 2; hop += 1) {
+    if (!isSafeHttpUrl(targetUrl)) return null;
+    const res = await fetch(targetUrl, {
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer-when-downgrade',
+      signal,
+    });
+    if (!res.ok) return null;
+    const xmlText = await res.text();
+    if (!xmlText || xmlText.length > 300_000) return null;
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(xmlText, 'application/xml');
+    if (doc.querySelector('parsererror')) return null;
+
+    const impNodes = Array.from(doc.querySelectorAll('Impression'));
+    for (const node of impNodes) {
+      const impUrl = (node.textContent || '').trim();
+      if (isSafeHttpUrl(impUrl) && impressionUrls.length < 6) {
+        impressionUrls.push(impUrl);
+      }
+    }
+
+    const wrapperUri = (doc.querySelector('VASTAdTagURI')?.textContent || '').trim();
+    if (wrapperUri && hop === 0 && isSafeHttpUrl(wrapperUri) && wrapperUri.startsWith('https://')) {
+      targetUrl = wrapperUri;
+      continue;
+    }
+
+    const mediaNodes = Array.from(doc.querySelectorAll('MediaFile'));
+    const playable =
+      mediaNodes.find((n) => {
+        const type = (n.getAttribute('type') || '').toLowerCase();
+        const url = (n.textContent || '').trim();
+        return isSafeHttpUrl(url) && (type.includes('mp4') || /\.mp4(\?|$)/i.test(url));
+      }) ||
+      mediaNodes.find((n) => {
+        const type = (n.getAttribute('type') || '').toLowerCase();
+        const url = (n.textContent || '').trim();
+        return isSafeHttpUrl(url) && (type.includes('webm') || /\.webm(\?|$)/i.test(url));
+      });
+
+    const mediaUrl = (playable?.textContent || '').trim();
+    if (!isSafeHttpUrl(mediaUrl)) return null;
+
+    const clickRaw = (doc.querySelector('ClickThrough')?.textContent || '').trim();
+    const linearNode = doc.querySelector('Linear');
+    const skipAfterSeconds = Math.min(
+      8,
+      Math.max(3, parseSkipOffsetToSeconds(linearNode?.getAttribute('skipoffset')))
+    );
+
+    return {
+      mediaUrl,
+      clickThroughUrl: isSafeHttpUrl(clickRaw) ? clickRaw : null,
+      impressionUrls,
+      skipAfterSeconds,
+    };
+  }
+
+  return null;
+}
+
 /**
- * Optional, skippable, frequency-capped (max 1 per 20 min) VAST pre-roll video ad.
- * Shown ONLY outside Tanzania. If empty, blocked, or slow (>3.5s), calls onComplete() immediately.
+ * Optional, skippable, frequency-capped (max 1 per 10 min) VAST pre-roll video ad.
+ * Fetches directly from the visitor's browser FIRST so Adsterra sees real IP/region/referrer,
+ * then falls back to /api/vast-ad if CORS blocks direct fetch.
  */
 export const AdsterraVastPreRoll: React.FC<{
   enabled: boolean;
@@ -328,6 +392,7 @@ export const AdsterraVastPreRoll: React.FC<{
   const [ad, setAd] = useState<VastAdPayload | null>(null);
   const [muted, setMuted] = useState<boolean>(false);
   const [skipCountdown, setSkipCountdown] = useState<number>(5);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const completedRef = useRef(false);
   const impressionFiredRef = useRef(false);
 
@@ -345,14 +410,30 @@ export const AdsterraVastPreRoll: React.FC<{
 
     let cancelled = false;
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 3500);
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
 
-    fetch('/api/vast-ad', { signal: controller.signal })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { ad?: VastAdPayload | null } | null) => {
+    const resolveAd = async (): Promise<VastAdPayload | null> => {
+      try {
+        const directAd = await fetchVastDirectlyInBrowser(controller.signal);
+        if (directAd && isSafeHttpUrl(directAd.mediaUrl)) return directAd;
+      } catch {
+        // Fall through to server proxy if direct fetch fails (e.g. CORS)
+      }
+      if (cancelled || controller.signal.aborted) return null;
+      try {
+        const res = await fetch('/api/vast-ad', { signal: controller.signal });
+        if (!res.ok) return null;
+        const json = (await res.json()) as { ad?: VastAdPayload | null };
+        return json?.ad && isSafeHttpUrl(json.ad.mediaUrl) ? json.ad : null;
+      } catch {
+        return null;
+      }
+    };
+
+    resolveAd()
+      .then((nextAd) => {
         window.clearTimeout(timeout);
         if (cancelled) return;
-        const nextAd = json?.ad;
         if (nextAd && isSafeHttpUrl(nextAd.mediaUrl)) {
           markVastPreRollShown();
           setSkipCountdown(
@@ -380,6 +461,20 @@ export const AdsterraVastPreRoll: React.FC<{
 
   useEffect(() => {
     if (!ad) return;
+    const v = videoRef.current;
+    if (v) {
+      v.play().catch(() => {
+        // Browser blocked unmuted autoplay — retry muted so the ad actually plays
+        setMuted(true);
+        v.muted = true;
+        v.play().catch(() => finish());
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ad]);
+
+  useEffect(() => {
+    if (!ad) return;
     if (!impressionFiredRef.current && Array.isArray(ad.impressionUrls)) {
       impressionFiredRef.current = true;
       for (const impUrl of ad.impressionUrls.slice(0, 5)) {
@@ -404,6 +499,7 @@ export const AdsterraVastPreRoll: React.FC<{
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black">
       <video
+        ref={videoRef}
         src={ad.mediaUrl}
         autoPlay
         playsInline

@@ -1663,7 +1663,7 @@ export default function App() {
   return (
     <RegionProvider value={regionContextValue}>
     <AdsterraSocialBarLoader
-      disabled={showTanzaniaAds || Boolean(playerState)}
+      disabled={Boolean(playerState)}
     />
     <div className="min-h-screen bg-[#09090D] text-zinc-100 flex flex-col select-none">
       <Header

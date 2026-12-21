@@ -480,8 +480,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         className="max-w-5xl mx-auto pt-2"
       />
       <AdsterraResponsiveLeaderboard
-        hidden={showTanzaniaAds}
-        className="max-w-5xl mx-auto pt-2"
+        className="max-w-5xl mx-auto pt-4"
       />
     </section>
   );

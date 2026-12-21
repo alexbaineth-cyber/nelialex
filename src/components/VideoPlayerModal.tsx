@@ -251,7 +251,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const t = UI_COPY[language].player;
   const { showAdsterraAds } = useViewerRegion();
   const [vastActive, setVastActive] = useState<boolean>(
-    () => showAdsterraAds && !showTanzaniaAds && canShowVastPreRollNow()
+    () => showAdsterraAds && canShowVastPreRollNow()
   );
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -420,13 +420,13 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     }
   }, [handlePlayerAdOnPlay, resolvedStream?.kind, showTanzaniaAds]);
 
-  // Pause main movie while optional VAST pre-roll is active outside Tanzania
+  // Pause main movie while optional VAST pre-roll is active
   useEffect(() => {
-    if (!vastActive || showTanzaniaAds) return;
+    if (!vastActive) return;
     if (videoRef.current && !videoRef.current.paused) {
       videoRef.current.pause();
     }
-  }, [vastActive, showTanzaniaAds]);
+  }, [vastActive]);
 
   const handleVastComplete = useCallback(() => {
     setVastActive(false);
@@ -2644,16 +2644,16 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           </div>
         )}
 
-        {/* Optional, skippable, 20m frequency-capped Adsterra VAST pre-roll — NEVER shown in Tanzania */}
-        {!isMinimized && !showTanzaniaAds && showAdsterraAds && vastActive && (
+        {/* Optional, skippable, 10m frequency-capped Adsterra VAST pre-roll */}
+        {!isMinimized && showAdsterraAds && vastActive && (
           <AdsterraVastPreRoll
-            enabled={vastActive && !showTanzaniaAds && showAdsterraAds}
+            enabled={vastActive && showAdsterraAds}
             onComplete={handleVastComplete}
           />
         )}
 
-        {/* Tanzania-Only In-Player Showcase Ad: centered at play/pause stage when paused; corner on initial play; vanishes on unpause or X */}
-        {!isMinimized && showTanzaniaAds && playerAdVisible && (
+        {/* Tanzania-Only In-Player Showcase Ad: waits until VAST finishes so ads never collide */}
+        {!isMinimized && showTanzaniaAds && !vastActive && playerAdVisible && (
           !isPlaying ? (
             <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-4">
               <TanzaniaPlayerOverlayAd

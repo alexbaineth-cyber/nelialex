@@ -961,10 +961,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           placement="home_mid_banner"
           className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
         />
-        <AdsterraResponsiveLeaderboard
-          hidden={showTanzaniaAds}
-          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
-        />
 
         {continueItems.length > 0 && (
           <section className="group/rail relative">
@@ -1096,6 +1092,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </HorizontalRail>
         )}
+
+        <AdsterraResponsiveLeaderboard
+          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
+        />
 
         {/* Auto-Generated Single Main Genre Rails (No duplicate movie across genres) */}
         {autoCategories.map(({ genre, items }) =>
@@ -1243,10 +1243,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
           placement="home_showcase"
           className="px-4 sm:px-6 lg:px-10"
         />
-        <AdsterraNativeBanner
-          hidden={showTanzaniaAds}
-          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
-        />
 
         {/* Live TV Channels Rail */}
         <HorizontalRail
@@ -1286,6 +1282,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </button>
           ))}
         </HorizontalRail>
+
+        <AdsterraNativeBanner
+          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto pt-2"
+        />
       </div>
 
       {trailerItem && (

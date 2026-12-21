@@ -48,8 +48,8 @@ export const RegionProvider: React.FC<{
     value.countryName
   );
   const regionResolved = Boolean(value.regionResolved);
-  const showAdsterraAds =
-    regionResolved && !isTanzaniaCountry(value.countryCode, value.countryName);
+  // Keep Adsterra/VAST enabled in all regions (placed in separate slots from Classic Brand TZ direct ads)
+  const showAdsterraAds = true;
 
   return (
     <RegionContext.Provider

@@ -2496,38 +2496,6 @@ async function startServer() {
   app.get('/api/vast-ad', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const rawHeaderCountry = String(
-        req.headers['cf-ipcountry'] ||
-          req.headers['x-appengine-country'] ||
-          req.headers['x-vercel-ip-country'] ||
-          req.headers['x-country-code'] ||
-          req.headers['x-geo-country'] ||
-          req.headers['cloudfront-viewer-country'] ||
-          ''
-      )
-        .trim()
-        .toUpperCase();
-
-      let countryCode =
-        /^[A-Z]{2}$/.test(rawHeaderCountry) &&
-        rawHeaderCountry !== 'ZZ' &&
-        rawHeaderCountry !== 'XX' &&
-        rawHeaderCountry !== 'T1'
-          ? rawHeaderCountry
-          : '';
-
-      if (!countryCode) {
-        const clientIp = extractPublicClientIp(req);
-        if (clientIp) {
-          countryCode = (await lookupCountryByIp(clientIp)) || '';
-        }
-      }
-
-      if (countryCode === 'TZ') {
-        res.json({ ad: null, reason: 'tz_direct_ads_only' });
-        return;
-      }
-
       let targetUrl = ADSTERRA_VAST_ENDPOINT;
       const impressionUrls: string[] = [];
       let xml = '';

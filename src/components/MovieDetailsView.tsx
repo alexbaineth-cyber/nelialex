@@ -815,8 +815,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
           className="max-w-5xl mx-auto pt-4"
         />
         <AdsterraRectangle300x250
-          hidden={showTanzaniaAds}
-          className="max-w-5xl mx-auto pt-4"
+          className="max-w-5xl mx-auto pt-6"
         />
 
         {/* Similar Titles Row (Strictly from the 83 real NeliPlay catalog movies) */}
