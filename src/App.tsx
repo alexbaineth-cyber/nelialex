@@ -590,6 +590,7 @@ export default function App() {
     initialRoute.liveChannel
   );
   const [user, setUser] = useState<User | null>(null);
+  const [authResolved, setAuthResolved] = useState(false);
   const [language, setLanguage] = useState<LanguageCode>(() => {
     try {
       window.localStorage.removeItem('neliplay_language_v2');
@@ -1061,8 +1062,14 @@ export default function App() {
       }
     });
 
+    const fallbackTimer = window.setTimeout(() => {
+      setAuthResolved(true);
+    }, 2500);
+
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      setAuthResolved(true);
+      window.clearTimeout(fallbackTimer);
       if (nextUser) {
         const cloud = await loadUserCloudData(nextUser.uid).catch(() => null);
         if (cloud) {
@@ -1073,7 +1080,10 @@ export default function App() {
         }
       }
     });
-    return () => unsubscribe();
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -1677,7 +1687,7 @@ export default function App() {
   if (isMobileViewport && !allowMobileWeb && !isInstalledApp) {
     return (
       <RegionProvider value={regionContextValue}>
-        <AdBlockGate language={language} />
+        <AdBlockGate language={language} authResolved={authResolved} />
         <AdsterraSocialBarLoader />
         <MobileAppLanding
           catalog={enrichedCatalog}
@@ -1695,7 +1705,7 @@ export default function App() {
 
   return (
     <RegionProvider value={regionContextValue}>
-    <AdBlockGate language={language} />
+    <AdBlockGate language={language} authResolved={authResolved} />
     <AdsterraSocialBarLoader
       disabled={Boolean(playerState)}
     />

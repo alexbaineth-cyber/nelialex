@@ -7446,6 +7446,22 @@ async function startServer() {
         .json({ buildId: `dev-${process.pid}`, builtAt: new Date().toISOString() });
     });
 
+    app.get('/ads.js', (_req, res) => {
+      const adsPath = path.resolve(__dirname, 'public', 'ads.js');
+      const body = fs.existsSync(adsPath)
+        ? fs.readFileSync(adsPath, 'utf-8')
+        : 'window.__neliplayAdBaitLoaded = true;\n';
+      res
+        .status(200)
+        .set({
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+          Pragma: 'no-cache',
+          Expires: '0',
+        })
+        .send(body);
+    });
+
     app.get('*', async (req, res, next) => {
       if (
         req.path.startsWith('/api/') ||
