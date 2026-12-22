@@ -2496,45 +2496,81 @@ async function startServer() {
   app.get('/api/vast-ad', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
-      let targetUrl = ADSTERRA_VAST_ENDPOINT;
+      const configuredVast = (process.env.ADSTERRA_VAST_URL || '').trim().replace(/^["']|["']$/g, '');
+      let targetUrl = isSafeExternalMediaUrl(configuredVast)
+        ? configuredVast
+        : ADSTERRA_VAST_ENDPOINT;
       const impressionUrls: string[] = [];
+      const trackingEvents: Record<string, string[]> = {};
+      const clickTrackingUrls: string[] = [];
       let xml = '';
 
-      for (let hop = 0; hop < 2; hop += 1) {
+      const resolveVastUrl = (raw: string, base: string): string => {
+        const cleaned = extractVastCdataOrText(raw);
+        if (!cleaned) return '';
+        if (cleaned.startsWith('//')) return `https:${cleaned}`;
+        try {
+          return new URL(cleaned, base).toString();
+        } catch {
+          return cleaned;
+        }
+      };
+
+      for (let hop = 0; hop < 3; hop += 1) {
         if (!isSafeExternalMediaUrl(targetUrl)) {
-          res.json({ ad: null });
+          res.json({ ad: null, reason: 'unsafe_url' });
           return;
         }
         const upstream = await fetch(targetUrl, {
           headers: {
             Accept: 'application/xml, text/xml, */*',
+            'Accept-Language': String(req.headers['accept-language'] || 'en-US,en;q=0.9').slice(0, 120),
+            Referer: String(req.headers.referer || 'https://neliplay.online/').slice(0, 240),
             'User-Agent': String(req.headers['user-agent'] || 'Mozilla/5.0').slice(0, 240),
           },
-          signal: AbortSignal.timeout(3000),
+          signal: AbortSignal.timeout(4500),
         });
         if (!upstream.ok) {
-          res.json({ ad: null });
+          res.json({ ad: null, reason: `upstream_${upstream.status}` });
           return;
         }
         xml = await upstream.text();
-        if (!xml || xml.length > 300_000) {
-          res.json({ ad: null });
+        if (!xml || xml.length > 350_000) {
+          res.json({ ad: null, reason: 'empty_xml' });
           return;
         }
 
         const impMatches = xml.matchAll(/<Impression[^>]*>([\s\S]*?)<\/Impression>/gi);
         for (const m of impMatches) {
-          const url = extractVastCdataOrText(m[1] || '');
-          if (url && isSafeExternalMediaUrl(url) && impressionUrls.length < 6) {
+          const url = resolveVastUrl(m[1] || '', targetUrl);
+          if (url && isSafeExternalMediaUrl(url) && impressionUrls.length < 10) {
             impressionUrls.push(url);
           }
         }
 
+        const trkMatches = xml.matchAll(/<Tracking[^>]*event=["']([^"']+)["'][^>]*>([\s\S]*?)<\/Tracking>/gi);
+        for (const m of trkMatches) {
+          const ev = (m[1] || '').trim().toLowerCase();
+          const url = resolveVastUrl(m[2] || '', targetUrl);
+          if (ev && url && isSafeExternalMediaUrl(url)) {
+            if (!trackingEvents[ev]) trackingEvents[ev] = [];
+            if (trackingEvents[ev].length < 5) trackingEvents[ev].push(url);
+          }
+        }
+
+        const clickTrackMatches = xml.matchAll(/<ClickTracking[^>]*>([\s\S]*?)<\/ClickTracking>/gi);
+        for (const m of clickTrackMatches) {
+          const url = resolveVastUrl(m[1] || '', targetUrl);
+          if (url && isSafeExternalMediaUrl(url) && clickTrackingUrls.length < 5) {
+            clickTrackingUrls.push(url);
+          }
+        }
+
         const wrapperMatch = xml.match(/<VASTAdTagURI[^>]*>([\s\S]*?)<\/VASTAdTagURI>/i);
-        if (wrapperMatch && hop === 0) {
-          const nextUrl = extractVastCdataOrText(wrapperMatch[1] || '');
-          if (nextUrl && isSafeExternalMediaUrl(nextUrl) && nextUrl.startsWith('https://')) {
-            targetUrl = nextUrl;
+        if (wrapperMatch && hop < 2) {
+          const nextUrl = resolveVastUrl(wrapperMatch[1] || '', targetUrl);
+          if (nextUrl && isSafeExternalMediaUrl(nextUrl)) {
+            targetUrl = nextUrl.replace(/^http:\/\//i, 'https://');
             continue;
           }
         }
@@ -2544,39 +2580,56 @@ async function startServer() {
       const mediaMatches = Array.from(
         xml.matchAll(/<MediaFile([^>]*)>([\s\S]*?)<\/MediaFile>/gi)
       );
-      let mediaUrl = '';
+      const candidates: Array<{ url: string; score: number }> = [];
       for (const m of mediaMatches) {
         const attrs = m[1] || '';
-        const candidate = extractVastCdataOrText(m[2] || '');
+        const candidate = resolveVastUrl(m[2] || '', targetUrl);
         if (!candidate || !isSafeExternalMediaUrl(candidate)) continue;
-        if (/video\/mp4/i.test(attrs) || /\.mp4(\?|$)/i.test(candidate)) {
-          mediaUrl = candidate;
-          break;
-        }
-        if (!mediaUrl && /video\//i.test(attrs)) {
-          mediaUrl = candidate;
-        }
+        const isMp4 = /video\/mp4/i.test(attrs) || /\.mp4(\?|$)/i.test(candidate);
+        const isWebm = /video\/webm/i.test(attrs) || /\.webm(\?|$)/i.test(candidate);
+        if (!isMp4 && !isWebm && !/video\//i.test(attrs)) continue;
+        const bitrateMatch = attrs.match(/bitrate=["']?(\d+)/i);
+        const bitrate = bitrateMatch ? Number(bitrateMatch[1]) : 900;
+        const score = (isMp4 ? 1000 : isWebm ? 500 : 100) - Math.min(400, Math.abs(bitrate - 700) / 5);
+        candidates.push({ url: candidate.replace(/^http:\/\//i, 'https://'), score });
       }
+      candidates.sort((a, b) => b.score - a.score);
+      const mediaUrl = candidates[0]?.url || '';
 
       if (!mediaUrl) {
-        res.json({ ad: null });
+        res.json({ ad: null, reason: 'no_media' });
         return;
       }
 
       const clickMatch = xml.match(/<ClickThrough[^>]*>([\s\S]*?)<\/ClickThrough>/i);
-      const rawClick = clickMatch ? extractVastCdataOrText(clickMatch[1] || '') : '';
+      const rawClick = clickMatch ? resolveVastUrl(clickMatch[1] || '', targetUrl) : '';
       const clickThroughUrl = rawClick && isSafeExternalMediaUrl(rawClick) ? rawClick : null;
+
+      const skipAttr = xml.match(/<Linear[^>]*skipoffset=["']([^"']+)["']/i)?.[1];
+      let skipAfterSeconds = 5;
+      if (skipAttr) {
+        const hms = skipAttr.trim().match(/^(\d{2}):(\d{2}):(\d{2})/);
+        if (hms) {
+          skipAfterSeconds = Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+        } else {
+          const parsed = Number(skipAttr.replace(/[^\d.]/g, ''));
+          if (Number.isFinite(parsed) && parsed > 0) skipAfterSeconds = Math.round(parsed);
+        }
+      }
+      skipAfterSeconds = Math.min(8, Math.max(3, skipAfterSeconds));
 
       res.json({
         ad: {
           mediaUrl,
           clickThroughUrl,
           impressionUrls,
-          skipAfterSeconds: 5,
+          trackingEvents,
+          clickTrackingUrls,
+          skipAfterSeconds,
         },
       });
     } catch {
-      res.json({ ad: null });
+      res.json({ ad: null, reason: 'network_error' });
     }
   });
 
@@ -7252,6 +7305,26 @@ async function startServer() {
       appType: 'spa',
     });
 
+    const NO_CACHE_HTML_HEADERS = {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+      Pragma: 'no-cache',
+      Expires: '0',
+      Vary: 'Accept',
+      'Content-Signal': CONTENT_SIGNAL_POLICY,
+    };
+
+    app.get('/version.json', (_req, res) => {
+      res
+        .status(200)
+        .set({
+          'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+          Pragma: 'no-cache',
+          Expires: '0',
+        })
+        .json({ buildId: `dev-${process.pid}`, builtAt: new Date().toISOString() });
+    });
+
     app.get('*', async (req, res, next) => {
       if (
         req.path.startsWith('/api/') ||
@@ -7278,11 +7351,7 @@ async function startServer() {
         }
         res
           .status(200)
-          .set({
-            'Content-Type': 'text/html; charset=utf-8',
-            Vary: 'Accept',
-            'Content-Signal': CONTENT_SIGNAL_POLICY,
-          })
+          .set(NO_CACHE_HTML_HEADERS)
           .end(injectPageSeoIntoHtml(transformed, req));
       } catch (e) {
         next(e);
@@ -7292,7 +7361,27 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.resolve(__dirname, 'dist');
-    app.use(express.static(distDir, { index: false }));
+    const NO_CACHE_STATIC_RE =
+      /(?:^|\/)(?:index\.html|sw\.js|registerSW\.js|workbox-[^/]+\.js|version\.json|manifest\.webmanifest)$/i;
+    const HASHED_ASSET_RE = /\/assets\/[^/]+-[a-zA-Z0-9_-]{6,}\.(?:js|css|woff2?|png|jpe?g|webp|svg)$/i;
+
+    app.use(
+      express.static(distDir, {
+        index: false,
+        setHeaders: (res, filePath) => {
+          const normalized = filePath.replace(/\\/g, '/');
+          if (NO_CACHE_STATIC_RE.test(normalized)) {
+            res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+            res.setHeader('Pragma', 'no-cache');
+            res.setHeader('Expires', '0');
+          } else if (HASHED_ASSET_RE.test(normalized)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          } else {
+            res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+          }
+        },
+      })
+    );
     app.get('*', async (req, res) => {
       if (trySendMarkdownResponse(req, res)) {
         return;
@@ -7304,6 +7393,9 @@ async function startServer() {
           .status(200)
           .set({
             'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store, no-cache, must-revalidate, max-age=0',
+            Pragma: 'no-cache',
+            Expires: '0',
             Vary: 'Accept',
             'Content-Signal': CONTENT_SIGNAL_POLICY,
           })

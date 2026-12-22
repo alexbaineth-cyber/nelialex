@@ -1646,6 +1646,7 @@ export default function App() {
   if (isMobileViewport && !allowMobileWeb && !isInstalledApp) {
     return (
       <RegionProvider value={regionContextValue}>
+        <AdsterraSocialBarLoader />
         <MobileAppLanding
           catalog={enrichedCatalog}
           language={language}

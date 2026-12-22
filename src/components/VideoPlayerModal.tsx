@@ -57,7 +57,7 @@ import {
 import { NeliLogoMark, PosterVisual } from './BrandMark';
 import { TanzaniaPlayerOverlayAd } from './TanzaniaSponsorAd';
 import { useViewerRegion } from '../lib/regionContext';
-import { AdsterraVastPreRoll, canShowVastPreRollNow } from './AdsterraAds';
+import { AdsterraVastPreRoll } from './AdsterraAds';
 
 interface VideoPlayerModalProps {
   item: MediaItem;
@@ -250,9 +250,18 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 }) => {
   const t = UI_COPY[language].player;
   const { showAdsterraAds } = useViewerRegion();
-  const [vastActive, setVastActive] = useState<boolean>(
-    () => showAdsterraAds && canShowVastPreRollNow()
+  const [activeAdBreak, setActiveAdBreak] = useState<{
+    quarter: 0 | 1 | 2 | 3;
+    label: string;
+    nonce: number;
+  } | null>(() =>
+    showAdsterraAds
+      ? { quarter: 0, label: language === 'sw' ? 'Mwanzo' : 'Start', nonce: 1 }
+      : null
   );
+  const vastActive = Boolean(activeAdBreak);
+  const triggeredQuarterBreaksRef = useRef<Set<number>>(new Set());
+  const seededInitialBreaksRef = useRef<boolean>(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -420,7 +429,66 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     }
   }, [handlePlayerAdOnPlay, resolvedStream?.kind, showTanzaniaAds]);
 
-  // Pause main movie while optional VAST pre-roll is active
+  // Seed already-passed quarter breaks when resuming halfway through a video
+  useEffect(() => {
+    if (seededInitialBreaksRef.current || totalDurationSec < 120) return;
+    seededInitialBreaksRef.current = true;
+    if (initialTimeSec > 0) {
+      ([1, 2, 3] as const).forEach((q) => {
+        if (initialTimeSec >= totalDurationSec * (q * 0.25)) {
+          triggeredQuarterBreaksRef.current.add(q);
+        }
+      });
+    }
+  }, [initialTimeSec, totalDurationSec]);
+
+  // Reset ad breaks cleanly when switching movie or episode
+  const adBreakResetKeyRef = useRef(`${item.id}:${activeEpisodeId || ''}`);
+  useEffect(() => {
+    const nextKey = `${item.id}:${activeEpisodeId || ''}`;
+    if (adBreakResetKeyRef.current === nextKey) return;
+    adBreakResetKeyRef.current = nextKey;
+    triggeredQuarterBreaksRef.current.clear();
+    seededInitialBreaksRef.current = false;
+    if (showAdsterraAds) {
+      setActiveAdBreak({
+        quarter: 0,
+        label: language === 'sw' ? 'Mwanzo' : 'Start',
+        nonce: Date.now(),
+      });
+    } else {
+      setActiveAdBreak(null);
+    }
+  }, [item.id, activeEpisodeId, showAdsterraAds, language]);
+
+  const maybeTriggerQuarterAdBreak = useCallback(
+    (timeSec: number) => {
+      if (!showAdsterraAds || isMinimized || activeAdBreak) return;
+      if (!Number.isFinite(totalDurationSec) || totalDurationSec < 120) return;
+      for (const q of [1, 2, 3] as const) {
+        if (triggeredQuarterBreaksRef.current.has(q)) continue;
+        const cueSec = totalDurationSec * (q * 0.25);
+        if (timeSec >= cueSec && timeSec - cueSec <= 25) {
+          triggeredQuarterBreaksRef.current.add(q);
+          if (videoRef.current && !videoRef.current.paused) {
+            videoRef.current.pause();
+          }
+          setIsPlaying(false);
+          const mins = Math.floor(cueSec / 60);
+          const secs = Math.floor(cueSec % 60);
+          setActiveAdBreak({
+            quarter: q,
+            label: `${q * 25}% · ${mins}:${String(secs).padStart(2, '0')}`,
+            nonce: Date.now(),
+          });
+          return;
+        }
+      }
+    },
+    [showAdsterraAds, isMinimized, activeAdBreak, totalDurationSec]
+  );
+
+  // Pause main movie while any pre-roll or mid-roll quarter ad break is active
   useEffect(() => {
     if (!vastActive) return;
     if (videoRef.current && !videoRef.current.paused) {
@@ -429,7 +497,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   }, [vastActive]);
 
   const handleVastComplete = useCallback(() => {
-    setVastActive(false);
+    setActiveAdBreak(null);
     if (videoRef.current && videoRef.current.paused) {
       videoRef.current.play().catch(() => {});
     }
@@ -1905,8 +1973,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                     handlePlayerAdOnPlay();
                   }}
                   onTimeUpdate={(e) => {
-                    setCurrentTime(e.currentTarget.currentTime);
+                    const nextSec = e.currentTarget.currentTime;
+                    setCurrentTime(nextSec);
                     updateBufferFromVideo(e.currentTarget);
+                    maybeTriggerQuarterAdBreak(nextSec);
                     if (e.currentTarget.readyState >= 3 && isBuffering) {
                       setBufferPercent(100);
                       setIsBuffering(false);
@@ -2111,8 +2181,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               handlePlayerAdOnPlay();
             }}
             onTimeUpdate={(e) => {
-              setCurrentTime(e.currentTarget.currentTime);
+              const nextSec = e.currentTarget.currentTime;
+              setCurrentTime(nextSec);
               updateBufferFromVideo(e.currentTarget);
+              maybeTriggerQuarterAdBreak(nextSec);
               if (e.currentTarget.readyState >= 3 && isBuffering) {
                 setBufferPercent(100);
                 setIsBuffering(false);
@@ -2644,10 +2716,14 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           </div>
         )}
 
-        {/* Optional, skippable, 10m frequency-capped Adsterra VAST pre-roll */}
-        {!isMinimized && showAdsterraAds && vastActive && (
+        {/* Auto ad breaks at Start (0%) and every quarter (25%, 50%, 75%) with Skip button */}
+        {!isMinimized && showAdsterraAds && activeAdBreak && (
           <AdsterraVastPreRoll
-            enabled={vastActive && showAdsterraAds}
+            key={activeAdBreak.nonce}
+            enabled={Boolean(activeAdBreak) && showAdsterraAds}
+            ignoreCooldown={activeAdBreak.quarter > 0}
+            fallbackToBanner={true}
+            breakLabel={activeAdBreak.label}
             onComplete={handleVastComplete}
           />
         )}
@@ -3131,6 +3207,16 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             )}
             <div className="relative h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
               <div className="h-full bg-[#F41E83]" style={{ width: `${progressPercent}%` }} />
+              {showAdsterraAds &&
+                totalDurationSec >= 120 &&
+                ([25, 50, 75] as const).map((pct) => (
+                  <span
+                    key={pct}
+                    title={`Ad break (${pct}%)`}
+                    className="pointer-events-none absolute top-0 h-full w-[3px] -translate-x-1/2 bg-amber-400/95"
+                    style={{ left: `${pct}%` }}
+                  />
+                ))}
             </div>
             <input
               type="range"

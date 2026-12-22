@@ -21,6 +21,7 @@ import {
 import { UI_COPY } from '../data/translations';
 import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList } from '../data/catalog';
 import { MediaCard } from './MediaCard';
+import { AdsterraResponsiveLeaderboard } from './AdsterraAds';
 
 interface CastCategoryMeta {
   id: CastCategoryId;
@@ -697,6 +698,10 @@ export const CastDirectoryView: React.FC<CastDirectoryViewProps> = ({
           )}
         </div>
       )}
+
+      <AdsterraResponsiveLeaderboard
+        className="max-w-5xl mx-auto pt-6"
+      />
     </section>
   );
 };

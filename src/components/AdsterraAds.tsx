@@ -2,8 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ExternalLink, Volume2, VolumeX } from 'lucide-react';
 import { useViewerRegion } from '../lib/regionContext';
 
+const ENV_VAST_URL =
+  typeof import.meta !== 'undefined' &&
+  typeof import.meta.env?.VITE_ADSTERRA_VAST_URL === 'string'
+    ? import.meta.env.VITE_ADSTERRA_VAST_URL.trim()
+    : '';
+
 export const ADSTERRA_UNITS = {
   vastUrl:
+    ENV_VAST_URL ||
     'https://www.videosprofitnetwork.com/watch.xml?key=f20966c804af8dbd403cb04a34ba02e1',
   nativeScriptSrc:
     'https://bancadeltempoidea.org/21/fa00d4b93a73cdef94b621d2d6cab65a',
@@ -34,8 +41,8 @@ export const ADSTERRA_UNITS = {
 } as const;
 
 const VAST_COOLDOWN_KEY = 'neliplay_vast_last_shown_at';
-const VAST_COOLDOWN_MS = 10 * 60 * 1000; // Max 1 pre-roll every 10 minutes
-const SOCIAL_BAR_DELAY_MS = 4_000; // Short calm delay before loading Social Bar
+const VAST_COOLDOWN_MS = 3 * 60 * 1000; // Max 1 real VAST pre-roll every 3 minutes
+const SOCIAL_BAR_DELAY_MS = 2_500; // Fast calm delay so short visits also load Social Bar
 
 function isSafeHttpUrl(url?: string | null): url is string {
   if (!url) return false;
@@ -47,7 +54,29 @@ function isSafeHttpUrl(url?: string | null): url is string {
   }
 }
 
-function buildBannerSrcDoc(opts: {
+function normalizeVastUrl(raw: string | null | undefined, base: string): string {
+  const cleaned = (raw || '').trim();
+  if (!cleaned) return '';
+  if (cleaned.startsWith('//')) return `https:${cleaned}`;
+  try {
+    return new URL(cleaned, base).toString();
+  } catch {
+    return cleaned;
+  }
+}
+
+function fireTrackingPixel(url: string): void {
+  if (!isSafeHttpUrl(url) || typeof Image === 'undefined') return;
+  try {
+    const img = new Image();
+    img.referrerPolicy = 'no-referrer-when-downgrade';
+    img.src = url;
+  } catch {
+    // Ignore beacon errors
+  }
+}
+
+function buildBannerHtml(opts: {
   key: string;
   width: number;
   height: number;
@@ -86,6 +115,10 @@ function buildBannerSrcDoc(opts: {
 </html>`;
 }
 
+/**
+ * Mounts an Adsterra banner inside a same-origin blank iframe via contentDocument.write
+ * (no loading="lazy") so window.location.href keeps the real site domain instead of about:srcdoc.
+ */
 const AdsterraIframeUnit: React.FC<{
   title: string;
   width: number;
@@ -98,14 +131,38 @@ const AdsterraIframeUnit: React.FC<{
   };
   className?: string;
 }> = ({ title, width, height, unit, className = '' }) => {
-  const srcDoc = buildBannerSrcDoc(unit);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const writtenKeyRef = useRef<string>('');
+  const [fallbackSrcDoc, setFallbackSrcDoc] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    const iframe = iframeRef.current;
+    if (!iframe) return;
+    if (writtenKeyRef.current === unit.key) return;
+    const html = buildBannerHtml(unit);
+    try {
+      const doc = iframe.contentDocument || iframe.contentWindow?.document;
+      if (doc) {
+        doc.open();
+        doc.write(html);
+        doc.close();
+        writtenKeyRef.current = unit.key;
+        return;
+      }
+    } catch {
+      // Fall back to srcDoc if browser restricts contentDocument access
+    }
+    writtenKeyRef.current = unit.key;
+    setFallbackSrcDoc(html);
+  }, [unit]);
 
   return (
     <iframe
+      ref={iframeRef}
       title={title}
       width={width}
       height={height}
-      srcDoc={srcDoc}
+      srcDoc={fallbackSrcDoc}
       scrolling="no"
       referrerPolicy="no-referrer-when-downgrade"
       className={`border-0 bg-transparent overflow-hidden ${className}`}
@@ -156,8 +213,7 @@ export const AdsterraResponsiveLeaderboard: React.FC<{
 };
 
 /**
- * Single 300x250 Adsterra medium rectangle (ideal for Movie Details).
- * Placed in its own separate slot so it never collides with direct ads.
+ * Single 300x250 Adsterra medium rectangle (ideal for Movie Details & mid-page breaks).
  */
 export const AdsterraRectangle300x250: React.FC<{
   hidden?: boolean;
@@ -183,6 +239,48 @@ export const AdsterraRectangle300x250: React.FC<{
           height={ADSTERRA_UNITS.banner300x250.height}
           unit={ADSTERRA_UNITS.banner300x250}
         />
+      </div>
+    </section>
+  );
+};
+
+/**
+ * Dual Adsterra 300x250 row on desktop / single centered on mobile for higher viewability.
+ */
+export const AdsterraDualRectangle: React.FC<{
+  hidden?: boolean;
+  label?: string;
+  className?: string;
+}> = ({ hidden = false, label = 'Sponsored', className = '' }) => {
+  const { showAdsterraAds } = useViewerRegion();
+
+  if (hidden || !showAdsterraAds) return null;
+
+  return (
+    <section
+      aria-label="Sponsored advertisements"
+      className={`w-full flex flex-col items-center gap-1.5 ${className}`}
+    >
+      <span className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+        {label}
+      </span>
+      <div className="flex flex-wrap items-center justify-center gap-4">
+        <div className="flex items-center justify-center rounded-xl border border-white/8 bg-[#101017]/80 p-2 overflow-hidden">
+          <AdsterraIframeUnit
+            title="Advertisement 300x250 A"
+            width={ADSTERRA_UNITS.banner300x250.width}
+            height={ADSTERRA_UNITS.banner300x250.height}
+            unit={ADSTERRA_UNITS.banner300x250}
+          />
+        </div>
+        <div className="hidden md:flex items-center justify-center rounded-xl border border-white/8 bg-[#101017]/80 p-2 overflow-hidden">
+          <AdsterraIframeUnit
+            title="Advertisement 300x250 B"
+            width={ADSTERRA_UNITS.banner300x250.width}
+            height={ADSTERRA_UNITS.banner300x250.height}
+            unit={ADSTERRA_UNITS.banner300x250}
+          />
+        </div>
       </div>
     </section>
   );
@@ -277,6 +375,8 @@ interface VastAdPayload {
   mediaUrl: string;
   clickThroughUrl?: string | null;
   impressionUrls?: string[];
+  trackingEvents?: Record<string, string[]>;
+  clickTrackingUrls?: string[];
   skipAfterSeconds?: number;
 }
 
@@ -311,22 +411,46 @@ function parseSkipOffsetToSeconds(raw: string | null | undefined): number {
   return Number.isFinite(num) && num > 0 ? Math.round(num) : 5;
 }
 
+async function fetchXmlWithCookieFallback(
+  url: string,
+  signal: AbortSignal
+): Promise<Response | null> {
+  try {
+    const res = await fetch(url, {
+      mode: 'cors',
+      credentials: 'include',
+      referrerPolicy: 'no-referrer-when-downgrade',
+      headers: { Accept: 'application/xml, text/xml, */*' },
+      signal,
+    });
+    if (res.ok) return res;
+  } catch {
+    // Retry without credentials if CORS disallows credentialed wildcard origin
+  }
+  const res = await fetch(url, {
+    mode: 'cors',
+    credentials: 'omit',
+    referrerPolicy: 'no-referrer-when-downgrade',
+    headers: { Accept: 'application/xml, text/xml, */*' },
+    signal,
+  });
+  return res.ok ? res : null;
+}
+
 async function fetchVastDirectlyInBrowser(signal: AbortSignal): Promise<VastAdPayload | null> {
   if (typeof DOMParser === 'undefined') return null;
 
   let targetUrl: string = ADSTERRA_UNITS.vastUrl;
   const impressionUrls: string[] = [];
+  const trackingEvents: Record<string, string[]> = {};
+  const clickTrackingUrls: string[] = [];
 
-  for (let hop = 0; hop < 2; hop += 1) {
+  for (let hop = 0; hop < 3; hop += 1) {
     if (!isSafeHttpUrl(targetUrl)) return null;
-    const res = await fetch(targetUrl, {
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer-when-downgrade',
-      signal,
-    });
-    if (!res.ok) return null;
+    const res = await fetchXmlWithCookieFallback(targetUrl, signal);
+    if (!res) return null;
     const xmlText = await res.text();
-    if (!xmlText || xmlText.length > 300_000) return null;
+    if (!xmlText || xmlText.length > 350_000) return null;
 
     const parser = new DOMParser();
     const doc = parser.parseFromString(xmlText, 'application/xml');
@@ -334,35 +458,57 @@ async function fetchVastDirectlyInBrowser(signal: AbortSignal): Promise<VastAdPa
 
     const impNodes = Array.from(doc.querySelectorAll('Impression'));
     for (const node of impNodes) {
-      const impUrl = (node.textContent || '').trim();
-      if (isSafeHttpUrl(impUrl) && impressionUrls.length < 6) {
+      const impUrl = normalizeVastUrl(node.textContent, targetUrl);
+      if (isSafeHttpUrl(impUrl) && impressionUrls.length < 10) {
         impressionUrls.push(impUrl);
       }
     }
 
-    const wrapperUri = (doc.querySelector('VASTAdTagURI')?.textContent || '').trim();
-    if (wrapperUri && hop === 0 && isSafeHttpUrl(wrapperUri) && wrapperUri.startsWith('https://')) {
-      targetUrl = wrapperUri;
+    const trkNodes = Array.from(doc.querySelectorAll('Tracking'));
+    for (const node of trkNodes) {
+      const ev = (node.getAttribute('event') || '').trim().toLowerCase();
+      const trkUrl = normalizeVastUrl(node.textContent, targetUrl);
+      if (ev && isSafeHttpUrl(trkUrl)) {
+        if (!trackingEvents[ev]) trackingEvents[ev] = [];
+        if (trackingEvents[ev].length < 5) trackingEvents[ev].push(trkUrl);
+      }
+    }
+
+    const clickTrkNodes = Array.from(doc.querySelectorAll('ClickTracking'));
+    for (const node of clickTrkNodes) {
+      const cUrl = normalizeVastUrl(node.textContent, targetUrl);
+      if (isSafeHttpUrl(cUrl) && clickTrackingUrls.length < 5) {
+        clickTrackingUrls.push(cUrl);
+      }
+    }
+
+    const wrapperUri = normalizeVastUrl(doc.querySelector('VASTAdTagURI')?.textContent, targetUrl);
+    if (wrapperUri && hop < 2 && isSafeHttpUrl(wrapperUri)) {
+      targetUrl = wrapperUri.replace(/^http:\/\//i, 'https://');
       continue;
     }
 
     const mediaNodes = Array.from(doc.querySelectorAll('MediaFile'));
-    const playable =
-      mediaNodes.find((n) => {
-        const type = (n.getAttribute('type') || '').toLowerCase();
-        const url = (n.textContent || '').trim();
-        return isSafeHttpUrl(url) && (type.includes('mp4') || /\.mp4(\?|$)/i.test(url));
-      }) ||
-      mediaNodes.find((n) => {
-        const type = (n.getAttribute('type') || '').toLowerCase();
-        const url = (n.textContent || '').trim();
-        return isSafeHttpUrl(url) && (type.includes('webm') || /\.webm(\?|$)/i.test(url));
-      });
-
-    const mediaUrl = (playable?.textContent || '').trim();
+    const candidates: Array<{ url: string; score: number }> = [];
+    for (const n of mediaNodes) {
+      const type = (n.getAttribute('type') || '').toLowerCase();
+      const url = normalizeVastUrl(n.textContent, targetUrl);
+      if (!isSafeHttpUrl(url)) continue;
+      const isMp4 = type.includes('mp4') || /\.mp4(\?|$)/i.test(url);
+      const isWebm = type.includes('webm') || /\.webm(\?|$)/i.test(url);
+      const isVideo = isMp4 || isWebm || type.includes('video/');
+      if (!isVideo) continue;
+      const bitrate = Number(n.getAttribute('bitrate') || '900');
+      const score =
+        (isMp4 ? 1000 : isWebm ? 500 : 100) -
+        Math.min(400, Math.abs((Number.isFinite(bitrate) ? bitrate : 900) - 700) / 5);
+      candidates.push({ url: url.replace(/^http:\/\//i, 'https://'), score });
+    }
+    candidates.sort((a, b) => b.score - a.score);
+    const mediaUrl = candidates[0]?.url || '';
     if (!isSafeHttpUrl(mediaUrl)) return null;
 
-    const clickRaw = (doc.querySelector('ClickThrough')?.textContent || '').trim();
+    const clickRaw = normalizeVastUrl(doc.querySelector('ClickThrough')?.textContent, targetUrl);
     const linearNode = doc.querySelector('Linear');
     const skipAfterSeconds = Math.min(
       8,
@@ -373,6 +519,8 @@ async function fetchVastDirectlyInBrowser(signal: AbortSignal): Promise<VastAdPa
       mediaUrl,
       clickThroughUrl: isSafeHttpUrl(clickRaw) ? clickRaw : null,
       impressionUrls,
+      trackingEvents,
+      clickTrackingUrls,
       skipAfterSeconds,
     };
   }
@@ -381,30 +529,71 @@ async function fetchVastDirectlyInBrowser(signal: AbortSignal): Promise<VastAdPa
 }
 
 /**
- * Optional, skippable, frequency-capped (max 1 per 10 min) VAST pre-roll video ad.
- * Fetches directly from the visitor's browser FIRST so Adsterra sees real IP/region/referrer,
- * then falls back to /api/vast-ad if CORS blocks direct fetch.
+ * Skippable real VAST ad break (pre-roll at start & mid-roll every 25% of video duration).
+ * Fetches directly from the visitor's browser FIRST (with cookies + 3 wrapper hops) so Adsterra
+ * sees real IP/region/referrer, then falls back to /api/vast-ad if CORS blocks direct fetch.
+ * If VAST returns no fill (empty XML), seamlessly displays a skippable Sponsored Ad Break card
+ * powered by the real Adsterra 300x250 banner unit so every ad break works cleanly.
  */
 export const AdsterraVastPreRoll: React.FC<{
   enabled: boolean;
+  ignoreCooldown?: boolean;
+  fallbackToBanner?: boolean;
+  breakLabel?: string;
   onComplete: () => void;
-}> = ({ enabled, onComplete }) => {
+}> = ({
+  enabled,
+  ignoreCooldown = false,
+  fallbackToBanner = true,
+  breakLabel,
+  onComplete,
+}) => {
   const [ad, setAd] = useState<VastAdPayload | null>(null);
+  const [showBannerFallback, setShowBannerFallback] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(false);
   const [skipCountdown, setSkipCountdown] = useState<number>(5);
+  const [startedPlaying, setStartedPlaying] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const completedRef = useRef(false);
   const impressionFiredRef = useRef(false);
+  const firedEventsRef = useRef<Set<string>>(new Set());
 
-  const finish = () => {
+  const fireEvent = (payload: VastAdPayload | null, eventName: string) => {
+    if (!payload?.trackingEvents) return;
+    const key = eventName.toLowerCase();
+    if (firedEventsRef.current.has(key)) return;
+    const urls = payload.trackingEvents[key];
+    if (!urls || urls.length === 0) return;
+    firedEventsRef.current.add(key);
+    urls.forEach(fireTrackingPixel);
+  };
+
+  const finish = (reason: 'ended' | 'skip' | 'error' = 'ended') => {
     if (completedRef.current) return;
+    if (ad && reason === 'ended') fireEvent(ad, 'complete');
+    if (ad && reason === 'skip') fireEvent(ad, 'skip');
     completedRef.current = true;
     onComplete();
   };
 
+  const enterBannerFallbackOrFinish = () => {
+    if (fallbackToBanner) {
+      setAd(null);
+      setSkipCountdown(5);
+      setStartedPlaying(true);
+      setShowBannerFallback(true);
+    } else {
+      finish('error');
+    }
+  };
+
   useEffect(() => {
-    if (!enabled || !canShowVastPreRollNow()) {
-      finish();
+    if (!enabled) {
+      finish('error');
+      return;
+    }
+    if (!ignoreCooldown && !canShowVastPreRollNow()) {
+      enterBannerFallbackOrFinish();
       return;
     }
 
@@ -421,7 +610,10 @@ export const AdsterraVastPreRoll: React.FC<{
       }
       if (cancelled || controller.signal.aborted) return null;
       try {
-        const res = await fetch('/api/vast-ad', { signal: controller.signal });
+        const res = await fetch('/api/vast-ad', {
+          cache: 'no-store',
+          signal: controller.signal,
+        });
         if (!res.ok) return null;
         const json = (await res.json()) as { ad?: VastAdPayload | null };
         return json?.ad && isSafeHttpUrl(json.ad.mediaUrl) ? json.ad : null;
@@ -435,20 +627,19 @@ export const AdsterraVastPreRoll: React.FC<{
         window.clearTimeout(timeout);
         if (cancelled) return;
         if (nextAd && isSafeHttpUrl(nextAd.mediaUrl)) {
-          markVastPreRollShown();
           setSkipCountdown(
             typeof nextAd.skipAfterSeconds === 'number' && nextAd.skipAfterSeconds > 0
-              ? Math.min(8, Math.round(nextAd.skipAfterSeconds))
+              ? Math.min(8, Math.max(3, Math.round(nextAd.skipAfterSeconds)))
               : 5
           );
           setAd(nextAd);
         } else {
-          finish();
+          enterBannerFallbackOrFinish();
         }
       })
       .catch(() => {
         window.clearTimeout(timeout);
-        if (!cancelled) finish();
+        if (!cancelled) enterBannerFallbackOrFinish();
       });
 
     return () => {
@@ -457,67 +648,138 @@ export const AdsterraVastPreRoll: React.FC<{
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled]);
+  }, [enabled, ignoreCooldown]);
 
   useEffect(() => {
     if (!ad) return;
     const v = videoRef.current;
     if (v) {
       v.play().catch(() => {
-        // Browser blocked unmuted autoplay — retry muted so the ad actually plays
+        // Browser blocked unmuted autoplay — retry muted so the real ad actually plays
         setMuted(true);
         v.muted = true;
-        v.play().catch(() => finish());
+        v.play().catch(() => enterBannerFallbackOrFinish());
       });
     }
+    // Safety timeout: never freeze the user's movie if an ad MediaFile stalls before playing
+    const stallTimer = window.setTimeout(() => {
+      if (!videoRef.current || videoRef.current.readyState < 2 || videoRef.current.paused) {
+        enterBannerFallbackOrFinish();
+      }
+    }, 6500);
+    return () => window.clearTimeout(stallTimer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ad]);
 
   useEffect(() => {
-    if (!ad) return;
-    if (!impressionFiredRef.current && Array.isArray(ad.impressionUrls)) {
-      impressionFiredRef.current = true;
-      for (const impUrl of ad.impressionUrls.slice(0, 5)) {
-        if (isSafeHttpUrl(impUrl)) {
-          const img = new Image();
-          img.referrerPolicy = 'no-referrer';
-          img.src = impUrl;
-        }
-      }
-    }
+    if ((!ad && !showBannerFallback) || !startedPlaying) return;
     if (skipCountdown <= 0) return;
     const t = window.setTimeout(() => {
       setSkipCountdown((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => window.clearTimeout(t);
-  }, [ad, skipCountdown]);
+  }, [ad, showBannerFallback, startedPlaying, skipCountdown]);
+
+  if (showBannerFallback) {
+    return (
+      <div
+        className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#09090D]/95 backdrop-blur-md p-4"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex flex-col items-center gap-4 max-w-md w-full text-center">
+          <div className="flex items-center gap-2">
+            <span className="rounded bg-amber-400/20 border border-amber-400/40 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+              Sponsored Ad Break
+            </span>
+            {breakLabel && (
+              <span className="text-[11px] font-mono-tabular text-zinc-400">
+                {breakLabel}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center justify-center rounded-xl border border-white/12 bg-[#111119] p-3 shadow-2xl min-h-[266px] min-w-[316px] max-w-full overflow-hidden">
+            <AdsterraIframeUnit
+              title="Ad Break 300x250"
+              width={ADSTERRA_UNITS.banner300x250.width}
+              height={ADSTERRA_UNITS.banner300x250.height}
+              unit={ADSTERRA_UNITS.banner300x250}
+            />
+          </div>
+
+          <p className="text-xs text-zinc-400">
+            {skipCountdown > 0
+              ? `Your video resumes after this quick break · Skip in ${skipCountdown}s`
+              : 'Ready to continue watching'}
+          </p>
+
+          <button
+            type="button"
+            disabled={skipCountdown > 0}
+            onClick={() => finish('skip')}
+            className="rounded-lg bg-[#F41E83] hover:bg-[#e01977] disabled:bg-white/10 disabled:text-zinc-300 disabled:border-white/15 border border-transparent px-6 py-2.5 text-sm font-bold text-white transition-colors disabled:cursor-not-allowed min-w-[168px]"
+          >
+            {skipCountdown > 0 ? `Skip Ad in ${skipCountdown}s` : 'Skip Ad →'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (!ad) return null;
 
   const safeClickUrl = isSafeHttpUrl(ad.clickThroughUrl) ? ad.clickThroughUrl : null;
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black">
+    <div
+      className="absolute inset-0 z-50 flex items-center justify-center bg-black"
+      onClick={(e) => e.stopPropagation()}
+    >
       <video
         ref={videoRef}
         src={ad.mediaUrl}
         autoPlay
         playsInline
+        preload="auto"
         muted={muted}
-        onEnded={finish}
-        onError={finish}
+        onPlaying={() => {
+          if (!startedPlaying) {
+            setStartedPlaying(true);
+            markVastPreRollShown();
+          }
+          if (!impressionFiredRef.current && Array.isArray(ad.impressionUrls)) {
+            impressionFiredRef.current = true;
+            ad.impressionUrls.slice(0, 8).forEach(fireTrackingPixel);
+          }
+          fireEvent(ad, 'start');
+        }}
+        onTimeUpdate={(e) => {
+          const el = e.currentTarget;
+          if (!el.duration || !Number.isFinite(el.duration) || el.duration <= 0) return;
+          const pct = el.currentTime / el.duration;
+          if (pct >= 0.25) fireEvent(ad, 'firstquartile');
+          if (pct >= 0.5) fireEvent(ad, 'midpoint');
+          if (pct >= 0.75) fireEvent(ad, 'thirdquartile');
+        }}
+        onEnded={() => finish('ended')}
+        onError={() => enterBannerFallbackOrFinish()}
         className="h-full w-full object-contain bg-black"
       />
 
       <div className="absolute top-3 left-3 flex items-center gap-2">
         <span className="rounded bg-black/75 border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-zinc-200">
-          Ad
+          Ad{breakLabel ? ` · ${breakLabel}` : ''}
         </span>
         {safeClickUrl && (
           <a
             href={safeClickUrl}
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() => {
+              if (Array.isArray(ad.clickTrackingUrls)) {
+                ad.clickTrackingUrls.forEach(fireTrackingPixel);
+              }
+            }}
             className="inline-flex items-center gap-1 rounded bg-[#F41E83]/90 hover:bg-[#F41E83] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
           >
             <span>Learn More</span>
@@ -539,7 +801,7 @@ export const AdsterraVastPreRoll: React.FC<{
         <button
           type="button"
           disabled={skipCountdown > 0}
-          onClick={finish}
+          onClick={() => finish('skip')}
           className="rounded-lg bg-black/85 hover:bg-black border border-white/25 px-3.5 py-2 text-xs font-bold text-white transition-colors disabled:opacity-80 disabled:cursor-not-allowed"
         >
           {skipCountdown > 0 ? `Skip Ad in ${skipCountdown}s` : 'Skip Ad →'}

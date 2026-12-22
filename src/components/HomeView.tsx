@@ -47,6 +47,7 @@ import {
   TanzaniaShowcasePair,
 } from './TanzaniaSponsorAd';
 import {
+  AdsterraDualRectangle,
   AdsterraNativeBanner,
   AdsterraResponsiveLeaderboard,
 } from './AdsterraAds';
@@ -1022,6 +1023,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
           </HorizontalRail>
         )}
 
+        <AdsterraResponsiveLeaderboard
+          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
+        />
+
         {trendingTop.length > 0 && (
           <HorizontalRail
             title={t.sections.mostWatched}
@@ -1144,6 +1149,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             ))}
           </HorizontalRail>
         )}
+
+        <AdsterraDualRectangle
+          className="px-4 sm:px-6 lg:px-10 max-w-5xl mx-auto"
+        />
 
         {shortDramaItems.length > 0 && (
           <HorizontalRail

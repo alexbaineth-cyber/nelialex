@@ -9,6 +9,7 @@ import { AgeVerificationModal } from './AgeVerificationModal';
 import { MediaCard } from './MediaCard';
 import { CastCredit } from './BrandMark';
 import { trackSearchQuery } from '../lib/analytics';
+import { AdsterraResponsiveLeaderboard } from './AdsterraAds';
 
 type SearchTab = 'all' | 'movies' | 'series' | 'anime' | 'short_drama' | 'cast' | 'live';
 
@@ -756,6 +757,10 @@ export const SearchView: React.FC<SearchViewProps> = ({
           )}
         </div>
       )}
+
+      <AdsterraResponsiveLeaderboard
+        className="max-w-5xl mx-auto pt-6"
+      />
     </section>
   );
 };

@@ -417,6 +417,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         </div>
       </div>
 
+      <AdsterraResponsiveLeaderboard
+        className="max-w-5xl mx-auto"
+      />
+
       {loadingInitial && displayedItems.length === 0 ? (
         <div className="grid grid-cols-2 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3 sm:gap-4">
           {Array.from({ length: 16 }).map((_, idx) => (

@@ -42,6 +42,7 @@ import {
   useAgeVerification,
 } from '../lib/ageVerification';
 import { DesktopAppInfo, DesktopUpdateState } from '../types/desktop';
+import { AdsterraResponsiveLeaderboard } from './AdsterraAds';
 
 type AccountTab = 'list' | 'history' | 'downloads' | 'settings';
 
@@ -926,6 +927,10 @@ export const SavedView: React.FC<SavedViewProps> = ({
           onClose={() => setShowAgeModal(false)}
         />
       )}
+
+      <AdsterraResponsiveLeaderboard
+        className="max-w-5xl mx-auto pt-4"
+      />
     </section>
   );
 };

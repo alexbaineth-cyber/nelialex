@@ -23,6 +23,7 @@ import {
   parseCurrentDeepLinkTarget,
 } from '../lib/deepLink';
 import { TanzaniaBannerAdStrip, TanzaniaShowcasePair } from './TanzaniaSponsorAd';
+import { AdsterraResponsiveLeaderboard } from './AdsterraAds';
 
 interface GitHubLatestRelease {
   tagName: string | null;
@@ -582,6 +583,10 @@ export const MobileAppLanding: React.FC<MobileAppLandingProps> = ({
             />
           </div>
         )}
+
+        <AdsterraResponsiveLeaderboard
+          className="pt-2"
+        />
 
         {/* Bottom Prompt: Access Full Website on Desktop or Visit Website */}
         <section

@@ -10,7 +10,7 @@ import { CastCredit, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
 import { AppDownloadModal } from './AppDownloadModal';
 import { TanzaniaBannerAdStrip } from './TanzaniaSponsorAd';
-import { AdsterraRectangle300x250 } from './AdsterraAds';
+import { AdsterraRectangle300x250, AdsterraResponsiveLeaderboard } from './AdsterraAds';
 
 interface MovieDetailsViewProps {
   item: MediaItem;
@@ -838,6 +838,10 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             </div>
           </div>
         )}
+
+        <AdsterraResponsiveLeaderboard
+          className="max-w-5xl mx-auto pt-6"
+        />
       </section>
 
       {showAppDownloadModal && (
