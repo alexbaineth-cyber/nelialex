@@ -6,6 +6,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Play,
   QrCode,
   Smartphone,
   X,
@@ -13,6 +14,7 @@ import {
 import { LanguageCode, MediaItem } from '../types/media';
 import { PWAInstallButton } from './PWAInstallButton';
 import { getBestAppLaunchHref } from '../lib/deepLink';
+import { TrailerModal } from './TrailerModal';
 
 interface AppDownloadModalProps {
   item?: MediaItem;
@@ -55,6 +57,7 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
   const hasEpisodes = Boolean(item?.episodes && item.episodes.length > 0);
   const [copied, setCopied] = useState(false);
   const [qrMode, setQrMode] = useState<'apk' | 'watch'>('apk');
+  const [showTrailer, setShowTrailer] = useState(false);
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [releaseInfo, setReleaseInfo] = useState<GitHubLatestRelease>({
     tagName: null,
@@ -317,6 +320,17 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
                 </span>
               </a>
 
+              {appOnlyMode && item && (
+                <button
+                  type="button"
+                  onClick={() => setShowTrailer(true)}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-semibold text-zinc-200 transition-colors"
+                >
+                  <Play className="h-3.5 w-3.5 shrink-0 fill-current" />
+                  <span>{isSw ? 'Tazama Trailer Rasmi' : 'Watch Official Trailer'}</span>
+                </button>
+              )}
+
               {!appOnlyMode && (
                 <a
                   href={releaseInfo.releasesPageUrl}
@@ -394,6 +408,16 @@ export const AppDownloadModal: React.FC<AppDownloadModalProps> = ({
           </div>
         )}
       </div>
+
+      {showTrailer && item && (
+        <TrailerModal
+          item={item}
+          language={language}
+          onPlayMovie={() => setShowTrailer(false)}
+          onOpenDetails={() => setShowTrailer(false)}
+          onClose={() => setShowTrailer(false)}
+        />
+      )}
     </div>
   );
 };

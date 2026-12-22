@@ -33,6 +33,7 @@ import {
   SubtitlePref,
   VideoQualityPref,
 } from '../types/media';
+import { TimelineHoverPreview } from './TimelineHoverPreview';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from '../data/translations';
 import { trackContentWatchStart } from '../lib/analytics';
 import {
@@ -57,7 +58,12 @@ import {
 import { NeliLogoMark, PosterVisual } from './BrandMark';
 import { TanzaniaPlayerOverlayAd } from './TanzaniaSponsorAd';
 import { useViewerRegion } from '../lib/regionContext';
-import { AdsterraVastPreRoll } from './AdsterraAds';
+import {
+  AdBreakSettings,
+  AdsterraVastPreRoll,
+  fetchPublicAdConfig,
+  getSmartAdBreakPercentages,
+} from './AdsterraAds';
 
 interface VideoPlayerModalProps {
   item: MediaItem;
@@ -251,7 +257,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const t = UI_COPY[language].player;
   const { showAdsterraAds } = useViewerRegion();
   const [activeAdBreak, setActiveAdBreak] = useState<{
-    quarter: 0 | 1 | 2 | 3;
+    quarter: number;
     label: string;
     nonce: number;
   } | null>(() =>
@@ -259,9 +265,23 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
       ? { quarter: 0, label: language === 'sw' ? 'Mwanzo' : 'Start', nonce: 1 }
       : null
   );
+  const [adBreakSettings, setAdBreakSettings] = useState<AdBreakSettings | undefined>(undefined);
+  const [upcomingAdBreakCountdown, setUpcomingAdBreakCountdown] = useState<number | null>(null);
   const vastActive = Boolean(activeAdBreak);
   const triggeredQuarterBreaksRef = useRef<Set<number>>(new Set());
   const seededInitialBreaksRef = useRef<boolean>(false);
+  const introAutoSkippedRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!showAdsterraAds) return;
+    let alive = true;
+    fetchPublicAdConfig().then((cfg) => {
+      if (alive) setAdBreakSettings(cfg.settings);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [showAdsterraAds]);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
@@ -429,18 +449,23 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     }
   }, [handlePlayerAdOnPlay, resolvedStream?.kind, showTanzaniaAds]);
 
-  // Seed already-passed quarter breaks when resuming halfway through a video
+  const smartBreakPercentages = useMemo(
+    () => (showAdsterraAds ? getSmartAdBreakPercentages(totalDurationSec, adBreakSettings) : []),
+    [showAdsterraAds, totalDurationSec, adBreakSettings]
+  );
+
+  // Seed already-passed smart breaks when resuming halfway through a video
   useEffect(() => {
-    if (seededInitialBreaksRef.current || totalDurationSec < 120) return;
+    if (seededInitialBreaksRef.current || smartBreakPercentages.length === 0) return;
     seededInitialBreaksRef.current = true;
     if (initialTimeSec > 0) {
-      ([1, 2, 3] as const).forEach((q) => {
-        if (initialTimeSec >= totalDurationSec * (q * 0.25)) {
-          triggeredQuarterBreaksRef.current.add(q);
+      smartBreakPercentages.forEach((pct) => {
+        if (initialTimeSec >= totalDurationSec * (pct / 100)) {
+          triggeredQuarterBreaksRef.current.add(pct);
         }
       });
     }
-  }, [initialTimeSec, totalDurationSec]);
+  }, [initialTimeSec, totalDurationSec, smartBreakPercentages]);
 
   // Reset ad breaks cleanly when switching movie or episode
   const adBreakResetKeyRef = useRef(`${item.id}:${activeEpisodeId || ''}`);
@@ -450,6 +475,8 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     adBreakResetKeyRef.current = nextKey;
     triggeredQuarterBreaksRef.current.clear();
     seededInitialBreaksRef.current = false;
+    introAutoSkippedRef.current = false;
+    setUpcomingAdBreakCountdown(null);
     if (showAdsterraAds) {
       setActiveAdBreak({
         quarter: 0,
@@ -463,13 +490,21 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
 
   const maybeTriggerQuarterAdBreak = useCallback(
     (timeSec: number) => {
-      if (!showAdsterraAds || isMinimized || activeAdBreak) return;
-      if (!Number.isFinite(totalDurationSec) || totalDurationSec < 120) return;
-      for (const q of [1, 2, 3] as const) {
-        if (triggeredQuarterBreaksRef.current.has(q)) continue;
-        const cueSec = totalDurationSec * (q * 0.25);
+      if (!showAdsterraAds || isMinimized || activeAdBreak) {
+        setUpcomingAdBreakCountdown((prev) => (prev === null ? prev : null));
+        return;
+      }
+      if (smartBreakPercentages.length === 0 || !Number.isFinite(totalDurationSec)) {
+        setUpcomingAdBreakCountdown((prev) => (prev === null ? prev : null));
+        return;
+      }
+      let nextCountdown: number | null = null;
+      for (const pct of smartBreakPercentages) {
+        if (triggeredQuarterBreaksRef.current.has(pct)) continue;
+        const cueSec = totalDurationSec * (pct / 100);
         if (timeSec >= cueSec && timeSec - cueSec <= 25) {
-          triggeredQuarterBreaksRef.current.add(q);
+          triggeredQuarterBreaksRef.current.add(pct);
+          setUpcomingAdBreakCountdown(null);
           if (videoRef.current && !videoRef.current.paused) {
             videoRef.current.pause();
           }
@@ -477,15 +512,20 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           const mins = Math.floor(cueSec / 60);
           const secs = Math.floor(cueSec % 60);
           setActiveAdBreak({
-            quarter: q,
-            label: `${q * 25}% · ${mins}:${String(secs).padStart(2, '0')}`,
+            quarter: pct,
+            label: `${pct}% · ${mins}:${String(secs).padStart(2, '0')}`,
             nonce: Date.now(),
           });
           return;
         }
+        const remaining = cueSec - timeSec;
+        if (remaining > 0 && remaining <= 5) {
+          nextCountdown = Math.ceil(remaining);
+        }
       }
+      setUpcomingAdBreakCountdown((prev) => (prev === nextCountdown ? prev : nextCountdown));
     },
-    [showAdsterraAds, isMinimized, activeAdBreak, totalDurationSec]
+    [showAdsterraAds, isMinimized, activeAdBreak, totalDurationSec, smartBreakPercentages]
   );
 
   // Pause main movie while any pre-roll or mid-roll quarter ad break is active
@@ -786,7 +826,6 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         }
         const autoIntroSkipSec =
           item.adConfig?.hasEmbeddedAd &&
-          item.sourceProvider === 'hongniu' &&
           (item.adConfig.skipTargetSeconds || 0) > 0 &&
           (item.adConfig.skipTargetSeconds || 0) <= 45
             ? item.adConfig.skipTargetSeconds
@@ -800,6 +839,18 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         if (resumeTarget > 0) {
           video.currentTime = resumeTarget;
           pendingSeekSecRef.current = null;
+          if (
+            autoIntroSkipSec > 0 &&
+            resumeTarget === autoIntroSkipSec &&
+            !introAutoSkippedRef.current
+          ) {
+            introAutoSkippedRef.current = true;
+            showShortcutBadge(
+              language === 'sw'
+                ? `Intro imerukwa hadi 0:${String(Math.round(autoIntroSkipSec)).padStart(2, '0')}`
+                : `Skipped intro to 0:${String(Math.round(autoIntroSkipSec)).padStart(2, '0')}`
+            );
+          }
         }
         video.play().catch(() => {
           setIsPlaying(false);
@@ -2716,6 +2767,22 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           </div>
         )}
 
+        {/* 5-second countdown indicator before an upcoming mid-roll ad break */}
+        {!isMinimized && showAdsterraAds && !activeAdBreak && upcomingAdBreakCountdown !== null && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute top-16 sm:top-20 right-3 sm:right-6 z-40 inline-flex items-center gap-2 rounded-full border border-amber-400/45 bg-black/82 px-3.5 py-1.5 text-xs font-semibold text-amber-200 shadow-xl backdrop-blur-md"
+          >
+            <span className="h-2 w-2 rounded-full bg-amber-400 animate-pulse shrink-0" />
+            <span className="font-mono-tabular">
+              {language === 'sw'
+                ? `Tangazo baada ya ${upcomingAdBreakCountdown}s`
+                : `Ad break in ${upcomingAdBreakCountdown}s`}
+            </span>
+          </div>
+        )}
+
         {/* Auto ad breaks at Start (0%) and every quarter (25%, 50%, 75%) with Skip button */}
         {!isMinimized && showAdsterraAds && activeAdBreak && (
           <AdsterraVastPreRoll
@@ -3189,7 +3256,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
           }`}
         >
           <div
-            className="relative flex items-center py-1"
+            className="group/timeline relative flex items-center py-2"
             onMouseMove={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               const pct = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
@@ -3197,27 +3264,38 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
             }}
             onMouseLeave={() => setHoverTime(null)}
           >
-            {hoverTime && (
-              <div
-                className="pointer-events-none absolute -top-7 -translate-x-1/2 rounded bg-black/90 px-2 py-0.5 text-[11px] font-mono-tabular text-white"
-                style={{ left: `${hoverTime.pct}%` }}
-              >
-                {formatTimecode(hoverTime.sec)}
-              </div>
-            )}
-            <div className="relative h-1.5 w-full rounded-full bg-white/25 overflow-hidden">
-              <div className="h-full bg-[#F41E83]" style={{ width: `${progressPercent}%` }} />
-              {showAdsterraAds &&
-                totalDurationSec >= 120 &&
-                ([25, 50, 75] as const).map((pct) => (
-                  <span
-                    key={pct}
-                    title={`Ad break (${pct}%)`}
-                    className="pointer-events-none absolute top-0 h-full w-[3px] -translate-x-1/2 bg-amber-400/95"
-                    style={{ left: `${pct}%` }}
-                  />
-                ))}
+            <TimelineHoverPreview
+              hoverTime={hoverTime}
+              mediaUrl={effectiveMediaUrl}
+              isHtmlVideo={isHtmlVideo}
+              isHls={effectiveStreamKind === 'hls'}
+              fallbackImage={item.backdropImage || item.image}
+              smartBreakPercentages={smartBreakPercentages}
+              formatTimecode={formatTimecode}
+              language={language}
+            />
+            <div className="relative h-1.5 group-hover/timeline:h-2 w-full rounded-full bg-white/25 overflow-hidden transition-[height] duration-100">
+              {hoverTime && (
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-0 bg-white/30"
+                  style={{ width: `${hoverTime.pct}%` }}
+                />
+              )}
+              <div className="relative h-full bg-[#F41E83]" style={{ width: `${progressPercent}%` }} />
+              {smartBreakPercentages.map((pct) => (
+                <span
+                  key={pct}
+                  title={`Ad break (${pct}%)`}
+                  className="pointer-events-none absolute top-0 h-full w-[3px] -translate-x-1/2 bg-amber-400/95"
+                  style={{ left: `${pct}%` }}
+                />
+              ))}
             </div>
+            {/* Scrubber thumb dot */}
+            <div
+              className="pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#F41E83] ring-2 ring-white/90 shadow-md opacity-0 scale-75 group-hover/timeline:opacity-100 group-hover/timeline:scale-100 transition-all duration-100"
+              style={{ left: `${progressPercent}%` }}
+            />
             <input
               type="range"
               min={0}

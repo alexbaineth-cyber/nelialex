@@ -84,13 +84,13 @@ export const MediaCard: React.FC<MediaCardProps> = ({
     ? Math.max(1, Math.round((progress.durationSec - progress.currentTimeSec) / 60))
     : 0;
 
-  const { isSwahiliPriorityRegion } = useViewerRegion();
+  const { isSwahiliPriorityRegion, isSuperVip } = useViewerRegion();
   const audioBadge = getVideoAudioBadge(item, catalog, isSwahiliPriorityRegion);
   const showAudioTag = audioBadge.tone === 'dub' || audioBadge.tone === 'sw';
   const isAdult = isAdultThemeItem(item);
   const { verified: isAgeVerified } = useAgeVerification();
   const isLockedAdult = isAdult && !isAgeVerified;
-  const isAppOnly = isAppOnlyItem(item);
+  const isAppOnly = !isSuperVip && isAppOnlyItem(item);
 
   const handlePrimaryClick = () => {
     if (progress) {

@@ -17,6 +17,7 @@ import {
   Globe,
   Languages,
   Lock,
+  Megaphone,
   MessageCircle,
   Plus,
   Radio,
@@ -34,6 +35,8 @@ import {
 import { AdSkipConfig, ContentCategory, LanguageCode, MediaItem } from '../types/media';
 import { syncAppAnalyticsSnapshotToFirestore } from '../lib/firebase';
 import { ExternalAnalyticsCard } from './ExternalAnalyticsCard';
+import { SponsorAdsManagerCard } from './SponsorAdsManagerCard';
+import { getStoredAdminSessionToken, setStoredAdminSessionToken } from '../lib/superVip';
 
 interface CustomMovieDraft {
   id: string;
@@ -278,7 +281,7 @@ interface AdminPanelViewProps {
   onCatalogUpdated: () => Promise<void> | void;
 }
 
-type AdminTab = 'overview' | 'analytics' | 'catalogue' | 'hongniu' | 'translation' | 'publish' | 'android';
+type AdminTab = 'overview' | 'analytics' | 'sponsors' | 'catalogue' | 'hongniu' | 'translation' | 'publish' | 'android';
 
 function countryCodeToFlag(code?: string): string {
   const upper = (code || '').trim().toUpperCase();
@@ -339,8 +342,15 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Server-verified in-memory admin session token (never persisted to browser storage)
-  const [adminToken, setAdminToken] = useState<string | null>(null);
+  // Server-verified session admin token (sessionStorage only, enables Super VIP across app)
+  const [adminToken, setAdminTokenState] = useState<string | null>(() => {
+    const existing = getStoredAdminSessionToken();
+    return existing || null;
+  });
+  const setAdminToken = useCallback((token: string | null) => {
+    setAdminTokenState(token);
+    setStoredAdminSessionToken(token || '');
+  }, []);
   const [authChecking, setAuthChecking] = useState(true);
   const [passwordConfigured, setPasswordConfigured] = useState(true);
   const [loginEmail, setLoginEmail] = useState('');
@@ -785,6 +795,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const tabs: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
     { id: 'overview', label: 'Overview', icon: <Activity className="h-4 w-4" /> },
     { id: 'analytics', label: 'App & Ads Analytics', icon: <TrendingUp className="h-4 w-4" /> },
+    { id: 'sponsors', label: 'Sponsors & Ads', icon: <Megaphone className="h-4 w-4" /> },
     { id: 'catalogue', label: 'Catalogue & Skip-Ad', icon: <Film className="h-4 w-4" /> },
     { id: 'hongniu', label: 'Hongniu API & Sync', icon: <Database className="h-4 w-4" /> },
     { id: 'translation', label: 'Gemini & TMDB', icon: <Languages className="h-4 w-4" /> },
@@ -1033,6 +1044,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               ) : (
                 <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-sm text-zinc-300">
                   Sign in as admin to view live App (GA4), Unity Ads, and Adsterra analytics.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Dedicated Direct Sponsors, VAST Rotation & Smart Break Rules Tab */}
+          {activeTab === 'sponsors' && (
+            <div className="space-y-6">
+              {adminToken ? (
+                <SponsorAdsManagerCard adminToken={adminToken} />
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-sm text-zinc-300">
+                  Sign in as admin to manage sponsor campaigns and VAST rotation.
                 </div>
               )}
             </div>

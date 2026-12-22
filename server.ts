@@ -58,6 +58,15 @@ import {
   sanitizeAppOnlyForWeb,
 } from './server/app-only-policy.ts';
 import {
+  createSponsorAd,
+  deleteSponsorAd,
+  getPublicSponsorPayload,
+  loadSponsorAdsStore,
+  recordSponsorAdEvent,
+  updateAdSettings,
+  updateSponsorAd,
+} from './server/sponsor-ads-store.ts';
+import {
   getCrossLingualChineseTerms,
   matchesGenreFilter,
   normalizeSearchText,
@@ -2496,14 +2505,19 @@ async function startServer() {
   app.get('/api/vast-ad', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     try {
-      const configuredVast = (process.env.ADSTERRA_VAST_URL || '').trim().replace(/^["']|["']$/g, '');
-      let targetUrl = isSafeExternalMediaUrl(configuredVast)
-        ? configuredVast
-        : ADSTERRA_VAST_ENDPOINT;
-      const impressionUrls: string[] = [];
-      const trackingEvents: Record<string, string[]> = {};
-      const clickTrackingUrls: string[] = [];
-      let xml = '';
+      const store = loadSponsorAdsStore();
+      const envList = String(process.env.ADSTERRA_VAST_URLS || '')
+        .split(/[\n,;]+/)
+        .map((s) => s.trim().replace(/^["']|["']$/g, ''))
+        .filter(Boolean);
+      const envSingle = (process.env.ADSTERRA_VAST_URL || '').trim().replace(/^["']|["']$/g, '');
+      const tagPool = Array.from(
+        new Set(
+          [...envList, envSingle, ...store.backupVastUrls, ADSTERRA_VAST_ENDPOINT].filter((u) =>
+            isSafeExternalMediaUrl(u)
+          )
+        )
+      ).slice(0, 8);
 
       const resolveVastUrl = (raw: string, base: string): string => {
         const cleaned = extractVastCdataOrText(raw);
@@ -2516,121 +2530,143 @@ async function startServer() {
         }
       };
 
-      for (let hop = 0; hop < 3; hop += 1) {
-        if (!isSafeExternalMediaUrl(targetUrl)) {
-          res.json({ ad: null, reason: 'unsafe_url' });
-          return;
-        }
-        const upstream = await fetch(targetUrl, {
-          headers: {
-            Accept: 'application/xml, text/xml, */*',
-            'Accept-Language': String(req.headers['accept-language'] || 'en-US,en;q=0.9').slice(0, 120),
-            Referer: String(req.headers.referer || 'https://neliplay.online/').slice(0, 240),
-            'User-Agent': String(req.headers['user-agent'] || 'Mozilla/5.0').slice(0, 240),
-          },
-          signal: AbortSignal.timeout(4500),
-        });
-        if (!upstream.ok) {
-          res.json({ ad: null, reason: `upstream_${upstream.status}` });
-          return;
-        }
-        xml = await upstream.text();
-        if (!xml || xml.length > 350_000) {
-          res.json({ ad: null, reason: 'empty_xml' });
-          return;
+      const fetchSingleVastTag = async (initialUrl: string) => {
+        let targetUrl = initialUrl;
+        const impressionUrls: string[] = [];
+        const trackingEvents: Record<string, string[]> = {};
+        const clickTrackingUrls: string[] = [];
+        let xml = '';
+
+        for (let hop = 0; hop < 3; hop += 1) {
+          if (!isSafeExternalMediaUrl(targetUrl)) return null;
+          const upstream = await fetch(targetUrl, {
+            headers: {
+              Accept: 'application/xml, text/xml, */*',
+              'Accept-Language': String(req.headers['accept-language'] || 'en-US,en;q=0.9').slice(0, 120),
+              Referer: String(req.headers.referer || 'https://neliplay.online/').slice(0, 240),
+              'User-Agent': String(req.headers['user-agent'] || 'Mozilla/5.0').slice(0, 240),
+            },
+            signal: AbortSignal.timeout(4000),
+          });
+          if (!upstream.ok) return null;
+          xml = await upstream.text();
+          if (!xml || xml.length > 350_000) return null;
+
+          const impMatches = xml.matchAll(/<Impression[^>]*>([\s\S]*?)<\/Impression>/gi);
+          for (const m of impMatches) {
+            const url = resolveVastUrl(m[1] || '', targetUrl);
+            if (url && isSafeExternalMediaUrl(url) && impressionUrls.length < 10) {
+              impressionUrls.push(url);
+            }
+          }
+
+          const trkMatches = xml.matchAll(/<Tracking[^>]*event=["']([^"']+)["'][^>]*>([\s\S]*?)<\/Tracking>/gi);
+          for (const m of trkMatches) {
+            const ev = (m[1] || '').trim().toLowerCase();
+            const url = resolveVastUrl(m[2] || '', targetUrl);
+            if (ev && url && isSafeExternalMediaUrl(url)) {
+              if (!trackingEvents[ev]) trackingEvents[ev] = [];
+              if (trackingEvents[ev].length < 5) trackingEvents[ev].push(url);
+            }
+          }
+
+          const clickTrackMatches = xml.matchAll(/<ClickTracking[^>]*>([\s\S]*?)<\/ClickTracking>/gi);
+          for (const m of clickTrackMatches) {
+            const url = resolveVastUrl(m[1] || '', targetUrl);
+            if (url && isSafeExternalMediaUrl(url) && clickTrackingUrls.length < 5) {
+              clickTrackingUrls.push(url);
+            }
+          }
+
+          const wrapperMatch = xml.match(/<VASTAdTagURI[^>]*>([\s\S]*?)<\/VASTAdTagURI>/i);
+          if (wrapperMatch && hop < 2) {
+            const nextUrl = resolveVastUrl(wrapperMatch[1] || '', targetUrl);
+            if (nextUrl && isSafeExternalMediaUrl(nextUrl)) {
+              targetUrl = nextUrl.replace(/^http:\/\//i, 'https://');
+              continue;
+            }
+          }
+          break;
         }
 
-        const impMatches = xml.matchAll(/<Impression[^>]*>([\s\S]*?)<\/Impression>/gi);
-        for (const m of impMatches) {
-          const url = resolveVastUrl(m[1] || '', targetUrl);
-          if (url && isSafeExternalMediaUrl(url) && impressionUrls.length < 10) {
-            impressionUrls.push(url);
+        const mediaMatches = Array.from(
+          xml.matchAll(/<MediaFile([^>]*)>([\s\S]*?)<\/MediaFile>/gi)
+        );
+        const candidates: Array<{ url: string; score: number }> = [];
+        for (const m of mediaMatches) {
+          const attrs = m[1] || '';
+          const candidate = resolveVastUrl(m[2] || '', targetUrl);
+          if (!candidate || !isSafeExternalMediaUrl(candidate)) continue;
+          const isMp4 = /video\/mp4/i.test(attrs) || /\.mp4(\?|$)/i.test(candidate);
+          const isWebm = /video\/webm/i.test(attrs) || /\.webm(\?|$)/i.test(candidate);
+          if (!isMp4 && !isWebm && !/video\//i.test(attrs)) continue;
+          const bitrateMatch = attrs.match(/bitrate=["']?(\d+)/i);
+          const bitrate = bitrateMatch ? Number(bitrateMatch[1]) : 900;
+          const score = (isMp4 ? 1000 : isWebm ? 500 : 100) - Math.min(400, Math.abs(bitrate - 700) / 5);
+          candidates.push({ url: candidate.replace(/^http:\/\//i, 'https://'), score });
+        }
+        candidates.sort((a, b) => b.score - a.score);
+        const mediaUrl = candidates[0]?.url || '';
+        if (!mediaUrl) return null;
+
+        const clickMatch = xml.match(/<ClickThrough[^>]*>([\s\S]*?)<\/ClickThrough>/i);
+        const rawClick = clickMatch ? resolveVastUrl(clickMatch[1] || '', targetUrl) : '';
+        const clickThroughUrl = rawClick && isSafeExternalMediaUrl(rawClick) ? rawClick : null;
+
+        const skipAttr = xml.match(/<Linear[^>]*skipoffset=["']([^"']+)["']/i)?.[1];
+        let skipAfterSeconds = store.settings.skipAfterSeconds || 5;
+        if (skipAttr) {
+          const hms = skipAttr.trim().match(/^(\d{2}):(\d{2}):(\d{2})/);
+          if (hms) {
+            skipAfterSeconds = Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
+          } else {
+            const parsed = Number(skipAttr.replace(/[^\d.]/g, ''));
+            if (Number.isFinite(parsed) && parsed > 0) skipAfterSeconds = Math.round(parsed);
           }
         }
+        skipAfterSeconds = Math.min(10, Math.max(3, skipAfterSeconds));
 
-        const trkMatches = xml.matchAll(/<Tracking[^>]*event=["']([^"']+)["'][^>]*>([\s\S]*?)<\/Tracking>/gi);
-        for (const m of trkMatches) {
-          const ev = (m[1] || '').trim().toLowerCase();
-          const url = resolveVastUrl(m[2] || '', targetUrl);
-          if (ev && url && isSafeExternalMediaUrl(url)) {
-            if (!trackingEvents[ev]) trackingEvents[ev] = [];
-            if (trackingEvents[ev].length < 5) trackingEvents[ev].push(url);
-          }
-        }
-
-        const clickTrackMatches = xml.matchAll(/<ClickTracking[^>]*>([\s\S]*?)<\/ClickTracking>/gi);
-        for (const m of clickTrackMatches) {
-          const url = resolveVastUrl(m[1] || '', targetUrl);
-          if (url && isSafeExternalMediaUrl(url) && clickTrackingUrls.length < 5) {
-            clickTrackingUrls.push(url);
-          }
-        }
-
-        const wrapperMatch = xml.match(/<VASTAdTagURI[^>]*>([\s\S]*?)<\/VASTAdTagURI>/i);
-        if (wrapperMatch && hop < 2) {
-          const nextUrl = resolveVastUrl(wrapperMatch[1] || '', targetUrl);
-          if (nextUrl && isSafeExternalMediaUrl(nextUrl)) {
-            targetUrl = nextUrl.replace(/^http:\/\//i, 'https://');
-            continue;
-          }
-        }
-        break;
-      }
-
-      const mediaMatches = Array.from(
-        xml.matchAll(/<MediaFile([^>]*)>([\s\S]*?)<\/MediaFile>/gi)
-      );
-      const candidates: Array<{ url: string; score: number }> = [];
-      for (const m of mediaMatches) {
-        const attrs = m[1] || '';
-        const candidate = resolveVastUrl(m[2] || '', targetUrl);
-        if (!candidate || !isSafeExternalMediaUrl(candidate)) continue;
-        const isMp4 = /video\/mp4/i.test(attrs) || /\.mp4(\?|$)/i.test(candidate);
-        const isWebm = /video\/webm/i.test(attrs) || /\.webm(\?|$)/i.test(candidate);
-        if (!isMp4 && !isWebm && !/video\//i.test(attrs)) continue;
-        const bitrateMatch = attrs.match(/bitrate=["']?(\d+)/i);
-        const bitrate = bitrateMatch ? Number(bitrateMatch[1]) : 900;
-        const score = (isMp4 ? 1000 : isWebm ? 500 : 100) - Math.min(400, Math.abs(bitrate - 700) / 5);
-        candidates.push({ url: candidate.replace(/^http:\/\//i, 'https://'), score });
-      }
-      candidates.sort((a, b) => b.score - a.score);
-      const mediaUrl = candidates[0]?.url || '';
-
-      if (!mediaUrl) {
-        res.json({ ad: null, reason: 'no_media' });
-        return;
-      }
-
-      const clickMatch = xml.match(/<ClickThrough[^>]*>([\s\S]*?)<\/ClickThrough>/i);
-      const rawClick = clickMatch ? resolveVastUrl(clickMatch[1] || '', targetUrl) : '';
-      const clickThroughUrl = rawClick && isSafeExternalMediaUrl(rawClick) ? rawClick : null;
-
-      const skipAttr = xml.match(/<Linear[^>]*skipoffset=["']([^"']+)["']/i)?.[1];
-      let skipAfterSeconds = 5;
-      if (skipAttr) {
-        const hms = skipAttr.trim().match(/^(\d{2}):(\d{2}):(\d{2})/);
-        if (hms) {
-          skipAfterSeconds = Number(hms[1]) * 3600 + Number(hms[2]) * 60 + Number(hms[3]);
-        } else {
-          const parsed = Number(skipAttr.replace(/[^\d.]/g, ''));
-          if (Number.isFinite(parsed) && parsed > 0) skipAfterSeconds = Math.round(parsed);
-        }
-      }
-      skipAfterSeconds = Math.min(8, Math.max(3, skipAfterSeconds));
-
-      res.json({
-        ad: {
+        return {
           mediaUrl,
           clickThroughUrl,
           impressionUrls,
           trackingEvents,
           clickTrackingUrls,
           skipAfterSeconds,
-        },
-      });
+        };
+      };
+
+      for (const candidateTag of tagPool) {
+        try {
+          const ad = await fetchSingleVastTag(candidateTag);
+          if (ad) {
+            res.json({ ad, sourceTagCount: tagPool.length });
+            return;
+          }
+        } catch {
+          // Try next backup VAST tag in rotation
+        }
+      }
+
+      res.json({ ad: null, reason: 'empty_xml', sourceTagCount: tagPool.length });
     } catch {
       res.json({ ad: null, reason: 'network_error' });
     }
+  });
+
+  // Public sponsor ads + backup VAST tag URLs + smart ad-break settings
+  app.get('/api/sponsor-ads', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=120');
+    res.json(getPublicSponsorPayload());
+  });
+
+  // Track real direct sponsor impressions & clicks
+  app.post('/api/sponsor-ads/:id/event', (req, res) => {
+    const id = String(req.params.id || '').trim();
+    const typeRaw = String(req.body?.type || '').trim().toLowerCase();
+    const eventType = typeRaw === 'click' ? 'click' : 'impression';
+    const ok = id ? recordSponsorAdEvent(id, eventType) : false;
+    res.status(ok ? 200 : 404).json({ ok });
   });
 
   // --- Auto-Captions Translation & Track Generation Server (10 International Languages) ---
@@ -3114,6 +3150,27 @@ async function startServer() {
     return { authorized, adminEmail: expectedEmail };
   }
 
+  async function isRequestSuperVip(req: express.Request): Promise<boolean> {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+    const runtime = loadRuntimeAdminStore();
+    const expectedEmail = resolveAdminExpectedEmail(runtime);
+    const vipEmails = new Set<string>(
+      ['alexbaineth@gmail.com', OWNER_ADMIN_EMAIL, expectedEmail].filter(Boolean)
+    );
+
+    const adminSession = verifyAdminSessionToken(authHeader);
+    if (adminSession && vipEmails.has(adminSession.email)) {
+      return true;
+    }
+
+    const fbUser = await verifyFirebaseBearerToken(authHeader);
+    if (fbUser && fbUser.emailVerified && vipEmails.has(fbUser.email)) {
+      return true;
+    }
+    return false;
+  }
+
   function computeCatalogCounts(media: CatalogMediaRecord[]) {
     let movies = 0;
     let series = 0;
@@ -3503,6 +3560,12 @@ async function startServer() {
       await autoTranslateVisibleSlice([found], 1);
     }
     cleanEpisodesAndSubtitlesForItem(found as unknown as ServerMediaRecord);
+    const superVip = await isRequestSuperVip(req);
+    if (superVip) {
+      res.set('Cache-Control', 'no-store, private');
+      res.json({ item: { ...found, appOnly: false } });
+      return;
+    }
     res.json({ item: sanitizeAppOnlyForWeb(found) });
   });
 
@@ -4780,6 +4843,60 @@ async function startServer() {
     }
   });
 
+  // Admin Direct Sponsor Ads & Backup VAST Tag Rotation Manager
+  app.get('/api/admin/sponsor-ads', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(loadSponsorAdsStore());
+  });
+
+  app.post('/api/admin/sponsor-ads', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const result = createSponsorAd((req.body || {}) as Record<string, unknown>);
+    if ('error' in result) {
+      res.status(400).json(result);
+      return;
+    }
+    res.status(201).json({ ok: true, ad: result });
+  });
+
+  app.put('/api/admin/sponsor-ads/:id', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const result = updateSponsorAd(
+      String(req.params.id || ''),
+      (req.body || {}) as Record<string, unknown>
+    );
+    if ('error' in result) {
+      res.status(result.status || 400).json({ error: result.error });
+      return;
+    }
+    res.json({ ok: true, ad: result });
+  });
+
+  app.delete('/api/admin/sponsor-ads/:id', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const ok = deleteSponsorAd(String(req.params.id || ''));
+    if (!ok) {
+      res.status(404).json({ error: 'Sponsor ad not found.' });
+      return;
+    }
+    res.json({ ok: true });
+  });
+
+  app.put('/api/admin/ad-settings', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const updated = updateAdSettings({
+      backupVastUrls: req.body?.backupVastUrls,
+      settings: req.body?.settings,
+    });
+    res.json({ ok: true, store: updated });
+  });
+
   app.post('/api/admin/hongniu/health-check', async (req, res) => {
     const authCtx = await requireAdmin(req, res);
     if (!authCtx) return;
@@ -6041,10 +6158,14 @@ async function startServer() {
 
     const embedUrl = `${origin}/embed/${found.watchId}`;
     const watchUrl = `${origin}/watch/${found.watchId}?s=${found.shareId}`;
+    const superVip = await isRequestSuperVip(req);
+    if (superVip) {
+      res.set('Cache-Control', 'no-store, private');
+    }
     res.json({
       type: found.contentType || found.kind,
       provider: 'NeliPlay',
-      item: sanitizeAppOnlyForWeb(found),
+      item: superVip ? { ...found, appOnly: false } : sanitizeAppOnlyForWeb(found),
       watchUrl,
       embedUrl,
       metadata: {
@@ -7362,7 +7483,7 @@ async function startServer() {
   } else {
     const distDir = path.resolve(__dirname, 'dist');
     const NO_CACHE_STATIC_RE =
-      /(?:^|\/)(?:index\.html|sw\.js|registerSW\.js|workbox-[^/]+\.js|version\.json|manifest\.webmanifest)$/i;
+      /(?:^|\/)(?:index\.html|sw\.js|registerSW\.js|workbox-[^/]+\.js|version\.json|ads\.js|manifest\.webmanifest)$/i;
     const HASHED_ASSET_RE = /\/assets\/[^/]+-[a-zA-Z0-9_-]{6,}\.(?:js|css|woff2?|png|jpe?g|webp|svg)$/i;
 
     app.use(

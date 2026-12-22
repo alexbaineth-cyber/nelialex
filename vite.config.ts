@@ -67,6 +67,7 @@ export default defineConfig(() => {
         } as Record<string, unknown>,
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,svg,woff2}', 'pwa-*.png', 'apple-touch-icon.png'],
+          globIgnores: ['**/ads.js', '**/version.json'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
           cleanupOutdatedCaches: true,
           skipWaiting: true,
@@ -74,6 +75,7 @@ export default defineConfig(() => {
           navigateFallbackDenylist: [
             /^\/api\//,
             /^\/version\.json/,
+            /^\/ads\.js/,
             /^\/\.well-known\//,
             /^\/google.*\.html$/,
             /^\/sitemap\.xml$/,
@@ -83,7 +85,7 @@ export default defineConfig(() => {
           ],
           runtimeCaching: [
             {
-              urlPattern: /\/version\.json(\?.*)?$/i,
+              urlPattern: /\/(version\.json|ads\.js)(\?.*)?$/i,
               handler: 'NetworkOnly',
             },
             {

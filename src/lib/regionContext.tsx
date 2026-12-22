@@ -1,12 +1,12 @@
 import React, { createContext, useContext } from 'react';
 import { LanguageCode } from '../types/media';
-import { isTanzaniaCountry } from '../data/tanzaniaAds';
 
 export interface ViewerRegionInfo {
   countryCode: string | null;
   countryName: string | null;
   language: LanguageCode | null;
   regionResolved?: boolean;
+  isSuperVip?: boolean;
 }
 
 /**
@@ -28,6 +28,7 @@ interface RegionContextValue extends ViewerRegionInfo {
   isSwahiliPriorityRegion: boolean;
   regionResolved: boolean;
   showAdsterraAds: boolean;
+  isSuperVip: boolean;
 }
 
 const RegionContext = createContext<RegionContextValue>({
@@ -37,6 +38,7 @@ const RegionContext = createContext<RegionContextValue>({
   isSwahiliPriorityRegion: false,
   regionResolved: false,
   showAdsterraAds: false,
+  isSuperVip: false,
 });
 
 export const RegionProvider: React.FC<{
@@ -48,12 +50,13 @@ export const RegionProvider: React.FC<{
     value.countryName
   );
   const regionResolved = Boolean(value.regionResolved);
-  // Keep Adsterra/VAST enabled in all regions (placed in separate slots from Classic Brand TZ direct ads)
-  const showAdsterraAds = true;
+  const isSuperVip = Boolean(value.isSuperVip);
+  // Super VIP (alexbaineth@gmail.com / admin) never sees any ads anywhere
+  const showAdsterraAds = !isSuperVip;
 
   return (
     <RegionContext.Provider
-      value={{ ...value, isSwahiliPriorityRegion, regionResolved, showAdsterraAds }}
+      value={{ ...value, isSwahiliPriorityRegion, regionResolved, showAdsterraAds, isSuperVip }}
     >
       {children}
     </RegionContext.Provider>

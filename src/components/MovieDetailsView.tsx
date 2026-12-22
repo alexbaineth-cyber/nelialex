@@ -137,7 +137,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
     };
   }, [item]);
 
-  const { isSwahiliPriorityRegion } = useViewerRegion();
+  const { isSwahiliPriorityRegion, isSuperVip } = useViewerRegion();
 
   const audioOptions = useMemo(() => {
     const opts = resolveAudioOptionsForItem(enrichedItem, catalog);
@@ -505,7 +505,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   </div>
                 )}
 
-                {isAppOnlyItem(enrichedItem) && (
+                {!isSuperVip && isAppOnlyItem(enrichedItem) && (
                   <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
                     <Lock className="h-3.5 w-3.5 shrink-0" />
                     <span>
@@ -517,7 +517,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 )}
 
                 <div className="pt-2 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3">
-                  {isAppOnlyItem(enrichedItem) ? (
+                  {!isSuperVip && isAppOnlyItem(enrichedItem) ? (
                     <button
                       type="button"
                       onClick={() => setShowAppDownloadModal(true)}
@@ -550,7 +550,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     <span className="truncate">{isSaved ? t.savedInList : t.addToList}</span>
                   </button>
 
-                  {!isAppOnlyItem(enrichedItem) && (
+                  {(isSuperVip || !isAppOnlyItem(enrichedItem)) && (
                     <button
                       type="button"
                       onClick={() => setShowAppDownloadModal(true)}
@@ -579,7 +579,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     <span>{t.share}</span>
                   </button>
 
-                  {!isAppOnlyItem(enrichedItem) && (
+                  {(isSuperVip || !isAppOnlyItem(enrichedItem)) && (
                     <button
                       type="button"
                       onClick={() => onShare(enrichedItem, 'embed')}
@@ -850,7 +850,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
           language={language}
           isSaved={isSaved}
           onToggleSave={onToggleSave}
-          appOnlyMode={isAppOnlyItem(enrichedItem)}
+          appOnlyMode={!isSuperVip && isAppOnlyItem(enrichedItem)}
           onClose={() => setShowAppDownloadModal(false)}
         />
       )}

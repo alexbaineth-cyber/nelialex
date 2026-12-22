@@ -352,7 +352,8 @@ export const EmbedPlayerView: React.FC = () => {
     };
   }, [routeInfo.epParam, routeInfo.isLive, routeInfo.token]);
 
-  const { isSwahiliPriorityRegion } = useViewerRegion();
+  const { isSwahiliPriorityRegion, isSuperVip } = useViewerRegion();
+  const effectiveShowTanzaniaAds = !isSuperVip && showTanzaniaAds;
 
   const audioOptions = useMemo(() => {
     if (!hydratedItem) return [];
@@ -797,7 +798,7 @@ export const EmbedPlayerView: React.FC = () => {
         !isPlaying &&
         !isBuffering &&
         !streamError &&
-        !(showTanzaniaAds && playerAdVisible) && (
+        !(effectiveShowTanzaniaAds && playerAdVisible) && (
           <button
             type="button"
             onClick={(e) => {
@@ -812,7 +813,7 @@ export const EmbedPlayerView: React.FC = () => {
         )}
 
       {/* Tanzania-Only In-Player Showcase Ad: centered when paused; corner on initial play */}
-      {showTanzaniaAds && playerAdVisible && (
+      {effectiveShowTanzaniaAds && playerAdVisible && (
         !isPlaying ? (
           <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-4">
             <TanzaniaPlayerOverlayAd

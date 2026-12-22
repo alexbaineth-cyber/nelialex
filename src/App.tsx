@@ -16,6 +16,13 @@ import { isTanzaniaCountry } from './data/tanzaniaAds';
 import { RegionProvider } from './lib/regionContext';
 import { isAppOnlyItem } from './lib/appOnly';
 import { AdsterraSocialBarLoader } from './components/AdsterraAds';
+import { AdBlockGate } from './components/AdBlockGate';
+import {
+  getStoredAdminSessionToken,
+  getSuperVipAuthToken,
+  isSuperVipUser,
+  subscribeVipSessionChange,
+} from './lib/superVip';
 import {
   AudioTrackOption,
   CastMember,
@@ -1472,19 +1479,43 @@ export default function App() {
     window.neliplayDesktop?.setPlaybackActive?.(Boolean(playerState));
   }, [playerState]);
 
+  // Super VIP session sync (alexbaineth@gmail.com / admin email / verified admin session token)
+  const [adminVipTick, setAdminVipTick] = useState(0);
+  useEffect(() => {
+    return subscribeVipSessionChange(() => setAdminVipTick((t) => t + 1));
+  }, []);
+  const isSuperVip = useMemo(
+    () => isSuperVipUser(user?.email, Boolean(getStoredAdminSessionToken())),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user?.email, adminVipTick]
+  );
+
   // Dual-audio check + lazy full-episode hydration (saves multi-MB catalog payloads for large user traffic)
   const handleOpenPlay = useCallback(
     async (item: MediaItem, episodeId?: string) => {
-      if (isAppOnlyItem(item)) {
+      if (!isSuperVip && isAppOnlyItem(item)) {
         setAppOnlyModalItem(item);
         return;
       }
       const startPlayback = async () => {
         let playableItem = item;
-        if ((item.totalEpisodes || 0) > (item.episodes?.length || 0)) {
+        const needsSuperVipUnlock =
+          isSuperVip && (isAppOnlyItem(item) || !item.streamUrl);
+        if (
+          needsSuperVipUnlock ||
+          (item.totalEpisodes || 0) > (item.episodes?.length || 0)
+        ) {
           try {
             const token = item.watchId || item.id;
-            const res = await fetch(`/api/catalog/item/${encodeURIComponent(token)}`);
+            const headers: Record<string, string> = {};
+            if (isSuperVip) {
+              const vipToken = await getSuperVipAuthToken(user);
+              if (vipToken) headers.Authorization = `Bearer ${vipToken}`;
+            }
+            const res = await fetch(`/api/catalog/item/${encodeURIComponent(token)}`, {
+              headers,
+              cache: isSuperVip ? 'no-store' : 'default',
+            });
             if (res.ok) {
               const payload = (await res.json()) as {
                 item?: Parameters<typeof hydrateMediaList>[0][0];
@@ -1498,7 +1529,7 @@ export default function App() {
             // Fall back to existing preview episode list if offline/error
           }
         }
-        if (isAppOnlyItem(playableItem)) {
+        if (!isSuperVip && isAppOnlyItem(playableItem)) {
           setAppOnlyModalItem(playableItem);
           return;
         }
@@ -1536,7 +1567,7 @@ export default function App() {
         void startPlayback();
       });
     },
-    [catalog, runWithAgeCheck, watchProgress]
+    [catalog, isSuperVip, runWithAgeCheck, user, watchProgress]
   );
 
   const handleSaveProgress = useCallback(
@@ -1623,13 +1654,13 @@ export default function App() {
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
   const showTanzaniaAds = useMemo(
-    () => isTanzaniaCountry(detectedRegion.countryCode, detectedRegion.countryName),
-    [detectedRegion.countryCode, detectedRegion.countryName]
+    () => !isSuperVip && isTanzaniaCountry(detectedRegion.countryCode, detectedRegion.countryName),
+    [detectedRegion.countryCode, detectedRegion.countryName, isSuperVip]
   );
 
   const regionContextValue = useMemo(
-    () => ({ ...detectedRegion, regionResolved }),
-    [detectedRegion, regionResolved]
+    () => ({ ...detectedRegion, regionResolved, isSuperVip }),
+    [detectedRegion, isSuperVip, regionResolved]
   );
 
   // Standalone Embeddable Player (/embed/:token or /embed/live/:token) — zero shell chrome, bypasses mobile gate & splash
@@ -1646,6 +1677,7 @@ export default function App() {
   if (isMobileViewport && !allowMobileWeb && !isInstalledApp) {
     return (
       <RegionProvider value={regionContextValue}>
+        <AdBlockGate language={language} />
         <AdsterraSocialBarLoader />
         <MobileAppLanding
           catalog={enrichedCatalog}
@@ -1663,6 +1695,7 @@ export default function App() {
 
   return (
     <RegionProvider value={regionContextValue}>
+    <AdBlockGate language={language} />
     <AdsterraSocialBarLoader
       disabled={Boolean(playerState)}
     />
