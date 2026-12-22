@@ -60,11 +60,33 @@ interface UnityAdsData {
   message: string;
 }
 
+interface AdsterraAdsData {
+  status: 'connected' | 'not_configured' | 'error';
+  totals: {
+    revenueUsd: number;
+    impressions: number;
+    clicks: number;
+    ctrPct: number;
+    cpmUsd: number;
+  } | null;
+  daily: Array<{
+    date: string;
+    revenueUsd: number;
+    impressions: number;
+    clicks: number;
+    ctrPct: number;
+    cpmUsd: number;
+  }>;
+  missingSecrets: string[];
+  message: string;
+}
+
 interface ExternalAnalyticsResponse {
   fetchedAt: string;
   rangeDays: number;
   ga4: Ga4Data;
   unityAds: UnityAdsData;
+  adsterra: AdsterraAdsData;
 }
 
 interface ExternalAnalyticsCardProps {
@@ -126,6 +148,10 @@ export const ExternalAnalyticsCard: React.FC<ExternalAnalyticsCardProps> = ({
     0.01,
     ...(data?.unityAds.daily.map((d) => d.revenueUsd) || [0])
   );
+  const adsterraMaxDaily = Math.max(
+    0.01,
+    ...(data?.adsterra?.daily.map((d) => d.revenueUsd) || [0])
+  );
 
   const renderStatus = (status: 'connected' | 'not_configured' | 'error') => {
     if (status === 'connected') {
@@ -157,7 +183,7 @@ export const ExternalAnalyticsCard: React.FC<ExternalAnalyticsCardProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display text-sm sm:text-base font-bold text-white">
-            Connected App Analytics &amp; Unity Ads Revenue
+            Connected App, Unity Ads &amp; Adsterra Analytics
           </h2>
           <p className="text-[11px] text-zinc-400">
             Fetched securely on the server using environment secrets — keys are never exposed in the browser.
@@ -197,6 +223,47 @@ export const ExternalAnalyticsCard: React.FC<ExternalAnalyticsCardProps> = ({
       {error && (
         <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
           {error}
+        </div>
+      )}
+
+      {data && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="rounded-xl border border-sky-500/20 bg-sky-500/8 px-4 py-3">
+            <p className="text-[11px] font-medium text-sky-200/80">
+              App Active Users ({data.rangeDays}d)
+            </p>
+            <p className="mt-0.5 font-mono-tabular text-xl font-extrabold text-white">
+              {data.ga4.status === 'connected' && data.ga4.totals
+                ? data.ga4.totals.activeUsers.toLocaleString()
+                : '—'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/8 px-4 py-3">
+            <p className="text-[11px] font-medium text-emerald-200/80">
+              Unity Ads + Adsterra ({data.rangeDays}d)
+            </p>
+            <p className="mt-0.5 font-mono-tabular text-xl font-extrabold text-emerald-300">
+              {data.unityAds.status === 'connected' || data.adsterra?.status === 'connected'
+                ? `$${(
+                    (data.unityAds.totals?.revenueUsd || 0) +
+                    (data.adsterra?.totals?.revenueUsd || 0)
+                  ).toFixed(2)}`
+                : '—'}
+            </p>
+          </div>
+          <div className="rounded-xl border border-[#F41E83]/20 bg-[#F41E83]/8 px-4 py-3">
+            <p className="text-[11px] font-medium text-pink-200/80">
+              Combined Ad Impressions ({data.rangeDays}d)
+            </p>
+            <p className="mt-0.5 font-mono-tabular text-xl font-extrabold text-white">
+              {data.unityAds.status === 'connected' || data.adsterra?.status === 'connected'
+                ? (
+                    (data.unityAds.totals?.impressions || 0) +
+                    (data.adsterra?.totals?.impressions || 0)
+                  ).toLocaleString()
+                : '—'}
+            </p>
+          </div>
         </div>
       )}
 
@@ -435,6 +502,112 @@ export const ExternalAnalyticsCard: React.FC<ExternalAnalyticsCardProps> = ({
               {data?.unityAds.missingSecrets && data.unityAds.missingSecrets.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {data.unityAds.missingSecrets.map((name) => (
+                    <code
+                      key={name}
+                      className="rounded bg-white/8 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-300"
+                    >
+                      {name}
+                    </code>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Adsterra Publisher Stats */}
+        <div className="rounded-xl border border-white/10 bg-[#12121A] p-5 space-y-4 xl:col-span-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#F41E83]/15 text-[#F41E83] border border-[#F41E83]/25">
+                <DollarSign className="h-4.5 w-4.5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="font-display text-sm font-bold text-white truncate">
+                  Adsterra Publisher Analytics
+                </h3>
+                <p className="text-[11px] text-zinc-400 truncate">
+                  Live web banner, native, social bar &amp; VAST earnings
+                </p>
+              </div>
+            </div>
+            {data?.adsterra && renderStatus(data.adsterra.status)}
+          </div>
+
+          {!data && loading ? (
+            <p className="text-xs text-zinc-400">Loading Adsterra report…</p>
+          ) : data?.adsterra?.status === 'connected' && data.adsterra.totals ? (
+            <>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                {[
+                  {
+                    label: `Revenue (${data.rangeDays}d)`,
+                    value: `$${data.adsterra.totals.revenueUsd.toFixed(2)}`,
+                    tone: 'text-emerald-300',
+                  },
+                  {
+                    label: 'CPM',
+                    value: `$${data.adsterra.totals.cpmUsd.toFixed(2)}`,
+                    tone: 'text-sky-300',
+                  },
+                  {
+                    label: 'CTR',
+                    value: `${data.adsterra.totals.ctrPct.toFixed(2)}%`,
+                    tone: 'text-white',
+                  },
+                  {
+                    label: 'Impressions',
+                    value: data.adsterra.totals.impressions.toLocaleString(),
+                    tone: 'text-[#F41E83]',
+                  },
+                  {
+                    label: 'Clicks',
+                    value: data.adsterra.totals.clicks.toLocaleString(),
+                    tone: 'text-zinc-200',
+                  },
+                ].map((metric) => (
+                  <div
+                    key={metric.label}
+                    className="rounded-lg border border-white/8 bg-[#0D0D14] px-3 py-2.5"
+                  >
+                    <p className="text-[10px] text-zinc-400 truncate">{metric.label}</p>
+                    <p className={`mt-0.5 font-mono-tabular text-base font-bold ${metric.tone}`}>
+                      {metric.value}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {data.adsterra.daily.length > 0 && (
+                <div className="space-y-1.5">
+                  <p className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">
+                    Daily Revenue (USD)
+                  </p>
+                  <div className="flex h-16 items-end gap-1 rounded-lg border border-white/8 bg-[#0D0D14] p-2">
+                    {data.adsterra.daily.slice(-21).map((row) => {
+                      const heightPct = Math.max(
+                        6,
+                        Math.round((row.revenueUsd / adsterraMaxDaily) * 100)
+                      );
+                      return (
+                        <div
+                          key={row.date}
+                          title={`${row.date}: $${row.revenueUsd.toFixed(2)} · ${row.impressions.toLocaleString()} impressions`}
+                          className="flex-1 rounded-t bg-[#F41E83]/75 hover:bg-[#F41E83] transition-colors"
+                          style={{ height: `${heightPct}%` }}
+                        />
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="rounded-lg border border-white/10 bg-[#0D0D14] p-3.5 space-y-2 text-xs text-zinc-300">
+              <p>{data?.adsterra?.message || 'Adsterra Analytics is not connected yet.'}</p>
+              {data?.adsterra?.missingSecrets && data.adsterra.missingSecrets.length > 0 && (
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {data.adsterra.missingSecrets.map((name) => (
                     <code
                       key={name}
                       className="rounded bg-white/8 px-2 py-0.5 font-mono-tabular text-[11px] text-amber-300"

@@ -278,7 +278,7 @@ interface AdminPanelViewProps {
   onCatalogUpdated: () => Promise<void> | void;
 }
 
-type AdminTab = 'overview' | 'catalogue' | 'hongniu' | 'translation' | 'publish' | 'android';
+type AdminTab = 'overview' | 'analytics' | 'catalogue' | 'hongniu' | 'translation' | 'publish' | 'android';
 
 function countryCodeToFlag(code?: string): string {
   const upper = (code || '').trim().toUpperCase();
@@ -783,7 +783,8 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   const tStats = dashboard?.translationStats;
 
   const tabs: { id: AdminTab; label: string; icon: React.ReactNode }[] = [
-    { id: 'overview', label: 'Overview & Analytics', icon: <Activity className="h-4 w-4" /> },
+    { id: 'overview', label: 'Overview', icon: <Activity className="h-4 w-4" /> },
+    { id: 'analytics', label: 'App & Ads Analytics', icon: <TrendingUp className="h-4 w-4" /> },
     { id: 'catalogue', label: 'Catalogue & Skip-Ad', icon: <Film className="h-4 w-4" /> },
     { id: 'hongniu', label: 'Hongniu API & Sync', icon: <Database className="h-4 w-4" /> },
     { id: 'translation', label: 'Gemini & TMDB', icon: <Languages className="h-4 w-4" /> },
@@ -1023,6 +1024,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
               );
             })}
           </div>
+
+          {/* Dedicated App, Unity Ads & Adsterra Analytics Tab */}
+          {activeTab === 'analytics' && (
+            <div className="space-y-6">
+              {adminToken ? (
+                <ExternalAnalyticsCard adminToken={adminToken} />
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-sm text-zinc-300">
+                  Sign in as admin to view live App (GA4), Unity Ads, and Adsterra analytics.
+                </div>
+              )}
+            </div>
+          )}
 
           {/* TAB 1: Overview & Genuine Analytics */}
           {activeTab === 'overview' && dashboard && counts && syncState && tStats && (

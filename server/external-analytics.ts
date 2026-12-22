@@ -58,11 +58,35 @@ export interface UnityExternalReport {
   message: string;
 }
 
+export interface AdsterraDailyRow {
+  date: string;
+  revenueUsd: number;
+  impressions: number;
+  clicks: number;
+  ctrPct: number;
+  cpmUsd: number;
+}
+
+export interface AdsterraExternalReport {
+  status: 'connected' | 'not_configured' | 'error';
+  totals: {
+    revenueUsd: number;
+    impressions: number;
+    clicks: number;
+    ctrPct: number;
+    cpmUsd: number;
+  } | null;
+  daily: AdsterraDailyRow[];
+  missingSecrets: string[];
+  message: string;
+}
+
 export interface ExternalAnalyticsPayload {
   fetchedAt: string;
   rangeDays: number;
   ga4: Ga4ExternalReport;
   unityAds: UnityExternalReport;
+  adsterra: AdsterraExternalReport;
 }
 
 interface ServiceAccountCreds {
@@ -116,6 +140,33 @@ function base64UrlEncode(input: string | Buffer): string {
     .replace(/\//g, '_');
 }
 
+function normalizePrivateKeyPem(raw: string): string {
+  return raw
+    .trim()
+    .replace(/^['"]|['"]$/g, '')
+    .replace(/\\n/g, '\n');
+}
+
+function resolveServiceAccountCredsFromEnv(): ServiceAccountCreds | null {
+  const rawJson = (process.env.GA4_SERVICE_ACCOUNT_JSON || '').trim();
+  if (rawJson) {
+    const parsed = parseServiceAccountJson(rawJson);
+    if (parsed) return parsed;
+  }
+
+  const clientEmail = (process.env.FIREBASE_CLIENT_EMAIL || '').trim();
+  const privateKeyRaw = (process.env.FIREBASE_PRIVATE_KEY || '').trim();
+  if (clientEmail.includes('@') && privateKeyRaw.includes('PRIVATE KEY')) {
+    return {
+      client_email: clientEmail,
+      private_key: normalizePrivateKeyPem(privateKeyRaw),
+      token_uri: 'https://oauth2.googleapis.com/token',
+    };
+  }
+
+  return null;
+}
+
 function parseServiceAccountJson(raw: string): ServiceAccountCreds | null {
   try {
     const trimmed = raw.trim();
@@ -130,7 +181,7 @@ function parseServiceAccountJson(raw: string): ServiceAccountCreds | null {
     ) {
       return {
         client_email: parsed.client_email.trim(),
-        private_key: parsed.private_key.replace(/\\n/g, '\n'),
+        private_key: normalizePrivateKeyPem(parsed.private_key),
         token_uri:
           typeof parsed.token_uri === 'string' && parsed.token_uri.startsWith('https://')
             ? parsed.token_uri
@@ -207,27 +258,26 @@ interface Ga4ReportResponse {
   totals?: Ga4ReportRow[];
 }
 
-function toNum(val: string | undefined): number {
+function toNum(val: string | number | undefined): number {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
 }
 
 async function fetchGa4Report(rangeDays: number): Promise<Ga4ExternalReport> {
   const rawPropertyId = (process.env.GA4_PROPERTY_ID || '').trim();
-  const rawServiceAccount = (process.env.GA4_SERVICE_ACCOUNT_JSON || '').trim();
   const propertyId = /^\d{4,20}$/.test(rawPropertyId) ? rawPropertyId : '';
+  const hasJson = Boolean((process.env.GA4_SERVICE_ACCOUNT_JSON || '').trim());
+  const hasSplitEmail = Boolean((process.env.FIREBASE_CLIENT_EMAIL || '').trim());
+  const hasSplitKey = Boolean((process.env.FIREBASE_PRIVATE_KEY || '').trim());
 
   const missingSecrets: string[] = [];
   if (!propertyId) missingSecrets.push('GA4_PROPERTY_ID');
-  if (!rawServiceAccount) missingSecrets.push('GA4_SERVICE_ACCOUNT_JSON');
+  if (!hasJson && !(hasSplitEmail && hasSplitKey)) {
+    if (!hasSplitEmail) missingSecrets.push('FIREBASE_CLIENT_EMAIL');
+    if (!hasSplitKey) missingSecrets.push('FIREBASE_PRIVATE_KEY');
+  }
 
   if (missingSecrets.length > 0) {
-    const hint =
-      !rawServiceAccount && propertyId
-        ? 'Add GA4_SERVICE_ACCOUNT_JSON in Secrets and grant that service account email Viewer access to GA4 property ' +
-          propertyId +
-          '. Note: Google API keys (AIza...) cannot read private GA4 reports.'
-        : 'Set GA4_PROPERTY_ID and GA4_SERVICE_ACCOUNT_JSON in Secrets to load live Google Analytics Data API reports.';
     return {
       status: 'not_configured',
       propertyId: propertyId || null,
@@ -236,11 +286,12 @@ async function fetchGa4Report(rangeDays: number): Promise<Ga4ExternalReport> {
       daily: [],
       topCountries: [],
       missingSecrets,
-      message: hint,
+      message:
+        'Set GA4_PROPERTY_ID and either FIREBASE_CLIENT_EMAIL + FIREBASE_PRIVATE_KEY or GA4_SERVICE_ACCOUNT_JSON in Secrets (and grant Viewer access in GA4).',
     };
   }
 
-  const creds = parseServiceAccountJson(rawServiceAccount);
+  const creds = resolveServiceAccountCredsFromEnv();
   if (!creds) {
     return {
       status: 'error',
@@ -249,8 +300,9 @@ async function fetchGa4Report(rangeDays: number): Promise<Ga4ExternalReport> {
       totals: null,
       daily: [],
       topCountries: [],
-      missingSecrets: ['GA4_SERVICE_ACCOUNT_JSON'],
-      message: 'GA4_SERVICE_ACCOUNT_JSON could not be parsed as a valid Google Service Account JSON key.',
+      missingSecrets: ['FIREBASE_PRIVATE_KEY'],
+      message:
+        'Service account credentials could not be parsed. Verify FIREBASE_CLIENT_EMAIL and FIREBASE_PRIVATE_KEY (or GA4_SERVICE_ACCOUNT_JSON).',
     };
   }
 
@@ -415,7 +467,11 @@ function parseCsvLine(line: string): string[] {
 
 async function fetchUnityAdsReport(rangeDays: number): Promise<UnityExternalReport> {
   const rawOrgId = (process.env.UNITY_ORG_ID || '').trim();
-  const rawApiKey = (process.env.UNITY_ADS_API_KEY || '').trim();
+  const rawApiKey = (
+    process.env.UNITY_STATS_API_KEY ||
+    process.env.UNITY_ADS_API_KEY ||
+    ''
+  ).trim();
   const rawGameId = (process.env.UNITY_GAME_ID || '').trim();
 
   const organizationId = /^\d{4,24}$/.test(rawOrgId) ? rawOrgId : '';
@@ -423,7 +479,7 @@ async function fetchUnityAdsReport(rangeDays: number): Promise<UnityExternalRepo
 
   const missingSecrets: string[] = [];
   if (!organizationId) missingSecrets.push('UNITY_ORG_ID');
-  if (!rawApiKey) missingSecrets.push('UNITY_ADS_API_KEY');
+  if (!rawApiKey) missingSecrets.push('UNITY_STATS_API_KEY');
 
   if (missingSecrets.length > 0) {
     return {
@@ -434,7 +490,7 @@ async function fetchUnityAdsReport(rangeDays: number): Promise<UnityExternalRepo
       daily: [],
       missingSecrets,
       message:
-        'Set UNITY_ORG_ID (Organization Core ID from Unity Dashboard → Settings) and UNITY_ADS_API_KEY in Secrets to load live Unity Ads revenue & impression stats.',
+        'Set UNITY_ORG_ID, UNITY_GAME_ID, and UNITY_STATS_API_KEY (or UNITY_ADS_API_KEY) in Secrets to load live Unity Ads revenue & impression stats.',
     };
   }
 
@@ -594,6 +650,104 @@ async function fetchUnityAdsReport(rangeDays: number): Promise<UnityExternalRepo
   }
 }
 
+async function fetchAdsterraReport(rangeDays: number): Promise<AdsterraExternalReport> {
+  const apiKey = (process.env.ADSTERRA_API_KEY || '').trim().replace(/^['"]|['"]$/g, '');
+  if (!apiKey) {
+    return {
+      status: 'not_configured',
+      totals: null,
+      daily: [],
+      missingSecrets: ['ADSTERRA_API_KEY'],
+      message: 'Set ADSTERRA_API_KEY in Secrets to load live Adsterra revenue, CPM, and impressions.',
+    };
+  }
+
+  try {
+    const endDate = new Date();
+    const startDate = new Date(endDate.getTime() - (rangeDays - 1) * 86_400_000);
+    const params = new URLSearchParams({
+      start_date: formatDateYmd(startDate),
+      finish_date: formatDateYmd(endDate),
+    });
+    params.append('group_by[]', 'date');
+
+    const res = await fetch(`https://api3.adsterratools.com/publisher/stats.json?${params.toString()}`, {
+      method: 'GET',
+      headers: {
+        'X-API-Key': apiKey,
+        Accept: 'application/json',
+      },
+      signal: AbortSignal.timeout(12_000),
+    });
+
+    if (!res.ok) {
+      return {
+        status: 'error',
+        totals: null,
+        daily: [],
+        missingSecrets: [],
+        message:
+          res.status === 401 || res.status === 403
+            ? `Adsterra API rejected the API key (HTTP ${res.status}).`
+            : `Adsterra API returned HTTP ${res.status}.`,
+      };
+    }
+
+    const json = (await res.json()) as {
+      items?: Array<{
+        date?: string;
+        impressions?: number | string;
+        impression?: number | string;
+        clicks?: number | string;
+        ctr?: number | string;
+        cpm?: number | string;
+        revenue?: number | string;
+      }>;
+    };
+
+    const items = Array.isArray(json.items) ? json.items : [];
+    const daily: AdsterraDailyRow[] = items
+      .map((row) => ({
+        date: String(row.date || '').slice(0, 10),
+        revenueUsd: Number(toNum(row.revenue).toFixed(4)),
+        impressions: Math.round(toNum(row.impressions ?? row.impression)),
+        clicks: Math.round(toNum(row.clicks)),
+        ctrPct: Number(toNum(row.ctr).toFixed(2)),
+        cpmUsd: Number(toNum(row.cpm).toFixed(2)),
+      }))
+      .filter((r) => Boolean(r.date))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
+    const revenueUsd = Number(daily.reduce((s, r) => s + r.revenueUsd, 0).toFixed(4));
+    const impressions = daily.reduce((s, r) => s + r.impressions, 0);
+    const clicks = daily.reduce((s, r) => s + r.clicks, 0);
+    const ctrPct = impressions > 0 ? Number(((clicks / impressions) * 100).toFixed(2)) : 0;
+    const cpmUsd = impressions > 0 ? Number(((revenueUsd / impressions) * 1000).toFixed(2)) : 0;
+
+    return {
+      status: 'connected',
+      totals: {
+        revenueUsd,
+        impressions,
+        clicks,
+        ctrPct,
+        cpmUsd,
+      },
+      daily,
+      missingSecrets: [],
+      message: 'Connected to Adsterra Publisher API.',
+    };
+  } catch (err) {
+    return {
+      status: 'error',
+      totals: null,
+      daily: [],
+      missingSecrets: [],
+      message: err instanceof Error ? err.message : 'Unable to reach Adsterra Publisher API.',
+    };
+  }
+}
+
 export async function getExternalAnalyticsPayload(options: {
   days?: unknown;
   forceRefresh?: boolean;
@@ -604,9 +758,10 @@ export async function getExternalAnalyticsPayload(options: {
     return cached.payload;
   }
 
-  const [ga4, unityAds] = await Promise.all([
+  const [ga4, unityAds, adsterra] = await Promise.all([
     fetchGa4Report(rangeDays),
     fetchUnityAdsReport(rangeDays),
+    fetchAdsterraReport(rangeDays),
   ]);
 
   const payload: ExternalAnalyticsPayload = {
@@ -614,6 +769,7 @@ export async function getExternalAnalyticsPayload(options: {
     rangeDays,
     ga4,
     unityAds,
+    adsterra,
   };
 
   reportCache.set(rangeDays, {
