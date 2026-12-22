@@ -223,8 +223,21 @@ function normalizeVastUrl(raw: string | null | undefined, base: string): string 
   }
 }
 
-function fireTrackingPixel(url: string): void {
-  if (!isSafeHttpUrl(url) || typeof Image === 'undefined') return;
+function fireTrackingPixel(url: string, keepalive = false): void {
+  if (!isSafeHttpUrl(url)) return;
+  if (keepalive && typeof fetch === 'function') {
+    try {
+      void fetch(url, {
+        method: 'GET',
+        mode: 'no-cors',
+        keepalive: true,
+        referrerPolicy: 'no-referrer-when-downgrade',
+      }).catch(() => {});
+    } catch {
+      // Ignore beacon errors
+    }
+  }
+  if (typeof Image === 'undefined') return;
   try {
     const img = new Image();
     img.referrerPolicy = 'no-referrer-when-downgrade';
@@ -596,6 +609,7 @@ async function fetchSingleVastInBrowser(
   const impressionUrls: string[] = [];
   const trackingEvents: Record<string, string[]> = {};
   const clickTrackingUrls: string[] = [];
+  let collectedClickThrough: string | null = null;
 
   for (let hop = 0; hop < 3; hop += 1) {
     if (!isSafeHttpUrl(targetUrl)) return null;
@@ -634,6 +648,11 @@ async function fetchSingleVastInBrowser(
       }
     }
 
+    const hopClickRaw = normalizeVastUrl(doc.querySelector('ClickThrough')?.textContent, targetUrl);
+    if (isSafeHttpUrl(hopClickRaw)) {
+      collectedClickThrough = hopClickRaw;
+    }
+
     const wrapperUri = normalizeVastUrl(doc.querySelector('VASTAdTagURI')?.textContent, targetUrl);
     if (wrapperUri && hop < 2 && isSafeHttpUrl(wrapperUri)) {
       targetUrl = wrapperUri.replace(/^http:\/\//i, 'https://');
@@ -669,7 +688,7 @@ async function fetchSingleVastInBrowser(
 
     return {
       mediaUrl,
-      clickThroughUrl: isSafeHttpUrl(clickRaw) ? clickRaw : null,
+      clickThroughUrl: isSafeHttpUrl(clickRaw) ? clickRaw : collectedClickThrough,
       impressionUrls,
       trackingEvents,
       clickTrackingUrls,
@@ -705,6 +724,7 @@ export const AdsterraVastPreRoll: React.FC<{
   const [directSponsor, setDirectSponsor] = useState<PublicSponsorAd | null>(null);
   const [showBannerFallback, setShowBannerFallback] = useState<boolean>(false);
   const [muted, setMuted] = useState<boolean>(false);
+  const [adPaused, setAdPaused] = useState<boolean>(false);
   const [skipCountdown, setSkipCountdown] = useState<number>(5);
   const [startedPlaying, setStartedPlaying] = useState<boolean>(false);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -722,7 +742,7 @@ export const AdsterraVastPreRoll: React.FC<{
     const urls = payload.trackingEvents[key];
     if (!urls || urls.length === 0) return;
     firedEventsRef.current.add(key);
-    urls.forEach(fireTrackingPixel);
+    urls.forEach((url) => fireTrackingPixel(url, false));
   };
 
   const finish = (reason: 'ended' | 'skip' | 'error' = 'ended') => {
@@ -973,10 +993,41 @@ export const AdsterraVastPreRoll: React.FC<{
   if (!ad) return null;
 
   const safeClickUrl = isSafeHttpUrl(ad.clickThroughUrl) ? ad.clickThroughUrl : null;
+  let advertiserHost = '';
+  if (safeClickUrl) {
+    try {
+      advertiserHost = new URL(safeClickUrl).hostname.replace(/^www\./i, '');
+    } catch {
+      advertiserHost = '';
+    }
+  }
+
+  const handleAdClick = () => {
+    if (Array.isArray(ad.clickTrackingUrls)) {
+      ad.clickTrackingUrls.forEach((url) => fireTrackingPixel(url, true));
+    }
+    const v = videoRef.current;
+    if (v && !v.paused) {
+      v.pause();
+      setAdPaused(true);
+    }
+  };
+
+  const handleResumeAd = () => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.play()
+      .then(() => setAdPaused(false))
+      .catch(() => {
+        v.muted = true;
+        setMuted(true);
+        v.play().then(() => setAdPaused(false)).catch(() => {});
+      });
+  };
 
   return (
     <div
-      className="absolute inset-0 z-50 flex items-center justify-center bg-black"
+      className="group/vast absolute inset-0 z-50 flex items-center justify-center bg-black"
       onClick={(e) => e.stopPropagation()}
     >
       <video
@@ -986,14 +1037,17 @@ export const AdsterraVastPreRoll: React.FC<{
         playsInline
         preload="auto"
         muted={muted}
+        onPlay={() => setAdPaused(false)}
+        onPause={() => setAdPaused(true)}
         onPlaying={() => {
+          setAdPaused(false);
           if (!startedPlaying) {
             setStartedPlaying(true);
             markVastPreRollShown();
           }
           if (!impressionFiredRef.current && Array.isArray(ad.impressionUrls)) {
             impressionFiredRef.current = true;
-            ad.impressionUrls.slice(0, 8).forEach(fireTrackingPixel);
+            ad.impressionUrls.slice(0, 8).forEach((url) => fireTrackingPixel(url, false));
           }
           fireEvent(ad, 'start');
         }}
@@ -1007,11 +1061,24 @@ export const AdsterraVastPreRoll: React.FC<{
         }}
         onEnded={() => finish('ended')}
         onError={() => enterFallbackOrFinish()}
-        className="h-full w-full object-contain bg-black"
+        className="h-full w-full object-contain bg-black pointer-events-none"
       />
 
-      <div className="absolute top-3 left-3 flex items-center gap-2">
-        <span className="rounded bg-black/75 border border-white/15 px-2.5 py-1 text-[11px] font-semibold text-zinc-200">
+      {/* Full-surface clickable overlay so tapping anywhere on the video ad engages the advertiser */}
+      {safeClickUrl && (
+        <a
+          href={safeClickUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={advertiserHost ? `Visit advertiser ${advertiserHost}` : 'Visit advertiser'}
+          onClick={handleAdClick}
+          className="absolute inset-0 z-10 cursor-pointer"
+        />
+      )}
+
+      {/* Top-left Ad badge + quick link */}
+      <div className="pointer-events-none absolute top-3 left-3 z-20 flex items-center gap-2">
+        <span className="rounded bg-black/80 border border-white/20 px-2.5 py-1 text-[11px] font-semibold text-zinc-100 shadow">
           Ad{breakLabel ? ` · ${breakLabel}` : ''}
         </span>
         {safeClickUrl && (
@@ -1019,25 +1086,49 @@ export const AdsterraVastPreRoll: React.FC<{
             href={safeClickUrl}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => {
-              if (Array.isArray(ad.clickTrackingUrls)) {
-                ad.clickTrackingUrls.forEach(fireTrackingPixel);
-              }
-            }}
-            className="inline-flex items-center gap-1 rounded bg-[#F41E83]/90 hover:bg-[#F41E83] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors"
+            onClick={handleAdClick}
+            className="pointer-events-auto inline-flex items-center gap-1 rounded bg-black/75 hover:bg-black/90 border border-white/20 px-2.5 py-1 text-[11px] font-semibold text-zinc-100 transition-colors"
           >
-            <span>Learn More</span>
-            <ExternalLink className="h-3 w-3" />
+            <span className="max-w-[140px] truncate">{advertiserHost || 'Sponsored Link'}</span>
+            <ExternalLink className="h-3 w-3 shrink-0" />
           </a>
         )}
       </div>
 
-      <div className="absolute bottom-4 right-4 flex items-center gap-2">
+      {/* Prominent bottom-left CTA button for maximum click engagement */}
+      {safeClickUrl && (
+        <div className="absolute bottom-4 left-4 z-20 flex items-center gap-2">
+          <a
+            href={safeClickUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleAdClick}
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#FF7A1A] to-[#F41E83] hover:brightness-110 active:scale-[0.98] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-[0_8px_24px_rgba(244,30,131,0.45)] ring-1 ring-white/25 transition-all"
+          >
+            <span>Learn More</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          </a>
+        </div>
+      )}
+
+      {/* Resume button when user clicked the ad and came back to the tab */}
+      {adPaused && startedPlaying && (
+        <button
+          type="button"
+          onClick={handleResumeAd}
+          className="absolute inset-0 z-15 m-auto flex h-14 items-center gap-2 rounded-full bg-black/85 hover:bg-black border border-white/25 px-5 text-sm font-bold text-white shadow-2xl w-fit"
+        >
+          <span>Resume Ad</span>
+        </button>
+      )}
+
+      {/* Bottom-right Mute + Skip controls (always above the clickable ad surface) */}
+      <div className="absolute bottom-4 right-4 z-20 flex items-center gap-2">
         <button
           type="button"
           onClick={() => setMuted((m) => !m)}
           aria-label={muted ? 'Unmute ad' : 'Mute ad'}
-          className="flex h-9 w-9 items-center justify-center rounded-full bg-black/75 border border-white/20 text-white hover:bg-black/90 transition-colors"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-black/80 border border-white/20 text-white hover:bg-black/95 transition-colors"
         >
           {muted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
         </button>

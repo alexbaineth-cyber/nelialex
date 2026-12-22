@@ -2479,6 +2479,10 @@ async function startServer() {
       .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/gi, '$1')
       .replace(/<[^>]+>/g, '')
       .replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
       .trim();
 
   const isSafeExternalMediaUrl = (candidate: string): boolean => {
@@ -2535,6 +2539,7 @@ async function startServer() {
         const impressionUrls: string[] = [];
         const trackingEvents: Record<string, string[]> = {};
         const clickTrackingUrls: string[] = [];
+        let collectedClickThrough: string | null = null;
         let xml = '';
 
         for (let hop = 0; hop < 3; hop += 1) {
@@ -2578,6 +2583,14 @@ async function startServer() {
             }
           }
 
+          const hopClickMatch = xml.match(/<ClickThrough[^>]*>([\s\S]*?)<\/ClickThrough>/i);
+          if (hopClickMatch) {
+            const hopClick = resolveVastUrl(hopClickMatch[1] || '', targetUrl);
+            if (hopClick && isSafeExternalMediaUrl(hopClick)) {
+              collectedClickThrough = hopClick;
+            }
+          }
+
           const wrapperMatch = xml.match(/<VASTAdTagURI[^>]*>([\s\S]*?)<\/VASTAdTagURI>/i);
           if (wrapperMatch && hop < 2) {
             const nextUrl = resolveVastUrl(wrapperMatch[1] || '', targetUrl);
@@ -2611,7 +2624,8 @@ async function startServer() {
 
         const clickMatch = xml.match(/<ClickThrough[^>]*>([\s\S]*?)<\/ClickThrough>/i);
         const rawClick = clickMatch ? resolveVastUrl(clickMatch[1] || '', targetUrl) : '';
-        const clickThroughUrl = rawClick && isSafeExternalMediaUrl(rawClick) ? rawClick : null;
+        const clickThroughUrl =
+          rawClick && isSafeExternalMediaUrl(rawClick) ? rawClick : collectedClickThrough;
 
         const skipAttr = xml.match(/<Linear[^>]*skipoffset=["']([^"']+)["']/i)?.[1];
         let skipAfterSeconds = store.settings.skipAfterSeconds || 5;
