@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE html>
-<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' b:templateVersion='2.1.0' expr:lang='data:blog.locale' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
+<html b:css='false' b:defaultwidgetversion='2' b:layoutsVersion='3' b:responsive='true' b:templateVersion='3.0.0' expr:lang='data:blog.locale' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
   <head>
     <meta content='text/html; charset=utf-8' http-equiv='Content-Type'/>
     <meta content='IE=edge' http-equiv='X-UA-Compatible'/>
@@ -42,38 +42,36 @@
     <link href='https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap' rel='stylesheet'/>
 
     <b:if cond='not data:view.isLayoutMode'>
-      <b:skin version='2.1.0'><![CDATA[/*
-<Variable name="keycolor" description="Accent Color (NeliPlay Pink / iQONE Green)" type="color" default="#F41E83" value="#F41E83"/>
+      <b:skin version='3.0.0'><![CDATA[/*
+<Variable name="keycolor" description="Primary Accent Color" type="color" default="#F41E83" value="#F41E83"/>
 <Variable name="keycolor2" description="Secondary Accent Color" type="color" default="#1CC749" value="#1CC749"/>
 <Variable name="startSide" description="Start side" type="automatic" default="left" hideEditor="true"/>
 <Variable name="endSide" description="End side" type="automatic" default="right" hideEditor="true"/>
 
 <Group description="Theme Colors" selector="body">
-  <Variable name="background.color" description="Page Background" type="color" default="#0B0C10" value="#0B0C10"/>
-  <Variable name="surface.color" description="Card / Panel Surface" type="color" default="#14161D" value="#14161D"/>
-  <Variable name="surface.hover" description="Card / Button Hover Surface" type="color" default="#1E212B" value="#1E212B"/>
+  <Variable name="background.color" description="Page Background" type="color" default="#0A0B0F" value="#0A0B0F"/>
+  <Variable name="surface.color" description="Card / Panel Surface" type="color" default="#13151D" value="#13151D"/>
+  <Variable name="surface.hover" description="Hover Surface" type="color" default="#1D202B" value="#1D202B"/>
   <Variable name="header.bg" description="Header Background" type="color" default="#08090D" value="#08090D"/>
   <Variable name="text.color" description="Primary Text Color" type="color" default="#FFFFFF" value="#FFFFFF"/>
-  <Variable name="muted.color" description="Secondary Text Color" type="color" default="#A1A6B3" value="#A1A6B3"/>
-  <Variable name="border.color" description="Border Color" type="color" default="#232632" value="#232632"/>
+  <Variable name="muted.color" description="Secondary Text Color" type="color" default="#9CA3B2" value="#9CA3B2"/>
+  <Variable name="border.color" description="Border Color" type="color" default="#222531" value="#222531"/>
 </Group>
 
 <Group description="Typography" selector="body">
   <Variable name="body.font" description="Body Font" type="font" default="normal 400 14px Inter, sans-serif" value="normal 400 14px Inter, sans-serif"/>
-  <Variable name="body.background.color" description="Comments Background" hideEditor="true" type="color" default="transparent" value="transparent"/>
-  <Variable name="body.title.color" description="Comments Accent" hideEditor="true" type="color" default="#F41E83" value="#F41E83"/>
-  <Variable name="body.text.color" description="Comments Text" hideEditor="true" type="color" default="#FFFFFF" value="#FFFFFF"/>
-  <Variable name="body.link.color" description="Comments Link" hideEditor="true" type="color" default="#F41E83" value="#F41E83"/>
-  <Variable name="body.text.font" description="Comments Font" hideEditor="true" type="font" default="normal 400 14px Inter, sans-serif" value="normal 400 14px Inter, sans-serif"/>
-  <Variable name="body.action.font.large" description="Comments Action Font" hideEditor="true" type="font" default="normal 700 14px Inter, sans-serif" value="normal 700 14px Inter, sans-serif"/>
 </Group>
 */
 
 /* =====================================================================
-   NeliPlay iQONE-YT Cinema Template (Clean, Unlocked, Zero Redirects)
-   Homepage: iQONE Hero Slider + 6-Col Movie Poster Grid + Carousels
-   Post Page: YouTube Desktop Watch Layout + Theater Mode + Up Next Feed
-   Pages: Full Blogger Pages (Add/Edit/Delete from Blogger Dashboard)
+   NeliPlay Cinema Blogger Theme v3.0 (Clean, Unlocked, Zero Comments)
+   - Compact dynamic Hero Slider (uses real posts' 16:9 backdrops)
+   - Modern live autocomplete Search (movies, series, synced episodes)
+   - YouTube Desktop Watch Page + Direct Provider Player (HLS.js/.mp4/iframe)
+   - Series support: Next/Prev episode buttons + Episodes Sidebar
+   - Saved Movies auto-cleanup when a post is deleted
+   - NeliPlay App button: PC QR code modal / Mobile direct GitHub APK install
+   - Endless infinite scroll grid, clean minimal footer
    ===================================================================== */
 
 :root {
@@ -87,7 +85,7 @@
   --muted: $(muted.color);
   --border: $(border.color);
   --radius: 10px;
-  --header-h: 64px;
+  --header-h: 62px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -103,22 +101,17 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
-a { color: inherit; text-decoration: none; transition: color .18s ease, opacity .18s ease; }
+a { color: inherit; text-decoration: none; transition: color .16s ease, opacity .16s ease; }
 img { max-width: 100%; height: auto; display: block; border: 0; }
 button, input, select, textarea { font-family: inherit; }
 button { background: transparent; border: 0; color: inherit; cursor: pointer; padding: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 h1, h2, h3, h4, h5, h6 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; margin: 0; }
 
-/* Allow highlighting & copying movie titles and descriptions cleanly */
-.select-text, .yt-watch-title, .yt-description-body, .page-body, .card-title {
+/* Allow highlighting & copying movie titles & descriptions cleanly */
+.yt-watch-title, .yt-description-body, .page-body, .card-title, .yt-player-head-title {
   -webkit-user-select: text;
   user-select: text;
-}
-
-.sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0,0,0,0); border: 0;
 }
 
 /* ==================== HEADER ==================== */
@@ -127,37 +120,32 @@ h1, h2, h3, h4, h5, h6 { font-family: 'Plus Jakarta Sans', 'Inter', sans-serif; 
   top: 0; left: 0; right: 0;
   height: var(--header-h);
   z-index: 900;
-  background: linear-gradient(180deg, rgba(8,9,13,0.92) 0%, rgba(8,9,13,0.58) 65%, rgba(8,9,13,0) 100%);
-  transition: background-color .25s ease, border-color .25s ease, backdrop-filter .25s ease;
-  border-bottom: 1px solid transparent;
-}
-body.is-single .np-header,
-body.is-search .np-header,
-body.is-error .np-header,
-.np-header.scrolled {
-  background: rgba(8,9,13,0.96);
+  background: rgba(8,9,13,0.92);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom-color: rgba(255,255,255,0.08);
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  transition: background-color .2s ease, border-color .2s ease;
 }
-
+.np-header.scrolled {
+  background: rgba(8,9,13,0.98);
+  border-bottom-color: rgba(255,255,255,0.1);
+}
 .np-header-inner {
   max-width: 1680px;
   height: 100%;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 22px;
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 18px;
 }
-
 .np-menu-btn {
   display: none;
-  width: 38px; height: 38px;
+  width: 36px; height: 36px;
   align-items: center; justify-content: center;
   border-radius: 8px;
   color: var(--text);
-  background: rgba(255,255,255,0.06);
+  background: rgba(255,255,255,0.07);
   flex-shrink: 0;
 }
 .np-menu-btn:hover { background: rgba(255,255,255,0.14); }
@@ -165,27 +153,24 @@ body.is-error .np-header,
 .np-logo { display: flex; align-items: center; flex-shrink: 0; }
 .np-logo .widget { margin: 0; }
 .np-logo a { display: inline-flex; align-items: center; gap: 8px; }
-.np-logo img { max-height: 34px; width: auto; object-fit: contain; }
-.np-logo h1, .np-logo .site-wordmark {
+.np-logo img { max-height: 32px; width: auto; object-fit: contain; }
+.np-logo .site-wordmark {
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.03em;
   color: #fff;
   line-height: 1;
 }
-.np-logo .site-wordmark span { color: var(--accent); }
 
-/* Desktop Nav (Pages + Category Links) */
+/* Blogger Pages Only Nav */
 .np-nav-wrap {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
   overflow: hidden;
-  flex: 1;
 }
-.np-nav-wrap .section { display: flex; align-items: center; gap: 2px; margin: 0; }
-.np-nav-wrap .widget { margin: 0; }
+.np-nav-wrap .section, .np-nav-wrap .widget { display: flex; align-items: center; margin: 0; }
 .np-nav-list {
   display: flex;
   align-items: center;
@@ -195,24 +180,20 @@ body.is-error .np-header,
 .np-nav-list li a {
   display: inline-flex;
   align-items: center;
-  height: 36px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 11px;
   border-radius: 8px;
   font-size: 13.5px;
   font-weight: 500;
   color: rgba(255,255,255,0.78);
   white-space: nowrap;
-  transition: color .15s ease, background .15s ease;
 }
 .np-nav-list li a:hover,
 .np-nav-list li.selected a {
   color: #fff;
   background: rgba(255,255,255,0.09);
 }
-.np-nav-list li.selected a {
-  color: var(--accent);
-  font-weight: 600;
-}
+.np-nav-list li.selected a { color: var(--accent); font-weight: 600; }
 
 /* Header Right Tools */
 .np-header-right {
@@ -222,55 +203,131 @@ body.is-error .np-header,
   margin-left: auto;
   flex-shrink: 0;
 }
+
+/* Modern Live Search with Autocomplete Dropdown */
+.np-search-box { position: relative; }
 .np-search-box form {
   display: flex;
   align-items: center;
   position: relative;
-  width: 240px;
+  width: 280px;
 }
 .np-search-box input[type='text'],
 .np-search-box input[name='q'] {
   width: 100%;
   height: 38px;
   border-radius: 999px;
-  border: 1px solid rgba(255,255,255,0.12);
-  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.13);
+  background: rgba(255,255,255,0.07);
   color: #fff;
   padding: 0 42px 0 15px;
   font-size: 13px;
   outline: none;
-  transition: border-color .2s ease, background .2s ease;
+  transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
 }
-.np-search-box input::placeholder { color: rgba(255,255,255,0.52); }
+.np-search-box input::placeholder { color: rgba(255,255,255,0.48); }
 .np-search-box input:focus {
   border-color: var(--accent);
-  background: rgba(20,22,29,0.96);
+  background: #14161F;
+  box-shadow: 0 0 0 3px rgba(244,30,131,0.18);
 }
 .np-search-btn {
   position: absolute;
-  right: 4px;
-  top: 50%;
+  right: 4px; top: 50%;
   transform: translateY(-50%);
   width: 30px; height: 30px;
   border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
-  color: rgba(255,255,255,0.75);
+  color: rgba(255,255,255,0.72);
 }
 .np-search-btn:hover { color: #fff; background: rgba(255,255,255,0.12); }
 
+.np-live-results {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 340px;
+  max-width: 92vw;
+  max-height: 430px;
+  overflow-y: auto;
+  background: #11131B;
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 12px;
+  box-shadow: 0 22px 54px rgba(0,0,0,0.82);
+  padding: 6px;
+  display: none;
+  z-index: 980;
+}
+.np-live-results.open { display: block; }
+.np-lr-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 8px;
+  transition: background .14s ease;
+}
+.np-lr-item:hover { background: rgba(255,255,255,0.08); }
+.np-lr-thumb {
+  width: 42px; height: 58px;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #1B1E29;
+  flex-shrink: 0;
+}
+.np-lr-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.np-lr-info { min-width: 0; flex: 1; }
+.np-lr-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.np-lr-meta {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.np-lr-tag {
+  color: #ff79b8;
+  font-weight: 600;
+}
+.np-lr-empty {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.np-lr-footer {
+  display: block;
+  text-align: center;
+  padding: 8px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(255,255,255,0.07);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.np-lr-footer:hover { background: rgba(244,30,131,0.08); border-radius: 6px; }
+
 .np-icon-btn {
   position: relative;
-  width: 38px; height: 38px;
+  width: 36px; height: 36px;
   border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   background: rgba(255,255,255,0.07);
-  border: 1px solid rgba(255,255,255,0.09);
+  border: 1px solid rgba(255,255,255,0.1);
   color: #fff;
-  transition: background .15s ease, border-color .15s ease;
 }
-.np-icon-btn:hover { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.2); }
+.np-icon-btn:hover { background: rgba(255,255,255,0.14); }
 .np-badge-count {
   position: absolute;
   top: -3px; right: -3px;
@@ -287,8 +344,7 @@ body.is-error .np-header,
 }
 .np-badge-count.show { display: inline-flex; }
 
-.np-cta-wrap .widget { margin: 0; }
-.np-cta-btn {
+.np-app-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -296,23 +352,24 @@ body.is-error .np-header,
   padding: 0 14px;
   border-radius: 8px;
   background: var(--accent);
-  color: #fff !important;
+  color: #fff;
   font-size: 13px;
   font-weight: 700;
   white-space: nowrap;
   transition: filter .15s ease, transform .15s ease;
 }
-.np-cta-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.np-app-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.np-app-btn svg { width: 15px; height: 15px; }
 
-/* Mobile Search Row & Drawer */
+/* Mobile Search Overlay */
 .np-mobile-search {
   display: none;
-  padding: 10px 16px;
+  padding: 10px 14px;
   background: var(--header-bg);
   border-bottom: 1px solid var(--border);
   position: fixed;
   top: var(--header-h); left: 0; right: 0;
-  z-index: 890;
+  z-index: 895;
 }
 .np-mobile-search.open { display: block; }
 .np-mobile-search form { display: flex; position: relative; }
@@ -323,47 +380,46 @@ body.is-error .np-header,
   padding: 0 44px 0 16px; font-size: 14px; outline: none;
 }
 .np-mobile-search input:focus { border-color: var(--accent); }
+.np-mobile-search .np-live-results {
+  position: static;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 8px;
+  max-height: 55vh;
+}
 
+/* Drawers */
 .np-drawer-backdrop {
   position: fixed; inset: 0; z-index: 1000;
-  background: rgba(0,0,0,0.68);
+  background: rgba(0,0,0,0.7);
   backdrop-filter: blur(4px);
   display: none;
 }
 .np-drawer-backdrop.open { display: block; }
 .np-drawer {
-  position: fixed;
-  top: 0; bottom: 0; left: 0;
-  width: 290px; max-width: 85vw;
+  position: fixed; top: 0; bottom: 0; left: 0;
+  width: 280px; max-width: 85vw;
   background: #0F1117;
   border-right: 1px solid var(--border);
   z-index: 1010;
   transform: translateX(-105%);
-  transition: transform .28s cubic-bezier(.2,.8,.2,1);
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
+  transition: transform .26s cubic-bezier(.2,.8,.2,1);
+  display: flex; flex-direction: column; overflow-y: auto;
 }
 .np-drawer.open { transform: translateX(0); }
 .np-drawer-head {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 18px;
+  padding: 15px 18px;
   border-bottom: 1px solid var(--border);
 }
-.np-drawer-title { font-size: 16px; font-weight: 800; color: #fff; }
+.np-drawer-title { font-size: 15px; font-weight: 800; color: #fff; }
 .np-drawer-close {
-  width: 34px; height: 34px; border-radius: 8px;
+  width: 32px; height: 32px; border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
   color: var(--muted); background: rgba(255,255,255,0.06);
 }
 .np-drawer-close:hover { color: #fff; background: rgba(255,255,255,0.14); }
-.np-drawer-body { padding: 14px 12px 28px; display: flex; flex-direction: column; gap: 18px; }
-.np-drawer-group-title {
-  padding: 0 10px 6px;
-  font-size: 11px; font-weight: 700;
-  letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--muted);
-}
+.np-drawer-body { padding: 14px 12px 28px; display: flex; flex-direction: column; gap: 8px; }
 .np-drawer-links li a {
   display: flex; align-items: center; gap: 10px;
   padding: 10px 12px; border-radius: 8px;
@@ -380,7 +436,7 @@ body.is-error .np-header,
   border-left: 1px solid var(--border);
   z-index: 1020;
   transform: translateX(105%);
-  transition: transform .28s cubic-bezier(.2,.8,.2,1);
+  transition: transform .26s cubic-bezier(.2,.8,.2,1);
   display: flex; flex-direction: column;
 }
 .np-saved-panel.open { transform: translateX(0); }
@@ -392,7 +448,6 @@ body.is-error .np-header,
   display: flex; gap: 10px; align-items: center;
   padding: 8px; border-radius: 10px;
   background: var(--surface); border: 1px solid rgba(255,255,255,0.06);
-  transition: background .15s ease;
 }
 .np-saved-item:hover { background: var(--surface-2); }
 .np-saved-thumb {
@@ -408,227 +463,153 @@ body.is-error .np-header,
 .np-saved-remove {
   width: 28px; height: 28px; border-radius: 6px;
   color: var(--muted); display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0;
+  flex-shrink: 0; font-size: 18px;
 }
-.np-saved-remove:hover { color: #ff5c8a; background: rgba(244,30,131,0.12); }
+.np-saved-remove:hover { color: #ff5c8a; background: rgba(244,30,131,0.14); }
 
-/* ==================== MAIN WRAPPER ==================== */
-.np-main { min-height: 100vh; }
-body.is-single .np-main,
-body.is-search .np-main,
-body.is-error .np-main {
+/* ==================== MAIN ==================== */
+.np-main {
+  min-height: calc(100vh - 120px);
   padding-top: var(--header-h);
 }
 
-/* ==================== IQONE HERO SLIDER ==================== */
+/* ==================== COMPACT DYNAMIC HERO SLIDER (Actual Posts Backdrops) ==================== */
+.iq-hero-wrap {
+  max-width: 1680px;
+  margin: 14px auto 0;
+  padding: 0 22px;
+}
 .iq-hero {
   position: relative;
   width: 100%;
-  height: min(62vw, 580px);
-  min-height: 360px;
+  height: min(36vw, 370px);
+  min-height: 230px;
+  border-radius: 14px;
   overflow: hidden;
-  background: #08090D;
-  margin-bottom: 18px;
+  background: #0D0F16;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+  display: none;
 }
-.iq-hero .section, .iq-hero .widget { height: 100%; margin: 0; }
-.iq-slides-track {
-  position: relative;
-  width: 100%;
-  height: 100%;
-}
+.iq-hero.has-slides { display: block; }
+.iq-slides-track { position: relative; width: 100%; height: 100%; }
 .iq-slide {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity .65s ease;
+  position: absolute; inset: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity .55s ease;
 }
-.iq-slide.active {
-  opacity: 1;
-  pointer-events: auto;
-  z-index: 2;
-}
+.iq-slide.active { opacity: 1; pointer-events: auto; z-index: 2; }
 .iq-slide-bg {
-  position: absolute;
-  inset: 0;
+  position: absolute; inset: 0;
   width: 100%; height: 100%;
   object-fit: cover;
-  object-position: center 20%;
+  object-position: center 22%;
 }
 .iq-slide-overlay {
-  position: absolute;
-  inset: 0;
+  position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, rgba(11,12,16,0.94) 0%, rgba(11,12,16,0.68) 38%, rgba(11,12,16,0.15) 75%, rgba(11,12,16,0.35) 100%),
-    linear-gradient(0deg, rgba(11,12,16,1) 0%, rgba(11,12,16,0.45) 26%, rgba(11,12,16,0) 60%);
+    linear-gradient(90deg, rgba(10,11,15,0.92) 0%, rgba(10,11,15,0.62) 42%, rgba(10,11,15,0.12) 82%, rgba(10,11,15,0.32) 100%),
+    linear-gradient(0deg, rgba(10,11,15,0.92) 0%, rgba(10,11,15,0.22) 38%, rgba(10,11,15,0) 70%);
 }
 .iq-slide-content {
-  position: relative;
-  z-index: 3;
-  max-width: 1680px;
+  position: relative; z-index: 3;
   height: 100%;
-  margin: 0 auto;
-  padding: 0 36px 56px;
+  padding: 24px 32px 28px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
-  gap: 12px;
+  gap: 8px;
 }
 .iq-slide-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 5px;
-  background: linear-gradient(90deg, var(--accent), #ff5c8a);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: 5px;
+  background: var(--accent);
+  color: #fff; font-size: 10.5px; font-weight: 800;
+  letter-spacing: 0.05em; text-transform: uppercase;
 }
 .iq-slide-title {
-  font-size: clamp(24px, 4vw, 46px);
+  font-size: clamp(20px, 2.8vw, 34px);
   font-weight: 800;
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  max-width: 680px;
+  line-height: 1.12;
+  max-width: 600px;
   color: #fff;
-  text-shadow: 0 4px 20px rgba(0,0,0,0.6);
-}
-.iq-slide-desc {
-  max-width: 560px;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: rgba(255,255,255,0.82);
+  text-shadow: 0 4px 16px rgba(0,0,0,0.65);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.iq-slide-actions {
+.iq-slide-meta {
+  font-size: 12.5px;
+  color: rgba(255,255,255,0.78);
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 4px;
 }
 .iq-btn-play {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 22px;
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 38px; padding: 0 18px;
   border-radius: 8px;
   background: var(--accent);
   color: #fff !important;
-  font-size: 14px;
-  font-weight: 700;
-  box-shadow: 0 8px 24px rgba(244,30,131,0.35);
+  font-size: 13px; font-weight: 700;
+  margin-top: 4px;
+  box-shadow: 0 6px 20px rgba(244,30,131,0.35);
 }
 .iq-btn-play:hover { filter: brightness(1.08); transform: translateY(-1px); }
-
 .iq-hero-arrow {
-  position: absolute;
-  top: 50%; transform: translateY(-50%);
+  position: absolute; top: 50%; transform: translateY(-50%);
   z-index: 10;
-  width: 42px; height: 42px;
-  border-radius: 50%;
-  background: rgba(8,9,13,0.55);
-  border: 1px solid rgba(255,255,255,0.14);
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(8,9,13,0.62);
+  border: 1px solid rgba(255,255,255,0.16);
   color: #fff;
   display: flex; align-items: center; justify-content: center;
-  opacity: 0.7;
-  transition: opacity .2s ease, background .2s ease;
 }
-.iq-hero-arrow:hover { opacity: 1; background: rgba(244,30,131,0.85); }
-.iq-hero-prev { left: 16px; }
-.iq-hero-next { right: 16px; }
+.iq-hero-arrow:hover { background: var(--accent); }
+.iq-hero-prev { left: 12px; }
+.iq-hero-next { right: 12px; }
 .iq-hero-dots {
-  position: absolute;
-  right: 36px; bottom: 26px;
-  z-index: 10;
-  display: flex; gap: 6px;
+  position: absolute; right: 20px; bottom: 18px;
+  z-index: 10; display: flex; gap: 6px;
 }
 .iq-hero-dot {
-  width: 8px; height: 8px; border-radius: 99px;
+  width: 7px; height: 7px; border-radius: 99px;
   background: rgba(255,255,255,0.35);
-  transition: width .25s ease, background .25s ease;
+  transition: width .22s ease, background .22s ease;
 }
-.iq-hero-dot.active { width: 24px; background: var(--accent); }
+.iq-hero-dot.active { width: 22px; background: var(--accent); }
 
-/* ==================== HOMEPAGE CONTAINER & GRIDS ==================== */
+/* ==================== HOMEPAGE GRID & ENDLESS SCROLL ==================== */
 .iq-container {
   max-width: 1680px;
   margin: 0 auto;
-  padding: 0 24px 48px;
+  padding: 0 22px 48px;
 }
 .iq-section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
   margin: 22px 0 14px;
 }
 .iq-section-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 20px;
-  font-weight: 800;
-  color: #fff;
-  letter-spacing: -0.015em;
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 19px; font-weight: 800; color: #fff;
 }
 .iq-section-title::before {
   content: '';
   display: inline-block;
-  width: 4px; height: 20px;
-  border-radius: 99px;
-  background: var(--accent);
+  width: 4px; height: 18px;
+  border-radius: 99px; background: var(--accent);
 }
-
-/* Carousel Row (Popular Movies) */
-.iq-row-wrap { position: relative; }
-.iq-row {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: calc((100% - 80px) / 6);
-  gap: 16px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  padding-bottom: 6px;
-}
-.iq-row::-webkit-scrollbar { display: none; }
-.iq-row .movie-card { scroll-snap-align: start; }
-.iq-row-nav {
-  position: absolute;
-  top: 40%; transform: translateY(-50%);
-  width: 38px; height: 38px;
-  border-radius: 50%;
-  background: rgba(8,9,13,0.82);
-  border: 1px solid rgba(255,255,255,0.16);
-  color: #fff;
-  display: flex; align-items: center; justify-content: center;
-  z-index: 5;
-}
-.iq-row-nav:hover { background: var(--accent); border-color: var(--accent); }
-.iq-row-prev { left: -12px; }
-.iq-row-next { right: -12px; }
-
-/* Main Movie Grid (Latest Movies / Search / Label) */
 .iq-grid {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
 }
-
 .movie-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
+  display: flex; flex-direction: column; gap: 8px; min-width: 0;
 }
 .card-poster-link {
   position: relative;
@@ -638,694 +619,526 @@ body.is-error .np-main {
   border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.35);
   border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.34);
 }
 .card-poster-img {
-  position: absolute;
-  inset: 0;
+  position: absolute; inset: 0;
   width: 100%; height: 100%;
   object-fit: cover;
-  transition: transform .35s ease;
+  transition: transform .3s ease;
 }
 .movie-card:hover .card-poster-img { transform: scale(1.06); }
 .card-play-overlay {
-  position: absolute;
-  inset: 0;
+  position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
-  background: rgba(0,0,0,0.38);
-  opacity: 0;
-  transition: opacity .22s ease;
+  background: rgba(0,0,0,0.36);
+  opacity: 0; transition: opacity .2s ease;
 }
 .movie-card:hover .card-play-overlay { opacity: 1; }
 .card-play-circle {
-  width: 48px; height: 48px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--accent); color: #fff;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-  transform: scale(0.9);
-  transition: transform .22s ease;
 }
-.movie-card:hover .card-play-circle { transform: scale(1); }
 .card-badge {
-  position: absolute;
-  top: 8px; right: 8px;
-  z-index: 3;
+  position: absolute; top: 8px; right: 8px; z-index: 3;
   max-width: calc(100% - 16px);
-  padding: 3px 7px;
-  border-radius: 4px;
+  padding: 3px 7px; border-radius: 4px;
   background: linear-gradient(90deg, var(--accent-2), #12a83c);
-  color: #fff;
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+  color: #fff; font-size: 10px; font-weight: 700;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .card-title {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.35;
+  font-size: 13px; font-weight: 600; line-height: 1.35;
   color: rgba(255,255,255,0.92);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .movie-card:hover .card-title a { color: var(--accent); }
 
-/* Ad Slots */
-.np-ad-slot {
-  margin: 18px 0;
-  text-align: center;
-}
-.np-ad-slot .widget { margin: 0; }
-.np-ad-slot .widget-title { display: none; }
-
-/* Load More Pager */
-.blog-pager {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 32px 0 8px;
+/* Endless Scroll Status */
+.np-infinite-sentinel {
+  display: flex; justify-content: center; align-items: center;
+  min-height: 54px; margin: 26px 0 6px;
 }
 .np-load-more {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 28px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid rgba(255,255,255,0.14);
-  color: #fff;
-  font-size: 14px;
-  font-weight: 600;
-  transition: background .18s ease, border-color .18s ease;
+  display: inline-flex; align-items: center; gap: 8px;
+  height: 40px; padding: 0 22px; border-radius: 999px;
+  background: var(--surface); border: 1px solid rgba(255,255,255,0.12);
+  color: #fff; font-size: 13px; font-weight: 600;
 }
-.np-load-more:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.np-load-more.is-loading { opacity: 0.7; pointer-events: none; }
+.np-load-more:hover { background: var(--accent); border-color: var(--accent); }
 .np-no-more {
-  color: var(--muted);
-  font-size: 13px;
-  padding: 10px 18px;
-  border-radius: 999px;
+  color: var(--muted); font-size: 12.5px;
+  padding: 8px 16px; border-radius: 999px;
   background: rgba(255,255,255,0.04);
 }
 .np-spinner {
   width: 16px; height: 16px;
-  border: 2px solid rgba(255,255,255,0.3);
-  border-top-color: #fff;
+  border: 2px solid rgba(255,255,255,0.28);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: npSpin .65s linear infinite;
 }
 @keyframes npSpin { to { transform: rotate(360deg); } }
 
-/* Search / Query Banner */
 .np-query-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 18px 0 16px;
-  padding: 14px 18px;
-  border-radius: 10px;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; margin: 18px 0 16px; padding: 13px 16px;
+  border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
   font-size: 14px;
-  color: rgba(255,255,255,0.9);
 }
 .np-query-bar a { color: var(--accent); font-weight: 600; }
 
-/* ==================== YOUTUBE DESKTOP WATCH / PLAYER PAGE ==================== */
+/* ==================== YOUTUBE DESKTOP WATCH PAGE (NO COMMENTS) ==================== */
 .yt-watch-shell {
   max-width: 1680px;
   margin: 0 auto;
-  padding: 20px 24px 56px;
+  padding: 18px 22px 52px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 390px;
   gap: 24px;
   align-items: start;
-}
-.yt-primary {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.yt-player-frame-wrap {
-  position: relative;
-  width: 100%;
-  padding-top: 56.25%;
-  background: #000;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 14px 42px rgba(0,0,0,0.62);
-  border: 1px solid rgba(255,255,255,0.08);
-}
-.yt-player-stage {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  background: #000;
-}
-.yt-player-stage iframe,
-.yt-player-stage video,
-.yt-player-stage embed,
-.yt-player-stage object {
-  position: absolute !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  border: 0 !important;
-  display: block !important;
-  background: #000;
-}
-.yt-player-fallback {
-  position: absolute; inset: 0;
-  display: flex; flex-direction: column;
-  align-items: center; justify-content: center;
-  gap: 12px; background: #000; color: var(--muted);
-  text-align: center; padding: 20px;
-}
-.yt-player-fallback img {
-  position: absolute; inset: 0; width: 100%; height: 100%;
-  object-fit: cover; opacity: 0.45;
-}
-.yt-player-fallback span {
-  position: relative; z-index: 2;
-  padding: 8px 14px; border-radius: 8px;
-  background: rgba(8,9,13,0.8); color: #fff; font-size: 13px;
-}
-
-/* Theater Mode (exact YouTube Desktop wide player toggle) */
-.yt-watch-shell.is-theater {
-  grid-template-columns: minmax(0, 1fr) 390px;
 }
 .yt-watch-shell.is-theater .yt-theater-player-slot {
   grid-column: 1 / -1;
 }
 .yt-watch-shell.is-theater .yt-player-frame-wrap {
   padding-top: 0;
-  height: min(76vh, 720px);
-  max-height: 76vh;
-  border-radius: 12px;
+  height: min(74vh, 700px);
+  max-height: 74vh;
 }
 .yt-theater-player-slot { min-width: 0; }
 
-/* Title & Actions Row */
-.yt-watch-title {
-  font-size: clamp(19px, 2.2vw, 24px);
-  font-weight: 800;
-  line-height: 1.25;
-  color: #fff;
-  letter-spacing: -0.015em;
-}
-.yt-actions-row {
+/* Player Header Bar showing Movie Title + Current Episode */
+.yt-player-head-bar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 4px;
+  padding: 10px 14px;
+  background: #101219;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+}
+.yt-player-head-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.yt-player-ep-chip {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(244,30,131,0.2);
+  border: 1px solid rgba(244,30,131,0.4);
+  color: #ff79b8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.yt-player-frame-wrap {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;
+  background: #000;
+  border-radius: 0 0 12px 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.62);
+}
+.yt-player-stage {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  background: #000;
+}
+.yt-player-stage iframe,
+.yt-player-stage video,
+.yt-player-stage embed,
+.yt-player-stage object {
+  position: absolute !important; inset: 0 !important;
+  width: 100% !important; height: 100% !important;
+  border: 0 !important; display: block !important;
+  background: #000;
+}
+.yt-player-fallback {
+  position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #000; color: var(--muted); font-size: 13px;
+}
+
+/* Series Next / Prev Episode Controls directly under player timeline */
+.yt-ep-controls {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.yt-ep-controls.show { display: flex; }
+.yt-ep-nav-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 14px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.08);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: #fff; font-size: 13px; font-weight: 700;
+  transition: background .15s ease, opacity .15s ease;
+}
+.yt-ep-nav-btn:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+.yt-ep-nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.yt-ep-status {
+  font-size: 12.5px; font-weight: 700; color: var(--muted); text-align: center;
+}
+.yt-ep-status strong { color: #fff; }
+
+.yt-primary {
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.yt-watch-title {
+  font-size: clamp(19px, 2.2vw, 24px);
+  font-weight: 800; line-height: 1.25; color: #fff;
+}
+.yt-actions-row {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
 }
 .yt-meta-left {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  font-size: 13px;
-  color: var(--muted);
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  font-size: 12.5px; color: var(--muted);
 }
 .yt-label-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 4px 10px; border-radius: 999px;
   background: rgba(244,30,131,0.14);
   border: 1px solid rgba(244,30,131,0.34);
-  color: #ff79b8;
-  font-size: 12px;
-  font-weight: 600;
+  color: #ff79b8; font-size: 11.5px; font-weight: 600;
 }
-.yt-label-pill:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-.yt-buttons {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+.yt-label-pill:hover { background: var(--accent); color: #fff; }
+.yt-buttons { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .yt-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid rgba(255,255,255,0.1);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  transition: background .15s ease, border-color .15s ease;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 36px; padding: 0 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid rgba(255,255,255,0.1);
+  color: #fff; font-size: 12.5px; font-weight: 600;
 }
-.yt-btn:hover { background: var(--surface-2); border-color: rgba(255,255,255,0.22); }
-.yt-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-.yt-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+.yt-btn:hover { background: var(--surface-2); }
+.yt-btn.active { background: var(--accent); border-color: var(--accent); }
+.yt-btn svg { width: 15px; height: 15px; }
 
-/* Description Box (YouTube-style expandable panel) */
+/* Description Box */
 .yt-description-box {
   background: var(--surface);
   border: 1px solid rgba(255,255,255,0.08);
   border-radius: 12px;
   padding: 14px 16px;
-  color: rgba(255,255,255,0.88);
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 14px; line-height: 1.6;
+  color: rgba(255,255,255,0.86);
 }
-.yt-desc-meta {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #fff;
-  margin-bottom: 8px;
-}
-.yt-desc-meta span { color: var(--muted); font-weight: 500; }
 .yt-description-body {
-  position: relative;
-  overflow: hidden;
-  max-height: 130px;
-  transition: max-height .28s ease;
+  overflow: hidden; max-height: 135px; transition: max-height .28s ease;
 }
-.yt-description-box.expanded .yt-description-body {
-  max-height: 2400px;
-}
-/* NEVER display the hidden cover thumbnail or duplicate iframes inside description */
+.yt-description-box.expanded .yt-description-body { max-height: 3200px; }
 .yt-description-body .neliplay-thumb-cover,
+.yt-description-body .np-direct-player,
+.yt-description-body .np-episodes-json,
 .yt-description-body iframe,
 .yt-description-body video,
-.yt-description-body > p:first-child > img:only-child,
-.yt-description-body .separator:first-child {
+.yt-description-body > p:first-child > img:only-child {
   display: none !important;
 }
 .yt-description-body p { margin: 0 0 10px; }
 .yt-description-body ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 6px 16px;
-  margin: 8px 0 12px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(255,255,255,0.03);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 6px 14px; margin: 8px 0 12px; padding: 10px 12px;
+  border-radius: 8px; background: rgba(255,255,255,0.03);
   border: 1px solid rgba(255,255,255,0.06);
 }
 .yt-description-body li { font-size: 13px; color: rgba(255,255,255,0.82); }
 .yt-description-body li strong { color: #fff; }
+.yt-description-body .np-episodes-index {
+  font-size: 12px; color: var(--muted);
+  padding: 8px 10px; border-radius: 8px;
+  background: rgba(255,255,255,0.025);
+}
 .yt-description-body a { color: #ff79b8; font-weight: 600; }
-.yt-description-body a:hover { text-decoration: underline; }
 .yt-desc-toggle {
-  margin-top: 8px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
+  margin-top: 8px; font-size: 12.5px; font-weight: 700; color: #fff;
 }
 .yt-desc-toggle:hover { color: var(--accent); }
 
-/* Right Sidebar: Up Next / Recommended Feed (YouTube Desktop) */
+/* Right Sidebar: Episodes Panel (for Series) + Up Next */
 .yt-secondary {
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  position: sticky;
-  top: calc(var(--header-h) + 16px);
+  display: flex; flex-direction: column; gap: 18px;
+  position: sticky; top: calc(var(--header-h) + 14px);
 }
-.yt-upnext-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 6px;
+.yt-episodes-panel {
+  display: none;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid rgba(255,255,255,0.09);
+  border-radius: 12px;
+  overflow: hidden;
+  max-height: 430px;
+}
+.yt-episodes-panel.show { display: flex; }
+.yt-episodes-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 14px;
   border-bottom: 1px solid rgba(255,255,255,0.08);
+  background: rgba(255,255,255,0.02);
+}
+.yt-episodes-head h2 {
+  font-size: 14px; font-weight: 800; color: #fff;
+  display: flex; align-items: center; gap: 8px;
+}
+.yt-episodes-head h2::before {
+  content: ''; width: 3px; height: 15px; border-radius: 99px; background: var(--accent);
+}
+.yt-ep-filter {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: none;
+}
+.yt-ep-filter.show { display: block; }
+.yt-ep-filter input {
+  width: 100%; height: 32px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.12);
+  background: #0B0D13; color: #fff; padding: 0 10px; font-size: 12px; outline: none;
+}
+.yt-ep-filter input:focus { border-color: var(--accent); }
+.yt-episodes-list {
+  flex: 1; overflow-y: auto; padding: 8px;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.yt-ep-row {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%; text-align: left;
+  padding: 9px 10px; border-radius: 8px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid transparent;
+  color: rgba(255,255,255,0.88);
+  font-size: 12.5px;
+  transition: background .14s ease, border-color .14s ease;
+}
+.yt-ep-row:hover { background: rgba(255,255,255,0.08); }
+.yt-ep-row.active {
+  background: rgba(244,30,131,0.18);
+  border-color: rgba(244,30,131,0.5);
+  color: #fff; font-weight: 700;
+}
+.yt-ep-num {
+  min-width: 34px; height: 24px; padding: 0 6px;
+  border-radius: 5px;
+  background: rgba(255,255,255,0.09);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; color: #fff;
+}
+.yt-ep-row.active .yt-ep-num { background: var(--accent); }
+.yt-ep-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yt-ep-dur { font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+.yt-upnext-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 6px; border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 .yt-upnext-title {
-  font-size: 15px;
-  font-weight: 800;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  font-size: 15px; font-weight: 800; color: #fff;
+  display: flex; align-items: center; gap: 8px;
 }
 .yt-upnext-title::before {
-  content: '';
-  width: 3px; height: 16px;
-  border-radius: 99px;
-  background: var(--accent);
+  content: ''; width: 3px; height: 16px; border-radius: 99px; background: var(--accent);
 }
-.yt-upnext-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
+.yt-upnext-list { display: flex; flex-direction: column; gap: 10px; }
 .yt-upnext-card {
-  display: grid;
-  grid-template-columns: 168px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  padding: 4px;
-  border-radius: 10px;
-  transition: background .16s ease;
+  display: grid; grid-template-columns: 160px minmax(0, 1fr);
+  gap: 10px; align-items: start;
+  padding: 4px; border-radius: 10px;
 }
 .yt-upnext-card:hover { background: rgba(255,255,255,0.06); }
 .yt-upnext-thumb {
-  position: relative;
-  width: 100%;
-  padding-top: 56.25%;
-  border-radius: 8px;
-  overflow: hidden;
-  background: var(--surface);
+  position: relative; width: 100%; padding-top: 56.25%;
+  border-radius: 8px; overflow: hidden; background: var(--surface);
   border: 1px solid rgba(255,255,255,0.07);
 }
 .yt-upnext-thumb img {
-  position: absolute;
-  inset: 0;
-  width: 100%; height: 100%;
-  object-fit: cover;
-  object-position: center 20%;
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: center 20%;
 }
-.yt-upnext-play {
-  position: absolute;
-  inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  background: rgba(0,0,0,0.35);
-  opacity: 0;
-  transition: opacity .18s ease;
-}
-.yt-upnext-card:hover .yt-upnext-play { opacity: 1; }
 .yt-upnext-info { min-width: 0; display: flex; flex-direction: column; gap: 4px; padding-top: 2px; }
 .yt-upnext-name {
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.32;
-  color: #fff;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  font-size: 13px; font-weight: 600; line-height: 1.3; color: #fff;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .yt-upnext-card:hover .yt-upnext-name { color: var(--accent); }
-.yt-upnext-meta {
-  font-size: 11.5px;
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.yt-upnext-tag {
-  color: #7ee797;
-  font-weight: 600;
-}
+.yt-upnext-meta { font-size: 11px; color: var(--muted); display: flex; gap: 6px; }
+.yt-upnext-tag { color: #7ee797; font-weight: 600; }
 
-/* ==================== COMMENTS ==================== */
-.np-comments-box {
-  margin-top: 10px;
-  background: var(--surface);
-  border: 1px solid rgba(255,255,255,0.08);
-  border-radius: 12px;
-  padding: 18px;
-}
-.np-comments-title {
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-  margin-bottom: 14px;
-}
-.comments .comment-thread ol { padding: 0; margin: 0; list-style: none; }
-.comments .comment {
-  padding: 12px;
-  margin-bottom: 10px;
-  border-radius: 8px;
-  background: rgba(255,255,255,0.03);
-  border: 1px solid rgba(255,255,255,0.06);
-}
-.comments .comment-header { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 13px; }
-.comments .comment-header .user { font-weight: 700; color: #fff; font-style: normal; }
-.comments .comment-header .datetime { margin-left: auto; font-size: 11px; color: var(--muted); }
-.comments .comment-content { font-size: 13.5px; color: rgba(255,255,255,0.85); }
-.comments .comment-actions a {
-  display: inline-block; margin-top: 6px; margin-right: 10px;
-  font-size: 12px; font-weight: 600; color: var(--accent);
-}
-.comments .avatar-image-container { display: none; }
-.comments .comment-replybox-single, .comments .inline-thread { margin-left: 18px; }
-.comments .comments-content .loadmore, .item-control { display: none !important; }
-.comments-message { color: var(--muted); font-size: 13px; margin: 8px 0; }
-.comment-form iframe { min-height: 110px; border-radius: 8px; }
-
-/* ==================== STATIC PAGES (About, DMCA, Contact, etc.) ==================== */
-.np-page-shell {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 36px 24px 64px;
-}
+/* Static Pages & 404 */
+.np-page-shell { max-width: 920px; margin: 0 auto; padding: 36px 22px 64px; }
 .np-page-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 32px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 30px;
 }
 .np-page-title {
-  font-size: clamp(24px, 3.5vw, 34px);
-  font-weight: 800;
-  color: #fff;
-  margin-bottom: 20px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--border);
+  font-size: clamp(22px, 3vw, 32px); font-weight: 800; color: #fff;
+  margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--border);
 }
-.page-body {
-  font-size: 15px;
-  line-height: 1.75;
-  color: rgba(255,255,255,0.85);
-}
-.page-body h2, .page-body h3, .page-body h4 {
-  color: #fff;
-  margin: 22px 0 10px;
-}
+.page-body { font-size: 15px; line-height: 1.75; color: rgba(255,255,255,0.86); }
 .page-body p { margin: 0 0 14px; }
-.page-body ul, .page-body ol { margin: 0 0 14px 22px; list-style: disc; }
-.page-body ol { list-style: decimal; }
 .page-body a { color: #ff79b8; text-decoration: underline; }
-.page-body img { border-radius: 10px; margin: 14px 0; }
-
-/* ==================== 404 ERROR PAGE ==================== */
 .np-error-wrap {
-  max-width: 680px;
-  margin: 60px auto;
-  padding: 40px 24px;
-  text-align: center;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
+  max-width: 640px; margin: 56px auto; padding: 36px 24px;
+  text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
 }
-.np-error-code {
-  font-size: 64px;
-  font-weight: 800;
-  color: var(--accent);
-  line-height: 1;
-}
-.np-error-wrap h2 { margin: 12px 0 8px; font-size: 22px; color: #fff; }
-.np-error-wrap p { color: var(--muted); margin: 0 0 22px; }
+.np-error-code { font-size: 60px; font-weight: 800; color: var(--accent); line-height: 1; }
+.np-error-wrap h2 { margin: 12px 0 8px; font-size: 21px; color: #fff; }
+.np-error-wrap p { color: var(--muted); margin: 0 0 20px; }
 
-/* ==================== SHARE MODAL ==================== */
+/* Modals (Share + NeliPlay App QR Popup) */
 .np-modal-backdrop {
-  position: fixed; inset: 0; z-index: 1050;
-  background: rgba(0,0,0,0.78);
+  position: fixed; inset: 0; z-index: 1080;
+  background: rgba(0,0,0,0.8);
   backdrop-filter: blur(6px);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  display: none; align-items: center; justify-content: center; padding: 16px;
 }
 .np-modal-backdrop.open { display: flex; }
 .np-modal {
-  width: 100%; max-width: 440px;
-  background: #12141B;
+  width: 100%; max-width: 420px;
+  background: #12141C;
   border: 1px solid rgba(255,255,255,0.14);
-  border-radius: 14px;
-  padding: 20px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.75);
+  border-radius: 14px; padding: 20px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.8);
 }
 .np-modal-head {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-bottom: 16px;
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;
 }
 .np-modal-head h3 { font-size: 16px; font-weight: 800; color: #fff; }
+.np-qr-box {
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 12px;
+}
+.np-qr-frame {
+  background: #fff; padding: 10px; border-radius: 12px;
+  width: 212px; height: 212px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.5);
+}
+.np-qr-frame img { width: 192px; height: 192px; display: block; }
+.np-qr-ver {
+  display: inline-flex; padding: 3px 10px; border-radius: 999px;
+  background: rgba(244,30,131,0.16); color: #ff79b8;
+  font-size: 11px; font-weight: 700;
+}
+.np-qr-note { font-size: 12.5px; color: var(--muted); line-height: 1.5; max-width: 310px; }
 .np-share-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr);
-  gap: 10px; margin-bottom: 16px;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px;
 }
 .np-share-chip {
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
-  padding: 12px 6px; border-radius: 10px;
-  background: rgba(255,255,255,0.05);
-  border: 1px solid rgba(255,255,255,0.08);
+  display: flex; align-items: center; justify-content: center;
+  padding: 11px 6px; border-radius: 9px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.09);
   font-size: 12px; font-weight: 600; color: #fff;
 }
-.np-share-chip:hover { background: rgba(255,255,255,0.12); border-color: var(--accent); }
+.np-share-chip:hover { border-color: var(--accent); background: rgba(255,255,255,0.12); }
 .np-copy-row {
-  display: flex; gap: 8px;
-  padding: 6px 6px 6px 12px;
-  background: #0A0B0F;
-  border: 1px solid var(--border);
-  border-radius: 8px;
+  display: flex; gap: 8px; padding: 5px 5px 5px 12px;
+  background: #0A0B0F; border: 1px solid var(--border); border-radius: 8px;
 }
 .np-copy-row input {
-  flex: 1; min-width: 0;
-  background: transparent; border: 0; color: var(--muted);
-  font-size: 12.5px; outline: none;
+  flex: 1; min-width: 0; background: transparent; border: 0;
+  color: var(--muted); font-size: 12.5px; outline: none;
 }
 .np-copy-row button {
   padding: 0 14px; height: 32px; border-radius: 6px;
-  background: var(--accent); color: #fff;
-  font-size: 12.5px; font-weight: 700;
+  background: var(--accent); color: #fff; font-size: 12px; font-weight: 700;
 }
 
-/* ==================== FOOTER ==================== */
+/* Minimal Clean Footer (NO Categories / NO Page Info widgets) */
 .np-footer {
   background: #08090D;
   border-top: 1px solid var(--border);
-  margin-top: 32px;
-  padding: 40px 24px 28px;
+  margin-top: 24px;
+  padding: 22px;
 }
 .np-footer-inner {
-  max-width: 1680px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 28px;
-}
-.np-footer-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 24px;
-}
-.np-footer .widget h2, .np-footer .widget h3 {
-  font-size: 14px;
-  font-weight: 700;
-  color: #fff;
-  margin-bottom: 12px;
-}
-.np-footer ul li { margin-bottom: 8px; }
-.np-footer ul li a { font-size: 13px; color: var(--muted); }
-.np-footer ul li a:hover { color: #fff; }
-.np-footer-bottom {
-  border-top: 1px solid rgba(255,255,255,0.07);
-  padding-top: 18px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 12.5px;
-  color: var(--muted);
+  max-width: 1680px; margin: 0 auto;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 12px; font-size: 12.5px; color: var(--muted);
 }
 
-/* Toast Notification */
+/* Toast */
 .np-toast {
-  position: fixed;
-  bottom: 24px; left: 50%;
+  position: fixed; bottom: 24px; left: 50%;
   transform: translate(-50%, 16px);
-  background: #1B1E28;
-  color: #fff;
+  background: #1B1E28; color: #fff;
   border: 1px solid rgba(255,255,255,0.16);
-  padding: 10px 18px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 600;
-  box-shadow: 0 12px 30px rgba(0,0,0,0.6);
-  opacity: 0; pointer-events: none;
-  z-index: 1200;
+  padding: 10px 18px; border-radius: 999px;
+  font-size: 13px; font-weight: 600;
+  opacity: 0; pointer-events: none; z-index: 1200;
   transition: opacity .22s ease, transform .22s ease;
 }
 .np-toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+.np-mobile-search-trigger { display: none; }
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1280px) {
   .iq-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .iq-row { grid-auto-columns: calc((100% - 64px) / 5); }
   .yt-watch-shell { grid-template-columns: minmax(0, 1fr) 340px; }
-  .yt-upnext-card { grid-template-columns: 148px minmax(0, 1fr); }
+  .yt-upnext-card { grid-template-columns: 144px minmax(0, 1fr); }
 }
-
 @media (max-width: 1024px) {
-  .yt-watch-shell,
-  .yt-watch-shell.is-theater {
-    grid-template-columns: 1fr;
-    padding: 16px 16px 48px;
-    gap: 20px;
+  .yt-watch-shell, .yt-watch-shell.is-theater {
+    grid-template-columns: 1fr; padding: 14px 14px 44px; gap: 18px;
   }
   .yt-secondary { position: static; }
-  .yt-upnext-list {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
+  .yt-upnext-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .yt-theater-btn { display: none; }
   .np-nav-wrap { display: none; }
   .np-menu-btn { display: inline-flex; }
 }
-
 @media (max-width: 820px) {
   .iq-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-  .iq-row { grid-auto-columns: calc((100% - 36px) / 4); gap: 12px; }
-  .np-search-box form { width: 170px; }
-  .np-cta-btn .cta-text { display: none; }
-  .np-cta-btn { padding: 0 10px; }
+  .np-search-box form { width: 190px; }
+  .np-app-btn .cta-text { display: none; }
+  .np-app-btn { padding: 0 10px; }
 }
-
 @media (max-width: 640px) {
-  .np-header-inner { padding: 0 14px; gap: 10px; }
+  .np-header-inner { padding: 0 12px; gap: 8px; }
   .np-search-box { display: none; }
   .np-mobile-search-trigger { display: inline-flex !important; }
-  .iq-hero { height: 74vw; min-height: 280px; }
-  .iq-slide-content { padding: 0 18px 40px; gap: 8px; }
-  .iq-slide-desc { display: none; }
-  .iq-hero-dots { right: 18px; bottom: 16px; }
+  .iq-hero-wrap { padding: 0 12px; margin-top: 10px; }
+  .iq-hero { height: 50vw; min-height: 195px; border-radius: 10px; }
+  .iq-slide-content { padding: 16px 16px 18px; gap: 5px; }
+  .iq-slide-meta { display: none; }
   .iq-hero-arrow { display: none; }
-  .iq-container { padding: 0 12px 36px; }
+  .iq-hero-dots { right: 14px; bottom: 12px; }
+  .iq-container { padding: 0 12px 32px; }
   .iq-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .iq-row { grid-auto-columns: calc((100% - 20px) / 3); gap: 10px; }
-  .iq-row-nav { display: none; }
   .card-title { font-size: 12px; }
-  .yt-watch-shell { padding: 0 0 40px; gap: 16px; }
+  .yt-watch-shell { padding: 0 0 36px; gap: 14px; }
+  .yt-player-head-bar { border-radius: 0; border-left: 0; border-right: 0; }
   .yt-player-frame-wrap { border-radius: 0; border-left: 0; border-right: 0; }
-  .yt-primary-meta-pad, .yt-secondary, .np-comments-box { padding-left: 12px; padding-right: 12px; }
-  .yt-description-box { margin: 0 12px; }
-  .yt-watch-title { padding: 0 12px; }
-  .yt-actions-row { padding: 0 12px; }
-  .np-comments-box { margin: 0 12px; }
+  .yt-ep-controls, .yt-description-box { margin-left: 12px; margin-right: 12px; }
+  .yt-watch-title, .yt-actions-row, .yt-secondary { padding-left: 12px; padding-right: 12px; }
   .yt-upnext-list { grid-template-columns: 1fr; }
-  .yt-upnext-card { grid-template-columns: 146px minmax(0, 1fr); }
+  .yt-upnext-card { grid-template-columns: 140px minmax(0, 1fr); }
   .np-page-card { padding: 20px; }
 }
-.np-mobile-search-trigger { display: none; }
 ]]></b:skin>
     </b:if>
 
@@ -1335,14 +1148,13 @@ body.is-error .np-main {
         body#layout div.section { background: #1D202A; border: 1px dashed #3A3F52; border-radius: 8px; padding: 12px; margin: 0 0 14px; }
         body#layout .section h4 { color: #F41E83; font-size: 13px; margin: 0 0 8px; text-transform: uppercase; }
         body#layout .widget-content { background: #262A38; border-radius: 6px; padding: 10px; color: #fff; }
-        body#layout .add_widget a { color: #7EE797 !important; font-weight: bold; }
       ]]></b:template-skin>
     </b:if>
 
     <b:defaultmarkups>
       <b:defaultmarkup type='Common'>
         <b:includable id='icon-play'>
-          <svg fill='currentColor' height='22' viewBox='0 0 24 24' width='22'><polygon points='6,4 20,12 6,20'/></svg>
+          <svg fill='currentColor' height='20' viewBox='0 0 24 24' width='20'><polygon points='6,4 20,12 6,20'/></svg>
         </b:includable>
         <b:includable id='icon-search'>
           <svg fill='none' height='18' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='18'><circle cx='11' cy='11' r='7'/><line x1='20' x2='16.5' y1='20' y2='16.5'/></svg>
@@ -1354,7 +1166,7 @@ body.is-error .np-main {
           <svg fill='none' height='18' stroke='currentColor' stroke-linecap='round' stroke-width='2' viewBox='0 0 24 24' width='18'><line x1='6' x2='18' y1='6' y2='18'/><line x1='18' x2='6' y1='6' y2='18'/></svg>
         </b:includable>
         <b:includable id='icon-bookmark'>
-          <svg fill='none' height='18' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='18'><path d='M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z'/></svg>
+          <svg fill='none' height='17' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='17'><path d='M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z'/></svg>
         </b:includable>
         <b:includable id='icon-share'>
           <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='16'><circle cx='18' cy='5' r='3'/><circle cx='6' cy='12' r='3'/><circle cx='18' cy='19' r='3'/><line x1='8.6' x2='15.4' y1='13.5' y2='17.5'/><line x1='15.4' x2='8.6' y1='6.5' y2='10.5'/></svg>
@@ -1365,14 +1177,14 @@ body.is-error .np-main {
         <b:includable id='icon-fullscreen'>
           <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='16'><path d='M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3'/></svg>
         </b:includable>
-        <b:includable id='icon-comment'>
-          <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' viewBox='0 0 24 24' width='16'><path d='M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'/></svg>
+        <b:includable id='icon-download'>
+          <svg fill='none' height='16' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' viewBox='0 0 24 24' width='16'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' x2='12' y1='15' y2='3'/></svg>
         </b:includable>
         <b:includable id='icon-chev-left'>
-          <svg fill='none' height='20' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' viewBox='0 0 24 24' width='20'><polyline points='15 18 9 12 15 6'/></svg>
+          <svg fill='none' height='18' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' viewBox='0 0 24 24' width='18'><polyline points='15 18 9 12 15 6'/></svg>
         </b:includable>
         <b:includable id='icon-chev-right'>
-          <svg fill='none' height='20' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' viewBox='0 0 24 24' width='20'><polyline points='9 18 15 12 9 6'/></svg>
+          <svg fill='none' height='18' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.2' viewBox='0 0 24 24' width='18'><polyline points='9 18 15 12 9 6'/></svg>
         </b:includable>
       </b:defaultmarkup>
     </b:defaultmarkups>
@@ -1393,7 +1205,7 @@ body.is-error .np-main {
     <b:class cond='data:view.isSearch or data:view.isLabelSearch or data:view.isArchive' name='is-search'/>
     <b:class cond='data:view.isError' name='is-error'/>
 
-    <!-- ==================== FIXED TOP HEADER ==================== -->
+    <!-- ==================== CLEAN HEADER ==================== -->
     <header class='np-header' id='np-header'>
       <div class='np-header-inner'>
         <button aria-label='Open Menu' class='np-menu-btn' id='np-menu-open' type='button'>
@@ -1401,7 +1213,7 @@ body.is-error .np-main {
         </button>
 
         <b:section class='np-logo' id='header-logo' maxwidgets='1' name='Site Logo' showaddelement='yes'>
-          <b:widget id='Header1' locked='false' title='Movie Hub (Header)' type='Header' version='2' visible='true'>
+          <b:widget id='Header1' locked='false' title='NeliPlay (Header)' type='Header' version='2' visible='true'>
             <b:includable id='main' var='this'>
               <a expr:href='data:blog.homepageUrl' expr:title='data:blog.title.escaped'>
                 <b:if cond='data:imagePlacement in {&quot;REPLACE&quot;, &quot;BEFORE_DESCRIPTION&quot;} and data:image'>
@@ -1418,31 +1230,9 @@ body.is-error .np-main {
           </b:widget>
         </b:section>
 
-        <!-- Navigation: Custom Links + Blogger Pages (Add/Delete freely in Dashboard > Pages / Layout) -->
-        <nav aria-label='Main Navigation' class='np-nav-wrap'>
-          <b:section class='np-nav-links' id='header-menu' name='Top Navigation Menu' showaddelement='yes'>
-            <b:widget id='LinkList1' locked='false' title='Categories Menu' type='LinkList' version='2' visible='true'>
-              <b:widget-settings>
-                <b:widget-setting name='sorting'>NONE</b:widget-setting>
-                <b:widget-setting name='text-0'>Home</b:widget-setting>
-                <b:widget-setting name='link-0'>/</b:widget-setting>
-                <b:widget-setting name='text-1'>Movies</b:widget-setting>
-                <b:widget-setting name='link-1'>/search/label/Movies</b:widget-setting>
-                <b:widget-setting name='text-2'>Action</b:widget-setting>
-                <b:widget-setting name='link-2'>/search/label/Action</b:widget-setting>
-                <b:widget-setting name='text-3'>Animation</b:widget-setting>
-                <b:widget-setting name='link-3'>/search/label/Animation</b:widget-setting>
-              </b:widget-settings>
-              <b:includable id='main'>
-                <ul class='np-nav-list' id='np-cat-menu'>
-                  <b:loop values='data:links' var='link'>
-                    <li><a expr:href='data:link.target'><data:link.name/></a></li>
-                  </b:loop>
-                </ul>
-              </b:includable>
-              <b:includable id='content'/>
-            </b:widget>
-
+        <!-- Real Blogger Pages Only (Add/Delete freely in Blogger > Pages) -->
+        <nav aria-label='Pages' class='np-nav-wrap'>
+          <b:section id='header-pages' name='Header Pages' showaddelement='yes'>
             <b:widget id='PageList1' locked='false' title='Pages' type='PageList' version='2' visible='true'>
               <b:widget-settings>
                 <b:widget-setting name='pageListJson'>{}</b:widget-setting>
@@ -1470,66 +1260,56 @@ body.is-error .np-main {
         </nav>
 
         <div class='np-header-right'>
-          <b:section class='np-search-box' id='header-search' maxwidgets='1' name='Search Box' showaddelement='no'>
-            <b:widget id='BlogSearch1' locked='false' title='Search movies...' type='BlogSearch' version='2' visible='true'>
-              <b:includable id='main'>
-                <form expr:action='data:blog.searchUrl' method='get'>
-                  <input autocomplete='off' expr:aria-label='data:title' expr:placeholder='data:title' expr:value='data:view.isSearch ? data:view.search.query.escaped : &quot;&quot;' name='q' required='required' type='text'/>
-                  <button aria-label='Search' class='np-search-btn' type='submit'>
-                    <b:include name='icon-search'/>
-                  </button>
-                </form>
-              </b:includable>
-              <b:includable id='content'/>
-              <b:includable id='searchForm'/>
-              <b:includable id='searchSubmit'/>
-            </b:widget>
-          </b:section>
+          <!-- Live Autocomplete Search -->
+          <div class='np-search-box' id='np-desktop-search'>
+            <b:section id='header-search' maxwidgets='1' name='Search Box' showaddelement='no'>
+              <b:widget id='BlogSearch1' locked='false' title='Search movies, series, episodes...' type='BlogSearch' version='2' visible='true'>
+                <b:includable id='main'>
+                  <form autocomplete='off' expr:action='data:blog.searchUrl' method='get'>
+                    <input autocomplete='off' data-np-search-input='1' expr:aria-label='data:title' expr:placeholder='data:title' expr:value='data:view.isSearch ? data:view.search.query.escaped : &quot;&quot;' name='q' required='required' type='text'/>
+                    <button aria-label='Search' class='np-search-btn' type='submit'>
+                      <b:include name='icon-search'/>
+                    </button>
+                  </form>
+                </b:includable>
+                <b:includable id='content'/>
+                <b:includable id='searchForm'/>
+                <b:includable id='searchSubmit'/>
+              </b:widget>
+            </b:section>
+            <div class='np-live-results' id='np-live-results-desktop'/>
+          </div>
 
           <button aria-label='Search' class='np-icon-btn np-mobile-search-trigger' id='np-msearch-toggle' type='button'>
             <b:include name='icon-search'/>
           </button>
 
-          <button aria-label='Watchlist' class='np-icon-btn' id='np-saved-open' title='Saved Movies' type='button'>
+          <button aria-label='Saved Movies' class='np-icon-btn' id='np-saved-open' title='Saved Movies' type='button'>
             <b:include name='icon-bookmark'/>
             <span class='np-badge-count' id='np-saved-count'>0</span>
           </button>
 
-          <b:section class='np-cta-wrap' id='header-cta' maxwidgets='1' name='Header CTA Button' showaddelement='yes'>
-            <b:widget id='LinkList2' locked='false' title='Watch App' type='LinkList' version='2' visible='true'>
-              <b:widget-settings>
-                <b:widget-setting name='sorting'>NONE</b:widget-setting>
-                <b:widget-setting name='text-0'>NeliPlay App</b:widget-setting>
-                <b:widget-setting name='link-0'>https://neliplay.ai.studio</b:widget-setting>
-              </b:widget-settings>
-              <b:includable id='main'>
-                <b:loop index='i' values='data:links' var='link'>
-                  <b:if cond='data:i == 0'>
-                    <a class='np-cta-btn' expr:href='data:link.target' rel='noopener noreferrer' target='_blank'>
-                      <b:include name='icon-play'/>
-                      <span class='cta-text'><data:link.name/></span>
-                    </a>
-                  </b:if>
-                </b:loop>
-              </b:includable>
-              <b:includable id='content'/>
-            </b:widget>
-          </b:section>
+          <!-- NeliPlay App Button: PC QR Code Modal / Mobile Direct GitHub APK Install -->
+          <button class='np-app-btn' id='np-app-open' type='button'>
+            <b:include name='icon-download'/>
+            <span class='cta-text'>NeliPlay App</span>
+          </button>
         </div>
       </div>
     </header>
 
-    <!-- Mobile Search Overlay -->
+    <!-- Mobile Live Search -->
     <div class='np-mobile-search' id='np-mobile-search'>
-      <form expr:action='data:blog.searchUrl' method='get'>
-        <input autocomplete='off' expr:value='data:view.isSearch ? data:view.search.query.escaped : &quot;&quot;' name='q' placeholder='Search movies...' required='required' type='text'/>
+      <form autocomplete='off' expr:action='data:blog.searchUrl' method='get'>
+        <input autocomplete='off' data-np-search-input='1' expr:value='data:view.isSearch ? data:view.search.query.escaped : &quot;&quot;' name='q' placeholder='Search movies, series, episodes...' required='required' type='text'/>
         <button aria-label='Search' class='np-search-btn' type='submit'>
           <b:include name='icon-search'/>
         </button>
       </form>
+      <div class='np-live-results' id='np-live-results-mobile'/>
     </div>
 
-    <!-- Mobile Navigation Drawer -->
+    <!-- Mobile Drawer -->
     <div class='np-drawer-backdrop' id='np-drawer-backdrop'/>
     <aside aria-label='Mobile Menu' class='np-drawer' id='np-drawer'>
       <div class='np-drawer-head'>
@@ -1539,220 +1319,82 @@ body.is-error .np-main {
         </button>
       </div>
       <div class='np-drawer-body'>
-        <div>
-          <div class='np-drawer-group-title'>Browse</div>
-          <ul class='np-drawer-links' id='np-mobile-cats'/>
-        </div>
-        <div id='np-mobile-pages-wrap' style='display:none;'>
-          <div class='np-drawer-group-title'>Pages</div>
-          <ul class='np-drawer-links' id='np-mobile-pages'/>
+        <ul class='np-drawer-links'>
+          <li><a expr:href='data:blog.homepageUrl'>Home</a></li>
+        </ul>
+        <ul class='np-drawer-links' id='np-mobile-pages'/>
+        <div style='padding:10px 4px 0;'>
+          <button class='np-app-btn' id='np-app-open-mobile' style='width:100%;justify-content:center;' type='button'>
+            <b:include name='icon-download'/>
+            <span>Install NeliPlay App</span>
+          </button>
         </div>
       </div>
     </aside>
 
-    <!-- Saved Movies Drawer -->
+    <!-- Saved Movies Drawer (Auto-removes deleted movies) -->
     <aside aria-label='Saved Movies' class='np-saved-panel' id='np-saved-panel'>
       <div class='np-drawer-head'>
         <span class='np-drawer-title'>Saved Movies</span>
-        <button aria-label='Close Watchlist' class='np-drawer-close' id='np-saved-close' type='button'>
+        <button aria-label='Close Saved' class='np-drawer-close' id='np-saved-close' type='button'>
           <b:include name='icon-close'/>
         </button>
       </div>
       <div class='np-saved-list' id='np-saved-list'>
-        <p style='color:#A1A6B3;text-align:center;padding:24px 12px;'>No saved movies yet. Tap Save on any movie page.</p>
+        <p style='color:#9CA3B2;text-align:center;padding:24px 12px;'>No saved movies yet.</p>
       </div>
     </aside>
 
     <!-- ==================== MAIN CONTENT ==================== -->
     <main class='np-main'>
 
-      <!-- HOMEPAGE IQONE HERO SLIDER (Editable in Layout > Hero Slider) -->
+      <!-- COMPACT DYNAMIC HERO SLIDER (Populated exclusively from real Blogger posts & their backdrops) -->
       <b:if cond='data:view.isHomepage'>
-        <section class='iq-hero' id='iq-hero'>
-          <b:section class='iq-slides-track' id='hero-slider' name='Hero Slider (Add/Delete Slides)' showaddelement='yes'>
-            <b:widget id='Image1' locked='false' title='Featured' type='Image' version='2' visible='true'>
-              <b:widget-settings>
-                <b:widget-setting name='displayUrl'>https://blogger.googleusercontent.com/img/a/AVvXsEglxbxhAVtCwbcgAVgSZJS7TTc-34hk1wje0o7N_alOm7wmW3pDeommAfcHpSMcUo7jy8b1B-3ObGex7wo4IEx57RDpH_B2bFOgib6DidP7E9-Y0GM6NwrSKO8Q2SX2BvybPAvcIoZ2S1rPsoCTiaG8vr1ASBfdcHNNtQMuG9LwC3VscUuqggtZ9C0tcDUK=s1600</b:widget-setting>
-                <b:widget-setting name='link'>/search/label/Movies</b:widget-setting>
-                <b:widget-setting name='caption'>Stream HD movies straight on your desktop or mobile browser with a clean YouTube-style player.</b:widget-setting>
-              </b:widget-settings>
-              <b:includable id='main' var='this'>
-                <div class='iq-slide'>
-                  <img class='iq-slide-bg' expr:alt='data:title' expr:src='data:sourceUrl'/>
-                  <div class='iq-slide-overlay'/>
-                  <div class='iq-slide-content'>
-                    <span class='iq-slide-tag'>Featured</span>
-                    <h2 class='iq-slide-title'><data:title/></h2>
-                    <b:if cond='data:caption'>
-                      <p class='iq-slide-desc'><data:caption/></p>
-                    </b:if>
-                    <div class='iq-slide-actions'>
-                      <a class='iq-btn-play' expr:href='data:link ? data:link : &quot;/&quot;'>
-                        <b:include name='icon-play'/>
-                        <span>Watch Now</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </b:includable>
-              <b:includable id='content'/>
-            </b:widget>
-            <b:widget id='Image2' locked='false' title='Trending Movies' type='Image' version='2' visible='true'>
-              <b:widget-settings>
-                <b:widget-setting name='displayUrl'>https://blogger.googleusercontent.com/img/a/AVvXsEjvCF9tJ92L_pAolDUJsAmlPaa_0ichqJfvK5U6F0hPeHyBkDzRdLRZlVFAz2JXQ1sdJsPUqY9KQgkOOTHPCDFtt56LJQQ1Rc0UykMQ3OGdK5AcIZVlcbVBmz9PnA0lxmphRs_upT_uvthHboTHOfFcs2ga8vV01dN-JK0dAxs9Dni0CZv8WYV4oN0ehUFB=s1600</b:widget-setting>
-                <b:widget-setting name='link'>/search/label/Action</b:widget-setting>
-                <b:widget-setting name='caption'>Discover action, drama, comedy, and animation movies updated regularly.</b:widget-setting>
-              </b:widget-settings>
-              <b:includable id='main' var='this'>
-                <div class='iq-slide'>
-                  <img class='iq-slide-bg' expr:alt='data:title' expr:src='data:sourceUrl'/>
-                  <div class='iq-slide-overlay'/>
-                  <div class='iq-slide-content'>
-                    <span class='iq-slide-tag'>Top Pick</span>
-                    <h2 class='iq-slide-title'><data:title/></h2>
-                    <b:if cond='data:caption'>
-                      <p class='iq-slide-desc'><data:caption/></p>
-                    </b:if>
-                    <div class='iq-slide-actions'>
-                      <a class='iq-btn-play' expr:href='data:link ? data:link : &quot;/&quot;'>
-                        <b:include name='icon-play'/>
-                        <span>Explore Movies</span>
-                      </a>
-                    </div>
-                  </div>
-                </div>
-              </b:includable>
-              <b:includable id='content'/>
-            </b:widget>
-          </b:section>
-          <button aria-label='Previous slide' class='iq-hero-arrow iq-hero-prev' id='iq-hero-prev' type='button'>
-            <b:include name='icon-chev-left'/>
-          </button>
-          <button aria-label='Next slide' class='iq-hero-arrow iq-hero-next' id='iq-hero-next' type='button'>
-            <b:include name='icon-chev-right'/>
-          </button>
-          <div class='iq-hero-dots' id='iq-hero-dots'/>
-        </section>
-      </b:if>
-
-      <!-- HOMEPAGE TOP AD & POPULAR CAROUSEL -->
-      <b:if cond='data:view.isMultipleItems'>
-        <div class='iq-container' style='padding-bottom:0;'>
-          <b:section class='np-ad-slot' id='home-top-ad' name='Homepage Top Ad (Optional)' showaddelement='yes'/>
-
-          <b:if cond='data:view.isHomepage'>
-            <b:section id='home-popular' maxwidgets='1' name='Popular Movies Carousel' showaddelement='yes'>
-              <b:widget id='PopularPosts1' locked='false' title='Popular Movies' type='PopularPosts' version='2' visible='true'>
-                <b:widget-settings>
-                  <b:widget-setting name='numItemsToShow'>10</b:widget-setting>
-                  <b:widget-setting name='showThumbnails'>true</b:widget-setting>
-                  <b:widget-setting name='showSnippets'>false</b:widget-setting>
-                  <b:widget-setting name='timeRange'>ALL_TIME</b:widget-setting>
-                </b:widget-settings>
-                <b:includable id='main' var='this'>
-                  <b:if cond='data:posts.notEmpty'>
-                    <div class='iq-section-head'>
-                      <h2 class='iq-section-title'><data:title/></h2>
-                    </div>
-                    <div class='iq-row-wrap'>
-                      <button aria-label='Scroll left' class='iq-row-nav iq-row-prev' data-scroll-row='prev' type='button'>
-                        <b:include name='icon-chev-left'/>
-                      </button>
-                      <div class='iq-row'>
-                        <b:loop values='data:posts' var='post'>
-                          <article class='movie-card'>
-                            <a class='card-poster-link' expr:href='data:post.url' expr:title='data:post.title'>
-                              <b:if cond='data:post.featuredImage'>
-                                <img class='card-poster-img' expr:alt='data:post.title' expr:src='data:post.featuredImage' loading='lazy'/>
-                              </b:if>
-                              <b:if cond='data:post.labels'>
-                                <span class='card-badge'><data:post.labels.first.name/></span>
-                              </b:if>
-                              <span class='card-play-overlay'>
-                                <span class='card-play-circle'><b:include name='icon-play'/></span>
-                              </span>
-                            </a>
-                            <h3 class='card-title'>
-                              <a expr:href='data:post.url' expr:title='data:post.title'><data:post.title/></a>
-                            </h3>
-                          </article>
-                        </b:loop>
-                      </div>
-                      <button aria-label='Scroll right' class='iq-row-nav iq-row-next' data-scroll-row='next' type='button'>
-                        <b:include name='icon-chev-right'/>
-                      </button>
-                    </div>
-                  </b:if>
-                </b:includable>
-                <b:includable id='blogThisShare'/>
-                <b:includable id='bylineByName'/>
-                <b:includable id='bylineRegion'/>
-                <b:includable id='commentsLink'/>
-                <b:includable id='commentsLinkIframe'/>
-                <b:includable id='content'/>
-                <b:includable id='emailPostIcon'/>
-                <b:includable id='facebookShare'/>
-                <b:includable id='footerBylines'/>
-                <b:includable id='googlePlusShare'/>
-                <b:includable id='headerByline'/>
-                <b:includable id='linkShare'/>
-                <b:includable id='otherSharingButton'/>
-                <b:includable id='platformShare'/>
-                <b:includable id='postAuthor'/>
-                <b:includable id='postCommentsLink'/>
-                <b:includable id='postJumpLink'/>
-                <b:includable id='postLabels'/>
-                <b:includable id='postLocation'/>
-                <b:includable id='postReactions'/>
-                <b:includable id='postShareButtons'/>
-                <b:includable id='postTimestamp'/>
-                <b:includable id='sharingButton'/>
-                <b:includable id='sharingButtonContent'/>
-                <b:includable id='sharingButtons'/>
-                <b:includable id='sharingButtonsMenu'/>
-                <b:includable id='sharingPlatformIcon'/>
-                <b:includable id='snippetedPostByline'/>
-                <b:includable id='snippetedPostContent'/>
-                <b:includable id='snippetedPostThumbnail'/>
-                <b:includable id='snippetedPostTitle'/>
-                <b:includable id='snippetedPosts'/>
-              </b:widget>
-            </b:section>
-          </b:if>
+        <div class='iq-hero-wrap'>
+          <section aria-label='Featured' class='iq-hero' id='iq-hero'>
+            <div class='iq-slides-track' id='iq-slides-track'/>
+            <button aria-label='Previous' class='iq-hero-arrow iq-hero-prev' id='iq-hero-prev' type='button'>
+              <b:include name='icon-chev-left'/>
+            </button>
+            <button aria-label='Next' class='iq-hero-arrow iq-hero-next' id='iq-hero-next' type='button'>
+              <b:include name='icon-chev-right'/>
+            </button>
+            <div class='iq-hero-dots' id='iq-hero-dots'/>
+          </section>
         </div>
       </b:if>
 
-      <!-- SINGLE BLOG WIDGET (Blogger allows only ONE type='Blog' widget per theme) -->
-      <b:section id='main-posts' name='Main Movies / Posts' showaddelement='no'>
-        <b:widget id='Blog1' locked='true' title='Movies &amp; Posts' type='Blog' version='2' visible='true'>
+      <!-- SINGLE BLOG WIDGET -->
+      <b:section id='main-posts' name='Movies &amp; Series' showaddelement='no'>
+        <b:widget id='Blog1' locked='true' title='Movies &amp; Series' type='Blog' version='2' visible='true'>
           <b:includable id='main' var='this'>
-            <!-- 1. HOMEPAGE / SEARCH / LABEL / ARCHIVE GRID -->
+            <!-- 1. HOMEPAGE / SEARCH / LABEL / ARCHIVE ENDLESS GRID -->
             <b:if cond='data:view.isMultipleItems'>
               <div class='iq-container'>
                 <b:if cond='data:view.isSearch or data:view.isLabelSearch or data:view.isArchive'>
                   <div class='np-query-bar'>
                     <span>
                       <b:if cond='data:view.search.query'>
-                        Search results for <strong>&quot;<data:view.search.query.escaped/>&quot;</strong>
+                        Search: <strong>&quot;<data:view.search.query.escaped/>&quot;</strong>
                       <b:elseif cond='data:view.search.label'/>
-                        Category: <strong><data:view.search.label/></strong>
+                        Filter: <strong><data:view.search.label/></strong>
                       <b:elseif cond='data:view.isArchive'/>
                         Archive: <strong><data:view.archive.rangeMessage/></strong>
                       </b:if>
                     </span>
-                    <a expr:href='data:blog.homepageUrl'>Back to All Movies</a>
+                    <a expr:href='data:blog.homepageUrl'>All Titles</a>
                   </div>
                 <b:else/>
                   <div class='iq-section-head'>
-                    <h2 class='iq-section-title'>Latest Movies</h2>
+                    <h2 class='iq-section-title'>Latest Movies &amp; Series</h2>
                   </div>
                 </b:if>
 
                 <b:if cond='data:posts.empty'>
                   <div class='np-error-wrap'>
-                    <h2>No Movies Found</h2>
-                    <p>Try a different search keyword or browse all movies.</p>
-                    <a class='iq-btn-play' expr:href='data:blog.homepageUrl'>All Movies</a>
+                    <h2>No Titles Found</h2>
+                    <p>Try another title, season, or episode keyword.</p>
+                    <a class='iq-btn-play' expr:href='data:blog.homepageUrl'>Back Home</a>
                   </div>
                 <b:else/>
                   <div class='iq-grid' id='np-movie-grid'>
@@ -1777,38 +1419,54 @@ body.is-error .np-main {
                   </div>
                 </b:if>
 
-                <div class='blog-pager' id='blog-pager'>
+                <!-- Endless Scroll Sentinel -->
+                <div class='np-infinite-sentinel' id='np-infinite-sentinel'>
                   <b:if cond='data:olderPageUrl'>
                     <a class='np-load-more' expr:data-next-url='data:olderPageUrl' expr:href='data:olderPageUrl' id='np-load-more'>
-                      <span>Load More Movies</span>
+                      <span>Load More</span>
                     </a>
                   <b:else/>
-                    <span class='np-no-more'>You&#39;ve reached the end</span>
+                    <span class='np-no-more'>All titles loaded</span>
                   </b:if>
                 </div>
               </div>
             </b:if>
 
-            <!-- 2. YOUTUBE DESKTOP WATCH / MOVIE PLAYER PAGE -->
+            <!-- 2. YOUTUBE DESKTOP WATCH PAGE (Direct Provider + Series Episodes + NO Comments) -->
             <b:if cond='data:view.isPost'>
               <b:loop values='data:posts' var='post'>
                 <div class='yt-watch-shell' id='yt-watch-shell'>
-                  <!-- Player Slot (moves full-width in Theater Mode!) -->
                   <div class='yt-theater-player-slot' id='yt-theater-slot'>
+                    <!-- Top Header Bar above player showing Movie Title + Current Episode -->
+                    <div class='yt-player-head-bar'>
+                      <div class='yt-player-head-title' id='yt-player-head-title'>
+                        <span id='yt-head-movie-title'><data:post.title/></span>
+                        <span class='yt-player-ep-chip' id='yt-head-ep-chip' style='display:none;'/>
+                      </div>
+                    </div>
+
                     <div class='yt-player-frame-wrap' id='yt-player-wrap'>
                       <div class='yt-player-stage' id='yt-player-stage'>
-                        <div class='yt-player-fallback' id='yt-player-fallback'>
-                          <b:if cond='data:post.featuredImage'>
-                            <img expr:alt='data:post.title' expr:src='data:post.featuredImage'/>
-                          </b:if>
-                          <span>Loading player...</span>
-                        </div>
+                        <div class='yt-player-fallback' id='yt-player-fallback'>Loading stream...</div>
                       </div>
+                    </div>
+
+                    <!-- Series Next / Previous Episode Buttons directly under player timeline -->
+                    <div class='yt-ep-controls' id='yt-ep-controls'>
+                      <button class='yt-ep-nav-btn' id='yt-ep-prev' type='button'>
+                        <b:include name='icon-chev-left'/>
+                        <span>Prev Episode</span>
+                      </button>
+                      <div class='yt-ep-status' id='yt-ep-status'/>
+                      <button class='yt-ep-nav-btn' id='yt-ep-next' type='button'>
+                        <span>Next Episode</span>
+                        <b:include name='icon-chev-right'/>
+                      </button>
                     </div>
                   </div>
 
-                  <!-- Left Primary Column: Title, Actions, Description, Comments -->
-                  <div class='yt-primary' id='yt-primary'>
+                  <!-- Primary Info Column -->
+                  <div class='yt-primary'>
                     <h1 class='yt-watch-title' id='yt-watch-title'><data:post.title/></h1>
 
                     <div class='yt-actions-row'>
@@ -1824,7 +1482,7 @@ body.is-error .np-main {
                       </div>
 
                       <div class='yt-buttons'>
-                        <button class='yt-btn yt-theater-btn' id='yt-theater-toggle' title='Toggle Theater Mode' type='button'>
+                        <button class='yt-btn yt-theater-btn' id='yt-theater-toggle' title='Theater Mode' type='button'>
                           <b:include name='icon-theater'/>
                           <span>Theater</span>
                         </button>
@@ -1840,51 +1498,44 @@ body.is-error .np-main {
                           <b:include name='icon-share'/>
                           <span>Share</span>
                         </button>
-                        <a class='yt-btn' href='#comments'>
-                          <b:include name='icon-comment'/>
-                          <span><data:post.numberOfComments/></span>
-                        </a>
                       </div>
                     </div>
 
                     <div class='yt-description-box' id='yt-desc-box'>
-                      <div class='yt-desc-meta'>
-                        <strong><data:post.date/></strong>
-                        <b:if cond='data:post.labels'>
-                          <span>
-                            <b:loop index='li' values='data:post.labels' var='label'>
-                              <b:if cond='data:li &gt; 0'> &#183; </b:if><data:label.name/>
-                            </b:loop>
-                          </span>
-                        </b:if>
-                      </div>
                       <div class='yt-description-body' id='yt-post-body'>
                         <data:post.body/>
                       </div>
                       <button class='yt-desc-toggle' id='yt-desc-toggle' type='button'>Show more</button>
                     </div>
-
-                    <!-- Comments -->
-                    <b:if cond='data:post.allowComments'>
-                      <b:include data='post' name='comments'/>
-                    </b:if>
                   </div>
 
-                  <!-- Right Secondary Column: Up Next / Recommended Feed -->
+                  <!-- Right Sidebar: Series Episodes Panel + Up Next -->
                   <aside class='yt-secondary' id='yt-secondary' expr:data-current-id='data:post.id' expr:data-current-url='data:post.url.canonical' expr:data-primary-label='data:post.labels ? data:post.labels.first.name : &quot;&quot;'>
-                    <div class='yt-upnext-head'>
-                      <h2 class='yt-upnext-title'>Up Next</h2>
-                      <a expr:href='data:blog.homepageUrl' style='font-size:12px;color:#A1A6B3;'>All Movies</a>
+                    <div class='yt-episodes-panel' id='yt-episodes-panel'>
+                      <div class='yt-episodes-head'>
+                        <h2 id='yt-episodes-heading'>Episodes</h2>
+                      </div>
+                      <div class='yt-ep-filter' id='yt-ep-filter'>
+                        <input id='yt-ep-search' placeholder='Find episode...' type='text'/>
+                      </div>
+                      <div class='yt-episodes-list' id='yt-episodes-list'/>
                     </div>
-                    <div class='yt-upnext-list' id='yt-upnext-list'>
-                      <p style='color:#A1A6B3;font-size:13px;'>Loading recommended movies...</p>
+
+                    <div>
+                      <div class='yt-upnext-head'>
+                        <h2 class='yt-upnext-title'>Up Next</h2>
+                        <a expr:href='data:blog.homepageUrl' style='font-size:12px;color:#9CA3B2;'>All Titles</a>
+                      </div>
+                      <div class='yt-upnext-list' id='yt-upnext-list' style='margin-top:10px;'>
+                        <p style='color:#9CA3B2;font-size:13px;'>Loading...</p>
+                      </div>
                     </div>
                   </aside>
                 </div>
               </b:loop>
             </b:if>
 
-            <!-- 3. STATIC PAGES (About, DMCA, Contact, Privacy, Requests, etc.) -->
+            <!-- 3. STATIC PAGES -->
             <b:if cond='data:view.isPage'>
               <b:loop values='data:posts' var='post'>
                 <div class='np-page-shell'>
@@ -1900,121 +1551,82 @@ body.is-error .np-main {
             <b:if cond='data:view.isError'>
               <div class='np-error-wrap'>
                 <div class='np-error-code'>404</div>
-                <h2>Movie Not Found</h2>
-                <p>This link may have been moved or deleted.</p>
+                <h2>Not Found</h2>
+                <p>This movie or series may have been removed.</p>
                 <a class='iq-btn-play' expr:href='data:blog.homepageUrl'>Back Home</a>
               </div>
             </b:if>
           </b:includable>
 
-              <b:includable id='aboutPostAuthor'/>
-              <b:includable id='addComments'/>
-              <b:includable id='backLinks' var='post'/>
-              <b:includable id='blogThisShare'/>
-              <b:includable id='bylineByName'/>
-              <b:includable id='bylineRegion'/>
-              <b:includable id='commentAuthorAvatar'/>
-              <b:includable id='commentDeleteIcon' var='comment'/>
-              <b:includable id='commentForm' var='post'>
-                <div class='comment-form'>
-                  <a name='comment-form'/>
-                  <a expr:href='data:post.commentFormIframeSrc + &quot;&amp;skin=soho&quot;' id='comment-editor-src' style='display:none'/>
-                  <iframe allowtransparency='allowtransparency' class='blogger-iframe-colorize blogger-comment-from-post' frameborder='0' height='110px' id='comment-editor' name='comment-editor' src='' width='100%'/>
-                  <data:post.cmtfpIframe/>
-                  <script type='text/javascript'>BLOG_CMT_createIframe(&#39;<data:post.appRpcRelayPath/>&#39;);</script>
-                </div>
-              </b:includable>
-              <b:includable id='commentFormIframeSrc' var='post'/>
-              <b:includable id='commentItem' var='comment'/>
-              <b:includable id='commentList' var='comments'/>
-              <b:includable id='commentPicker' var='post'/>
-              <b:includable id='comments' var='post'>
-                <a name='comments'/>
-                <section class='np-comments-box comments' id='comments'>
-                  <h3 class='np-comments-title'>
-                    <b:if cond='data:post.numberOfComments &gt; 0'>
-                      <data:post.numberOfComments/> Comments
-                    <b:else/>
-                      Comments
-                    </b:if>
-                  </h3>
-                  <b:if cond='data:post.embedCommentForm'>
-                    <b:if cond='data:post.numberOfComments != 0'>
-                      <div class='comments-content'>
-                        <div id='comment-holder'><data:post.commentHtml/></div>
-                      </div>
-                    </b:if>
-                    <b:if cond='data:post.allowNewComments'>
-                      <b:include data='post' name='commentForm'/>
-                    </b:if>
-                  <b:else/>
-                    <p class='comments-message'>Enable Embedded comments in Blogger Settings to show the comment box here.</p>
-                  </b:if>
-                </section>
-              </b:includable>
-              <b:includable id='commentsLink'/>
-              <b:includable id='commentsLinkIframe'/>
-              <b:includable id='commentsTitle'/>
-              <b:includable id='defaultAdUnit'/>
-              <b:includable id='emailPostIcon'/>
-              <b:includable id='facebookShare'/>
-              <b:includable id='feedLinks'/>
-              <b:includable id='feedLinksBody' var='links'/>
-              <b:includable id='footerBylines' var='post'/>
-              <b:includable id='googlePlusShare'/>
-              <b:includable id='headerByline' var='post'/>
-              <b:includable id='homePageLink'/>
-              <b:includable id='iframeComments' var='post'/>
-              <b:includable id='inlineAd' var='post'/>
-              <b:includable id='linkShare'/>
-              <b:includable id='manageComments'/>
-              <b:includable id='nextPageLink'/>
-              <b:includable id='otherSharingButton'/>
-              <b:includable id='platformShare'/>
-              <b:includable id='post' var='post'/>
-              <b:includable id='postBody' var='post'/>
-              <b:includable id='postBodySnippet' var='post'/>
-              <b:includable id='postCommentsAndAd' var='post'/>
-              <b:includable id='postCommentsLink'/>
-              <b:includable id='postFooterAuthorProfile' var='post'/>
-              <b:includable id='postJumpLink' var='post'/>
-              <b:includable id='postLabels' var='post'/>
-              <b:includable id='postLocation'/>
-              <b:includable id='postMeta' var='post'/>
-              <b:includable id='postMetadataJSONImage'/>
-              <b:includable id='postMetadataJSONPublisher'/>
-              <b:includable id='postPagination'/>
-              <b:includable id='postReactions' var='post'/>
-              <b:includable id='postShareButtons' var='post'/>
-              <b:includable id='postShortMeta'/>
-              <b:includable id='postSummary' var='post'/>
-              <b:includable id='previousPageLink'/>
-              <b:includable id='sharingButton'/>
-              <b:includable id='sharingButtonContent'/>
-              <b:includable id='sharingButtons'/>
-              <b:includable id='sharingButtonsMenu'/>
-              <b:includable id='sharingPlatformIcon'/>
-              <b:includable id='threadedCommentForm' var='post'/>
-              <b:includable id='threadedCommentJs' var='post'/>
-              <b:includable id='threadedComments' var='post'/>
-              <b:includable id='tooltipCss'/>
-            </b:widget>
+          <b:includable id='aboutPostAuthor'/>
+          <b:includable id='addComments'/>
+          <b:includable id='backLinks' var='post'/>
+          <b:includable id='blogThisShare'/>
+          <b:includable id='bylineByName'/>
+          <b:includable id='bylineRegion'/>
+          <b:includable id='commentAuthorAvatar'/>
+          <b:includable id='commentDeleteIcon' var='comment'/>
+          <b:includable id='commentForm' var='post'/>
+          <b:includable id='commentFormIframeSrc' var='post'/>
+          <b:includable id='commentItem' var='comment'/>
+          <b:includable id='commentList' var='comments'/>
+          <b:includable id='commentPicker' var='post'/>
+          <b:includable id='comments' var='post'/>
+          <b:includable id='commentsLink'/>
+          <b:includable id='commentsLinkIframe'/>
+          <b:includable id='commentsTitle'/>
+          <b:includable id='defaultAdUnit'/>
+          <b:includable id='emailPostIcon'/>
+          <b:includable id='facebookShare'/>
+          <b:includable id='feedLinks'/>
+          <b:includable id='feedLinksBody' var='links'/>
+          <b:includable id='footerBylines' var='post'/>
+          <b:includable id='googlePlusShare'/>
+          <b:includable id='headerByline' var='post'/>
+          <b:includable id='homePageLink'/>
+          <b:includable id='iframeComments' var='post'/>
+          <b:includable id='inlineAd' var='post'/>
+          <b:includable id='linkShare'/>
+          <b:includable id='manageComments'/>
+          <b:includable id='nextPageLink'/>
+          <b:includable id='otherSharingButton'/>
+          <b:includable id='platformShare'/>
+          <b:includable id='post' var='post'/>
+          <b:includable id='postBody' var='post'/>
+          <b:includable id='postBodySnippet' var='post'/>
+          <b:includable id='postCommentsAndAd' var='post'/>
+          <b:includable id='postCommentsLink'/>
+          <b:includable id='postFooterAuthorProfile' var='post'/>
+          <b:includable id='postJumpLink' var='post'/>
+          <b:includable id='postLabels' var='post'/>
+          <b:includable id='postLocation'/>
+          <b:includable id='postMeta' var='post'/>
+          <b:includable id='postMetadataJSONImage'/>
+          <b:includable id='postMetadataJSONPublisher'/>
+          <b:includable id='postPagination'/>
+          <b:includable id='postReactions' var='post'/>
+          <b:includable id='postShareButtons' var='post'/>
+          <b:includable id='postShortMeta'/>
+          <b:includable id='postSummary' var='post'/>
+          <b:includable id='previousPageLink'/>
+          <b:includable id='sharingButton'/>
+          <b:includable id='sharingButtonContent'/>
+          <b:includable id='sharingButtons'/>
+          <b:includable id='sharingButtonsMenu'/>
+          <b:includable id='sharingPlatformIcon'/>
+          <b:includable id='threadedCommentForm' var='post'/>
+          <b:includable id='threadedCommentJs' var='post'/>
+          <b:includable id='threadedComments' var='post'/>
+          <b:includable id='tooltipCss'/>
+        </b:widget>
       </b:section>
-
-      <!-- Optional Watch-Page Ad Slot (User can add/remove AdSense or Adsterra in Layout) -->
-      <b:if cond='data:view.isPost'>
-        <div class='iq-container' style='padding-bottom:0;'>
-          <b:section class='np-ad-slot' id='watch-bottom-ad' name='Player Page Ad (Optional)' showaddelement='yes'/>
-        </div>
-      </b:if>
-
     </main>
 
     <!-- Share Modal -->
     <div aria-modal='true' class='np-modal-backdrop' id='np-share-modal' role='dialog'>
       <div class='np-modal'>
         <div class='np-modal-head'>
-          <h3>Share Movie</h3>
+          <h3>Share</h3>
           <button aria-label='Close' class='np-drawer-close' id='np-share-close' type='button'>
             <b:include name='icon-close'/>
           </button>
@@ -2023,7 +1635,7 @@ body.is-error .np-main {
           <a class='np-share-chip' id='np-share-wa' rel='noopener noreferrer' target='_blank'>WhatsApp</a>
           <a class='np-share-chip' id='np-share-fb' rel='noopener noreferrer' target='_blank'>Facebook</a>
           <a class='np-share-chip' id='np-share-tg' rel='noopener noreferrer' target='_blank'>Telegram</a>
-          <a class='np-share-chip' id='np-share-tw' rel='noopener noreferrer' target='_blank'>X / Twitter</a>
+          <a class='np-share-chip' id='np-share-tw' rel='noopener noreferrer' target='_blank'>X</a>
         </div>
         <div class='np-copy-row'>
           <input id='np-share-input' readonly='readonly' type='text'/>
@@ -2032,80 +1644,48 @@ body.is-error .np-main {
       </div>
     </div>
 
-    <!-- ==================== FOOTER (Fully Unlocked) ==================== -->
+    <!-- NeliPlay App Install / PC QR Popup Modal (Latest GitHub Release) -->
+    <div aria-modal='true' class='np-modal-backdrop' id='np-app-modal' role='dialog'>
+      <div class='np-modal'>
+        <div class='np-modal-head'>
+          <h3>Install NeliPlay App</h3>
+          <button aria-label='Close' class='np-drawer-close' id='np-app-close' type='button'>
+            <b:include name='icon-close'/>
+          </button>
+        </div>
+        <div class='np-qr-box'>
+          <div class='np-qr-frame' id='np-qr-frame'>
+            <span class='np-spinner' style='border-color:rgba(0,0,0,0.2);border-top-color:#F41E83;'/>
+          </div>
+          <span class='np-qr-ver' id='np-app-ver'>Latest GitHub Release</span>
+          <p class='np-qr-note' id='np-app-note'>Scan this QR code with your phone camera to download and install the latest NeliPlay Android APK.</p>
+          <a class='iq-btn-play' href='https://github.com/baynith1/Nelitv/releases/latest' id='np-app-direct-link' rel='noopener noreferrer' target='_blank'>
+            <b:include name='icon-download'/>
+            <span>Download Latest APK</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clean Minimal Footer (Zero Categories / Zero Page Info) -->
     <footer class='np-footer'>
       <div class='np-footer-inner'>
-        <b:section class='np-footer-cols' id='footer-widgets' name='Footer Columns (Add/Delete freely)' showaddelement='yes'>
-          <b:widget id='LinkList3' locked='false' title='Categories' type='LinkList' version='2' visible='true'>
-            <b:widget-settings>
-              <b:widget-setting name='sorting'>NONE</b:widget-setting>
-              <b:widget-setting name='text-0'>Movies</b:widget-setting>
-              <b:widget-setting name='link-0'>/search/label/Movies</b:widget-setting>
-              <b:widget-setting name='text-1'>Action</b:widget-setting>
-              <b:widget-setting name='link-1'>/search/label/Action</b:widget-setting>
-              <b:widget-setting name='text-2'>Drama</b:widget-setting>
-              <b:widget-setting name='link-2'>/search/label/Drama</b:widget-setting>
-              <b:widget-setting name='text-3'>Animation</b:widget-setting>
-              <b:widget-setting name='link-3'>/search/label/Animation</b:widget-setting>
-            </b:widget-settings>
-            <b:includable id='main'>
-              <h3><data:title/></h3>
-              <ul>
-                <b:loop values='data:links' var='link'>
-                  <li><a expr:href='data:link.target'><data:link.name/></a></li>
-                </b:loop>
-              </ul>
-            </b:includable>
-            <b:includable id='content'/>
-          </b:widget>
-
-          <b:widget id='LinkList4' locked='false' title='Pages &amp; Info' type='LinkList' version='2' visible='true'>
-            <b:widget-settings>
-              <b:widget-setting name='sorting'>NONE</b:widget-setting>
-              <b:widget-setting name='text-0'>About</b:widget-setting>
-              <b:widget-setting name='link-0'>/p/about.html</b:widget-setting>
-              <b:widget-setting name='text-1'>Contact</b:widget-setting>
-              <b:widget-setting name='link-1'>/p/contact.html</b:widget-setting>
-              <b:widget-setting name='text-2'>Privacy Policy</b:widget-setting>
-              <b:widget-setting name='link-2'>/p/privacy-policy.html</b:widget-setting>
-              <b:widget-setting name='text-3'>DMCA</b:widget-setting>
-              <b:widget-setting name='link-3'>/p/dmca.html</b:widget-setting>
-            </b:widget-settings>
-            <b:includable id='main'>
-              <h3><data:title/></h3>
-              <ul>
-                <b:loop values='data:links' var='link'>
-                  <li><a expr:href='data:link.target'><data:link.name/></a></li>
-                </b:loop>
-              </ul>
-            </b:includable>
-            <b:includable id='content'/>
-          </b:widget>
-
-          <b:widget id='Text1' locked='false' title='About Site' type='Text' version='2' visible='true'>
-            <b:widget-settings>
-              <b:widget-setting name='content'>Watch HD movies anytime with a fast, ad-clean desktop &amp; mobile cinema experience.</b:widget-setting>
-            </b:widget-settings>
-            <b:includable id='main'>
-              <h3><data:title/></h3>
-              <p style='margin:0;font-size:13px;color:#A1A6B3;line-height:1.6;'><data:content/></p>
-            </b:includable>
-          </b:widget>
-        </b:section>
-
-        <div class='np-footer-bottom'>
-          <span>&#169; <data:blog.title.escaped/> &#183; All rights reserved.</span>
-          <span>Powered by NeliPlay Cinema Theme</span>
-        </div>
+        <span>&#169; <data:blog.title.escaped/> &#183; All rights reserved.</span>
+        <span style='color:#7E8596;'>Endless movies &amp; series</span>
       </div>
     </footer>
 
     <div class='np-toast' id='np-toast'/>
 
-    <!-- ==================== CLEAN VANILLA JAVASCRIPT (NO OBFUSCATION / NO REDIRECTS) ==================== -->
+    <!-- ==================== CLEAN VANILLA JAVASCRIPT ==================== -->
     <script type='text/javascript'>//<![CDATA[
 (function () {
   'use strict';
+
+  var GITHUB_API_LATEST = 'https://api.github.com/repos/baynith1/Nelitv/releases/latest';
+  var GITHUB_FALLBACK_URL = 'https://github.com/baynith1/Nelitv/releases/latest';
+  var NELIPLAY_API_RELEASE = 'https://neliplay.ai.studio/api/app/latest-release';
+  var SAVE_KEY = 'neliplay_blogger_saved_v2';
 
   function toast(msg) {
     var el = document.getElementById('np-toast');
@@ -2118,53 +1698,267 @@ body.is-error .np-main {
     }, 2200);
   }
 
-  /* 1. Sticky Header Blur on Scroll */
+  function isMobileDevice() {
+    var ua = (navigator.userAgent || '').toLowerCase();
+    return /android|iphone|ipad|ipod|mobile|opera mini|iemobile/.test(ua) || (window.innerWidth <= 768 && 'ontouchstart' in window);
+  }
+
+  function extractAttr(html, attrName) {
+    if (!html) return '';
+    var re = new RegExp(attrName + '=["\']([^"\']+)["\']', 'i');
+    var m = html.match(re);
+    return m ? m[1] : '';
+  }
+
+  function entryToMeta(entry) {
+    var title = (entry.title && entry.title.$t) || 'Untitled';
+    var alt = (entry.link || []).find(function (l) { return l.rel === 'alternate'; });
+    var url = alt ? alt.href : '#';
+    var contentHtml = (entry.content && entry.content.$t) || '';
+    var idRaw = (entry.id && entry.id.$t) || '';
+    var idMatch = idRaw.match(/post-(\d+)/);
+    var postId = idMatch ? idMatch[1] : idRaw;
+
+    var poster = extractAttr(contentHtml, 'data-poster') || '';
+    var backdrop = extractAttr(contentHtml, 'data-backdrop') || '';
+    var kind = extractAttr(contentHtml, 'data-kind') || '';
+    var year = extractAttr(contentHtml, 'data-year') || '';
+    var rating = extractAttr(contentHtml, 'data-rating') || '';
+    var label = (entry.category && entry.category[0] && entry.category[0].term) || '';
+
+    var feedThumb = (entry.media$thumbnail && entry.media$thumbnail.url) || '';
+    if (!poster && feedThumb) {
+      poster = feedThumb.replace(/\/s\d+(-[a-z-]+)?\//i, '/s600/');
+    }
+    if (!poster) {
+      poster = extractAttr(contentHtml, 'src');
+    }
+    if (!backdrop && feedThumb) {
+      backdrop = feedThumb.replace(/\/s\d+(-[a-z-]+)?\//i, '/s1280/');
+    }
+    if (!backdrop) backdrop = poster;
+    if (!year && entry.published && entry.published.$t) year = entry.published.$t.slice(0, 4);
+    if (!kind) {
+      kind = /series|short drama/i.test(label) || /season\s+\d+/i.test(title) ? 'series' : 'movie';
+    }
+
+    var searchText = (title + ' ' + label + ' ' + year + ' ' + contentHtml.replace(/<[^>]+>/g, ' ')).toLowerCase();
+    return {
+      postId: postId,
+      title: title,
+      url: url,
+      poster: poster,
+      backdrop: backdrop,
+      kind: kind,
+      label: label || (kind === 'series' ? 'Series' : 'Movie'),
+      year: year,
+      rating: rating,
+      searchText: searchText
+    };
+  }
+
+  /* 1. Sticky Header */
   var header = document.getElementById('np-header');
   if (header) {
     var onScroll = function () {
-      if (window.scrollY > 36) header.classList.add('scrolled');
+      if (window.scrollY > 24) header.classList.add('scrolled');
       else header.classList.remove('scrolled');
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
   }
 
-  /* 2. Mobile Menu Drawer (mirrors Categories + Blogger Pages automatically!) */
+  /* 2. Drawers (Mobile Menu + Saved) */
   var drawer = document.getElementById('np-drawer');
-  var backdrop = document.getElementById('np-drawer-backdrop');
+  var backdropEl = document.getElementById('np-drawer-backdrop');
   var savedPanel = document.getElementById('np-saved-panel');
-
   function closeAllDrawers() {
     if (drawer) drawer.classList.remove('open');
     if (savedPanel) savedPanel.classList.remove('open');
-    if (backdrop) backdrop.classList.remove('open');
+    if (backdropEl) backdropEl.classList.remove('open');
   }
-
   var openMenuBtn = document.getElementById('np-menu-open');
   var closeMenuBtn = document.getElementById('np-menu-close');
-  if (openMenuBtn && drawer && backdrop) {
+  if (openMenuBtn && drawer && backdropEl) {
     openMenuBtn.addEventListener('click', function () {
       closeAllDrawers();
       drawer.classList.add('open');
-      backdrop.classList.add('open');
+      backdropEl.classList.add('open');
     });
   }
   if (closeMenuBtn) closeMenuBtn.addEventListener('click', closeAllDrawers);
-  if (backdrop) backdrop.addEventListener('click', closeAllDrawers);
-
-  var catMenu = document.getElementById('np-cat-menu');
-  var mobileCats = document.getElementById('np-mobile-cats');
-  if (catMenu && mobileCats) mobileCats.innerHTML = catMenu.innerHTML;
+  if (backdropEl) backdropEl.addEventListener('click', closeAllDrawers);
 
   var pagesMenu = document.getElementById('np-pages-menu');
   var mobilePages = document.getElementById('np-mobile-pages');
-  var mobilePagesWrap = document.getElementById('np-mobile-pages-wrap');
-  if (pagesMenu && mobilePages && pagesMenu.querySelectorAll('li').length > 0) {
-    mobilePages.innerHTML = pagesMenu.innerHTML;
-    if (mobilePagesWrap) mobilePagesWrap.style.display = 'block';
+  if (pagesMenu && mobilePages) mobilePages.innerHTML = pagesMenu.innerHTML;
+
+  /* 3. NeliPlay App Button -> PC QR Popup / Mobile Direct Latest GitHub APK Install */
+  var latestApkCache = null;
+  function fetchLatestApk() {
+    if (latestApkCache) return Promise.resolve(latestApkCache);
+    return fetch(GITHUB_API_LATEST, { headers: { Accept: 'application/vnd.github+json' } })
+      .then(function (r) { if (!r.ok) throw new Error('gh'); return r.json(); })
+      .then(function (rel) {
+        var asset = (rel.assets || []).find(function (a) {
+          return a.name && a.name.toLowerCase().indexOf('.apk') !== -1 && a.browser_download_url;
+        });
+        latestApkCache = {
+          url: (asset && asset.browser_download_url) || rel.html_url || GITHUB_FALLBACK_URL,
+          version: rel.tag_name || rel.name || 'Latest Release',
+          hasDirectApk: Boolean(asset && asset.browser_download_url)
+        };
+        return latestApkCache;
+      })
+      .catch(function () {
+        return fetch(NELIPLAY_API_RELEASE)
+          .then(function (r2) { return r2.json(); })
+          .then(function (d) {
+            latestApkCache = {
+              url: d.apkDownloadUrl || GITHUB_FALLBACK_URL,
+              version: d.tagName || 'Latest Release',
+              hasDirectApk: Boolean(d.hasDirectApk)
+            };
+            return latestApkCache;
+          })
+          .catch(function () {
+            latestApkCache = { url: GITHUB_FALLBACK_URL, version: 'Latest Release', hasDirectApk: false };
+            return latestApkCache;
+          });
+      });
   }
 
-  /* Mobile Search Toggle */
+  var appModal = document.getElementById('np-app-modal');
+  var appClose = document.getElementById('np-app-close');
+  var qrFrame = document.getElementById('np-qr-frame');
+  var appVer = document.getElementById('np-app-ver');
+  var appNote = document.getElementById('np-app-note');
+  var appDirectLink = document.getElementById('np-app-direct-link');
+
+  function openAppInstallFlow() {
+    closeAllDrawers();
+    var mobile = isMobileDevice();
+    if (mobile) {
+      toast('Preparing latest NeliPlay APK...');
+    }
+    if (appModal && !mobile) {
+      appModal.classList.add('open');
+    }
+    fetchLatestApk().then(function (info) {
+      if (appDirectLink) appDirectLink.href = info.url;
+      if (appVer) appVer.textContent = 'GitHub ' + info.version;
+      if (mobile) {
+        window.location.href = info.url;
+        return;
+      }
+      if (qrFrame) {
+        var qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=8&data=' + encodeURIComponent(info.url);
+        qrFrame.innerHTML = '<img src="' + qrUrl + '" alt="Scan QR Code to install NeliPlay APK"/>';
+      }
+      if (appNote) {
+        appNote.textContent = 'Scan this QR code with your phone camera to install NeliPlay ' + info.version + ' directly from GitHub.';
+      }
+    });
+  }
+
+  ['np-app-open', 'np-app-open-mobile'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', openAppInstallFlow);
+  });
+  if (appClose && appModal) appClose.addEventListener('click', function () { appModal.classList.remove('open'); });
+  if (appModal) appModal.addEventListener('click', function (e) { if (e.target === appModal) appModal.classList.remove('open'); });
+
+  /* 4. Live Posts Feed Cache (powers Hero Slider, Live Search, and Saved Auto-Cleanup) */
+  var catalogCachePromise = null;
+  function loadBlogFeedIndex() {
+    if (catalogCachePromise) return catalogCachePromise;
+    catalogCachePromise = fetch('/feeds/posts/default?alt=json&max-results=150')
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var entries = (data.feed && data.feed.entry) || [];
+        return entries.map(entryToMeta);
+      })
+      .catch(function () { return []; });
+    return catalogCachePromise;
+  }
+
+  /* 5. Compact Dynamic Hero Slider (Shows ONLY actual Blogger posts + their backdrops) */
+  var hero = document.getElementById('iq-hero');
+  var slidesTrack = document.getElementById('iq-slides-track');
+  if (hero && slidesTrack) {
+    loadBlogFeedIndex().then(function (items) {
+      var featured = items.filter(function (x) { return Boolean(x.backdrop || x.poster); }).slice(0, 6);
+      if (!featured.length) return;
+
+      var dotsWrap = document.getElementById('iq-hero-dots');
+      var idx = 0;
+      var slideTimer = null;
+
+      slidesTrack.innerHTML = '';
+      if (dotsWrap) dotsWrap.innerHTML = '';
+
+      featured.forEach(function (item, i) {
+        var slide = document.createElement('div');
+        slide.className = 'iq-slide' + (i === 0 ? ' active' : '');
+        var bg = item.backdrop || item.poster;
+        slide.innerHTML =
+          '<img class="iq-slide-bg" alt="" src="' + bg.replace(/"/g, '&quot;') + '"/>' +
+          '<div class="iq-slide-overlay"></div>' +
+          '<div class="iq-slide-content">' +
+          '<span class="iq-slide-tag"></span>' +
+          '<h2 class="iq-slide-title"></h2>' +
+          '<div class="iq-slide-meta"></div>' +
+          '<a class="iq-btn-play" href="' + item.url.replace(/"/g, '&quot;') + '">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>' +
+          '<span>Watch Now</span></a></div>';
+        slide.querySelector('.iq-slide-tag').textContent = item.kind === 'series' ? 'Series' : 'Featured';
+        slide.querySelector('.iq-slide-title').textContent = item.title;
+        var metaBits = [];
+        if (item.year) metaBits.push(item.year);
+        if (item.rating) metaBits.push('★ ' + item.rating);
+        if (item.label) metaBits.push(item.label);
+        slide.querySelector('.iq-slide-meta').textContent = metaBits.join(' • ');
+        slidesTrack.appendChild(slide);
+
+        if (dotsWrap && featured.length > 1) {
+          var d = document.createElement('button');
+          d.type = 'button';
+          d.className = 'iq-hero-dot' + (i === 0 ? ' active' : '');
+          d.setAttribute('aria-label', 'Slide ' + (i + 1));
+          d.addEventListener('click', function () { goSlide(i); restartSlide(); });
+          dotsWrap.appendChild(d);
+        }
+      });
+
+      hero.classList.add('has-slides');
+      var slides = Array.prototype.slice.call(slidesTrack.querySelectorAll('.iq-slide'));
+
+      function goSlide(n) {
+        idx = (n + slides.length) % slides.length;
+        slides.forEach(function (s, k) { s.classList.toggle('active', k === idx); });
+        if (dotsWrap) {
+          Array.prototype.slice.call(dotsWrap.children).forEach(function (dot, k) {
+            dot.classList.toggle('active', k === idx);
+          });
+        }
+      }
+      function restartSlide() {
+        clearInterval(slideTimer);
+        if (slides.length > 1) slideTimer = setInterval(function () { goSlide(idx + 1); }, 5000);
+      }
+      var prevB = document.getElementById('iq-hero-prev');
+      var nextB = document.getElementById('iq-hero-next');
+      if (prevB) prevB.addEventListener('click', function () { goSlide(idx - 1); restartSlide(); });
+      if (nextB) nextB.addEventListener('click', function () { goSlide(idx + 1); restartSlide(); });
+      if (featured.length <= 1) {
+        if (prevB) prevB.style.display = 'none';
+        if (nextB) nextB.style.display = 'none';
+      }
+      restartSlide();
+    });
+  }
+
+  /* 6. Modern Live Autocomplete Search (Movies, Series & Synced Episodes) */
   var mSearchBtn = document.getElementById('np-msearch-toggle');
   var mSearchBox = document.getElementById('np-mobile-search');
   if (mSearchBtn && mSearchBox) {
@@ -2177,266 +1971,135 @@ body.is-error .np-main {
     });
   }
 
-  /* 3. iQONE Hero Slider (Native, zero external libs) */
-  var hero = document.getElementById('iq-hero');
-  if (hero) {
-    var slides = Array.prototype.slice.call(hero.querySelectorAll('.iq-slide'));
-    var dotsWrap = document.getElementById('iq-hero-dots');
-    var idx = 0;
-    var slideTimer = null;
+  function bindLiveSearch(inputEl, resultsEl) {
+    if (!inputEl || !resultsEl) return;
+    var timer = null;
 
-    function goSlide(n) {
-      if (!slides.length) return;
-      idx = (n + slides.length) % slides.length;
-      slides.forEach(function (s, i) { s.classList.toggle('active', i === idx); });
-      if (dotsWrap) {
-        Array.prototype.slice.call(dotsWrap.children).forEach(function (d, i) {
-          d.classList.toggle('active', i === idx);
-        });
-      }
-    }
-
-    if (slides.length > 0) {
-      if (dotsWrap && slides.length > 1) {
-        slides.forEach(function (_, i) {
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'iq-hero-dot' + (i === 0 ? ' active' : '');
-          b.setAttribute('aria-label', 'Slide ' + (i + 1));
-          b.addEventListener('click', function () {
-            goSlide(i);
-            restartSlide();
-          });
-          dotsWrap.appendChild(b);
-        });
-      }
-      var prevB = document.getElementById('iq-hero-prev');
-      var nextB = document.getElementById('iq-hero-next');
-      if (prevB) prevB.addEventListener('click', function () { goSlide(idx - 1); restartSlide(); });
-      if (nextB) nextB.addEventListener('click', function () { goSlide(idx + 1); restartSlide(); });
-      function restartSlide() {
-        clearInterval(slideTimer);
-        if (slides.length > 1) {
-          slideTimer = setInterval(function () { goSlide(idx + 1); }, 5500);
-        }
-      }
-      goSlide(0);
-      restartSlide();
-    } else {
-      hero.style.display = 'none';
-    }
-  }
-
-  /* 4. Popular Row Horizontal Scroll Arrows */
-  Array.prototype.slice.call(document.querySelectorAll('[data-scroll-row]')).forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      var wrap = btn.closest('.iq-row-wrap');
-      if (!wrap) return;
-      var row = wrap.querySelector('.iq-row');
-      if (!row) return;
-      var dir = btn.getAttribute('data-scroll-row') === 'prev' ? -1 : 1;
-      row.scrollBy({ left: dir * Math.max(260, row.clientWidth * 0.78), behavior: 'smooth' });
-    });
-  });
-
-  /* 5. AJAX Load More on Homepage / Labels / Search */
-  var loadMoreBtn = document.getElementById('np-load-more');
-  var movieGrid = document.getElementById('np-movie-grid');
-  if (loadMoreBtn && movieGrid) {
-    loadMoreBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      var nextUrl = loadMoreBtn.getAttribute('data-next-url');
-      if (!nextUrl || loadMoreBtn.classList.contains('is-loading')) return;
-      loadMoreBtn.classList.add('is-loading');
-      loadMoreBtn.innerHTML = '<span class="np-spinner"></span><span>Loading...</span>';
-
-      fetch(nextUrl)
-        .then(function (r) { return r.text(); })
-        .then(function (html) {
-          var doc = new DOMParser().parseFromString(html, 'text/html');
-          var newCards = doc.querySelectorAll('#np-movie-grid .movie-card');
-          newCards.forEach(function (c) { movieGrid.appendChild(document.importNode(c, true)); });
-          var nextBtn = doc.getElementById('np-load-more');
-          if (nextBtn && nextBtn.getAttribute('data-next-url')) {
-            loadMoreBtn.setAttribute('data-next-url', nextBtn.getAttribute('data-next-url'));
-            loadMoreBtn.classList.remove('is-loading');
-            loadMoreBtn.innerHTML = '<span>Load More Movies</span>';
-          } else {
-            var pager = document.getElementById('blog-pager');
-            if (pager) pager.innerHTML = '<span class="np-no-more">You&#39;ve reached the end</span>';
-          }
-        })
-        .catch(function () {
-          window.location.href = nextUrl;
-        });
-    });
-  }
-
-  /* 6. YouTube Desktop Player Page Extractor + Controls */
-  var playerStage = document.getElementById('yt-player-stage');
-  var postBody = document.getElementById('yt-post-body');
-  if (playerStage && postBody) {
-    var mediaEl = postBody.querySelector('iframe, video, embed, object');
-    if (mediaEl) {
-      // Remove any wrapper margin/ratio conflicts and mount cleanly in the 16:9 YouTube player stage
-      var fallback = document.getElementById('yt-player-fallback');
-      if (fallback) fallback.remove();
-      var cloned = mediaEl;
-      cloned.removeAttribute('width');
-      cloned.removeAttribute('height');
-      cloned.setAttribute('allowfullscreen', 'true');
-      if (cloned.tagName === 'IFRAME' && !cloned.getAttribute('allow')) {
-        cloned.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
-      }
-      if (cloned.tagName === 'VIDEO') {
-        cloned.setAttribute('controls', 'controls');
-        cloned.setAttribute('playsinline', 'playsinline');
-      }
-      // Clean empty wrapper divs left behind inside description
-      var oldParent = mediaEl.parentElement;
-      playerStage.appendChild(cloned);
-      if (oldParent && oldParent !== postBody && oldParent.textContent.trim() === '' && !oldParent.querySelector('img,a,p,ul')) {
-        oldParent.remove();
-      }
-    } else {
-      var fb = document.getElementById('yt-player-fallback');
-      if (fb) {
-        var sp = fb.querySelector('span');
-        if (sp) sp.textContent = 'No video player embedded in this post yet.';
-      }
-    }
-
-    // Remove hidden thumbnail wrapper from description DOM
-    Array.prototype.slice.call(postBody.querySelectorAll('.neliplay-thumb-cover')).forEach(function (el) {
-      el.remove();
-    });
-
-    // Theater Mode Toggle
-    var shell = document.getElementById('yt-watch-shell');
-    var theaterBtn = document.getElementById('yt-theater-toggle');
-    if (shell && theaterBtn) {
-      var savedTheater = false;
-      try { savedTheater = localStorage.getItem('np_theater') === '1'; } catch (e) {}
-      if (savedTheater) {
-        shell.classList.add('is-theater');
-        theaterBtn.classList.add('active');
-      }
-      theaterBtn.addEventListener('click', function () {
-        var isOn = shell.classList.toggle('is-theater');
-        theaterBtn.classList.toggle('active', isOn);
-        try { localStorage.setItem('np_theater', isOn ? '1' : '0'); } catch (e) {}
-      });
-    }
-
-    // Fullscreen Button
-    var fsBtn = document.getElementById('yt-fullscreen-btn');
-    var playerWrap = document.getElementById('yt-player-wrap');
-    if (fsBtn && playerWrap) {
-      fsBtn.addEventListener('click', function () {
-        if (document.fullscreenElement) {
-          document.exitFullscreen && document.exitFullscreen();
-        } else if (playerWrap.requestFullscreen) {
-          playerWrap.requestFullscreen();
-        } else if (playerWrap.webkitRequestFullscreen) {
-          playerWrap.webkitRequestFullscreen();
-        }
-      });
-    }
-
-    // Expandable Description (Show more / Show less)
-    var descBox = document.getElementById('yt-desc-box');
-    var descToggle = document.getElementById('yt-desc-toggle');
-    if (descBox && descToggle) {
-      if (postBody.scrollHeight <= 135) {
-        descToggle.style.display = 'none';
-      } else {
-        descToggle.addEventListener('click', function () {
-          var expanded = descBox.classList.toggle('expanded');
-          descToggle.textContent = expanded ? 'Show less' : 'Show more';
-        });
-      }
-    }
-  }
-
-  /* 7. YouTube-style Right Sidebar "Up Next" Feed (loaded from Blogger JSON Feed) */
-  var upnextSec = document.getElementById('yt-secondary');
-  var upnextList = document.getElementById('yt-upnext-list');
-  if (upnextSec && upnextList) {
-    var currentUrl = upnextSec.getAttribute('data-current-url') || '';
-    var primaryLabel = upnextSec.getAttribute('data-primary-label') || '';
-    var feedUrl = primaryLabel
-      ? '/feeds/posts/default/-/' + encodeURIComponent(primaryLabel) + '?alt=json&max-results=14'
-      : '/feeds/posts/default?alt=json&max-results=14';
-
-    function renderUpNext(entries) {
-      var filtered = (entries || []).filter(function (entry) {
-        var alt = (entry.link || []).find(function (l) { return l.rel === 'alternate'; });
-        return alt && alt.href && alt.href !== currentUrl;
-      }).slice(0, 12);
-
-      if (!filtered.length) {
-        upnextList.innerHTML = '<p style="color:#A1A6B3;font-size:13px;">More movies coming soon.</p>';
+    function render(items, q) {
+      if (!q) { resultsEl.classList.remove('open'); return; }
+      resultsEl.innerHTML = '';
+      if (!items.length) {
+        resultsEl.innerHTML = '<div class="np-lr-empty">No matching movies or series found.</div>';
+        resultsEl.classList.add('open');
         return;
       }
-
-      var frag = document.createDocumentFragment();
-      filtered.forEach(function (entry) {
-        var title = (entry.title && entry.title.$t) || 'Untitled';
-        var alt = (entry.link || []).find(function (l) { return l.rel === 'alternate'; });
-        var href = alt ? alt.href : '#';
-        var thumb = '';
-        if (entry.media$thumbnail && entry.media$thumbnail.url) {
-          thumb = entry.media$thumbnail.url.replace(/\/s\d+(-[a-z-]+)?\//i, '/w400-h225-p-k-no-nu/');
-        } else if (entry.content && entry.content.$t) {
-          var m = entry.content.$t.match(/<img[^>]+src=["']([^"']+)["']/i);
-          if (m) thumb = m[1];
-        }
-        var label = (entry.category && entry.category[0] && entry.category[0].term) || '';
-        var pub = (entry.published && entry.published.$t) ? entry.published.$t.slice(0, 4) : '';
-
-        var card = document.createElement('a');
-        card.className = 'yt-upnext-card';
-        card.href = href;
-        card.innerHTML =
-          '<div class="yt-upnext-thumb">' +
-          (thumb ? '<img src="' + thumb.replace(/"/g, '&quot;') + '" alt="" loading="lazy"/>' : '') +
-          '<span class="yt-upnext-play"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><polygon points="6,4 20,12 6,20"/></svg></span>' +
+      items.slice(0, 7).forEach(function (item) {
+        var a = document.createElement('a');
+        a.className = 'np-lr-item';
+        a.href = item.url;
+        a.innerHTML =
+          '<div class="np-lr-thumb">' +
+          (item.poster ? '<img src="' + item.poster.replace(/"/g, '&quot;') + '" alt="" loading="lazy"/>' : '') +
           '</div>' +
-          '<div class="yt-upnext-info">' +
-          '<div class="yt-upnext-name"></div>' +
-          '<div class="yt-upnext-meta">' +
-          (label ? '<span class="yt-upnext-tag"></span>' : '') +
-          (pub ? '<span>' + pub + '</span>' : '') +
-          '</div></div>';
-        card.querySelector('.yt-upnext-name').textContent = title;
-        if (label) {
-          var t = card.querySelector('.yt-upnext-tag');
-          if (t) t.textContent = label;
-        }
-        frag.appendChild(card);
+          '<div class="np-lr-info">' +
+          '<div class="np-lr-title"></div>' +
+          '<div class="np-lr-meta"><span class="np-lr-tag"></span><span></span></div>' +
+          '</div>';
+        a.querySelector('.np-lr-title').textContent = item.title;
+        a.querySelector('.np-lr-tag').textContent = item.label;
+        a.querySelector('.np-lr-meta span:last-child').textContent = item.year || '';
+        resultsEl.appendChild(a);
       });
-      upnextList.innerHTML = '';
-      upnextList.appendChild(frag);
+      var foot = document.createElement('a');
+      foot.className = 'np-lr-footer';
+      foot.href = '/search?q=' + encodeURIComponent(q);
+      foot.textContent = 'View all results for "' + q + '"';
+      resultsEl.appendChild(foot);
+      resultsEl.classList.add('open');
     }
 
-    fetch(feedUrl)
-      .then(function (r) { return r.json(); })
-      .then(function (data) {
-        var entries = (data.feed && data.feed.entry) || [];
-        if (entries.length < 3 && primaryLabel) {
-          return fetch('/feeds/posts/default?alt=json&max-results=14')
-            .then(function (r2) { return r2.json(); })
-            .then(function (d2) { renderUpNext((d2.feed && d2.feed.entry) || entries); });
+    inputEl.addEventListener('input', function () {
+      var q = inputEl.value.trim();
+      clearTimeout(timer);
+      if (q.length < 1) { resultsEl.classList.remove('open'); return; }
+      timer = setTimeout(function () {
+        var ql = q.toLowerCase();
+        loadBlogFeedIndex().then(function (allItems) {
+          var matches = allItems.filter(function (x) {
+            return x.searchText.indexOf(ql) !== -1;
+          });
+          if (matches.length === 0 && q.length >= 2) {
+            return fetch('/feeds/posts/default?alt=json&max-results=8&q=' + encodeURIComponent(q))
+              .then(function (r) { return r.json(); })
+              .then(function (d) { render(((d.feed && d.feed.entry) || []).map(entryToMeta), q); })
+              .catch(function () { render([], q); });
+          }
+          render(matches, q);
+        });
+      }, 160);
+    });
+
+    inputEl.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') resultsEl.classList.remove('open');
+    });
+  }
+
+  bindLiveSearch(
+    document.querySelector('#np-desktop-search input[data-np-search-input]'),
+    document.getElementById('np-live-results-desktop')
+  );
+  bindLiveSearch(
+    document.querySelector('#np-mobile-search input[data-np-search-input]'),
+    document.getElementById('np-live-results-mobile')
+  );
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.np-search-box') && !e.target.closest('.np-mobile-search')) {
+      Array.prototype.slice.call(document.querySelectorAll('.np-live-results')).forEach(function (el) {
+        el.classList.remove('open');
+      });
+    }
+  });
+
+  /* 7. Endless Infinite Scroll Grid */
+  var movieGrid = document.getElementById('np-movie-grid');
+  var sentinel = document.getElementById('np-infinite-sentinel');
+  var isLoadingMore = false;
+
+  function loadMorePosts() {
+    var btn = document.getElementById('np-load-more');
+    if (!btn || !movieGrid || isLoadingMore) return;
+    var nextUrl = btn.getAttribute('data-next-url');
+    if (!nextUrl) return;
+    isLoadingMore = true;
+    btn.innerHTML = '<span class="np-spinner"></span><span>Loading more...</span>';
+
+    fetch(nextUrl)
+      .then(function (r) { return r.text(); })
+      .then(function (html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var newCards = doc.querySelectorAll('#np-movie-grid .movie-card');
+        newCards.forEach(function (c) { movieGrid.appendChild(document.importNode(c, true)); });
+        var nextBtn = doc.getElementById('np-load-more');
+        if (nextBtn && nextBtn.getAttribute('data-next-url')) {
+          btn.setAttribute('data-next-url', nextBtn.getAttribute('data-next-url'));
+          btn.innerHTML = '<span>Load More</span>';
+        } else if (sentinel) {
+          sentinel.innerHTML = '<span class="np-no-more">All titles loaded</span>';
         }
-        renderUpNext(entries);
+        isLoadingMore = false;
       })
       .catch(function () {
-        upnextList.innerHTML = '<p style="color:#A1A6B3;font-size:13px;">Could not load recommendations.</p>';
+        isLoadingMore = false;
+        btn.innerHTML = '<span>Load More</span>';
       });
   }
 
-  /* 8. Watchlist (localStorage Save / Remove) */
-  var SAVE_KEY = 'neliplay_blogger_saved_v1';
+  if (movieGrid && sentinel) {
+    sentinel.addEventListener('click', function (e) {
+      var targetBtn = e.target.closest('#np-load-more');
+      if (targetBtn) { e.preventDefault(); loadMorePosts(); }
+    });
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (en) { return en.isIntersecting; })) {
+          loadMorePosts();
+        }
+      }, { rootMargin: '420px 0px' });
+      io.observe(sentinel);
+    }
+  }
+
+  /* 8. Watchlist (localStorage + AUTOMATIC CLEANUP when posts are deleted) */
   function getSaved() {
     try { return JSON.parse(localStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { return []; }
   }
@@ -2444,6 +2107,27 @@ body.is-error .np-main {
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); } catch (e) {}
     updateSavedUi();
   }
+  function pruneDeletedSaved() {
+    var saved = getSaved();
+    if (!saved.length) return Promise.resolve();
+    return loadBlogFeedIndex().then(function (liveItems) {
+      if (!liveItems.length) return;
+      var liveIds = {};
+      var liveUrls = {};
+      liveItems.forEach(function (m) {
+        if (m.postId) liveIds[m.postId] = true;
+        if (m.url) liveUrls[m.url.replace(/^https?:\/\/[^/]+/i, '')] = true;
+      });
+      var cleaned = saved.filter(function (item) {
+        var normUrl = (item.url || '').replace(/^https?:\/\/[^/]+/i, '');
+        return Boolean(liveIds[item.id] || liveUrls[normUrl]);
+      });
+      if (cleaned.length !== saved.length) {
+        setSaved(cleaned);
+      }
+    });
+  }
+
   function updateSavedUi() {
     var list = getSaved();
     var countEl = document.getElementById('np-saved-count');
@@ -2454,7 +2138,7 @@ body.is-error .np-main {
     var listEl = document.getElementById('np-saved-list');
     if (listEl) {
       if (!list.length) {
-        listEl.innerHTML = '<p style="color:#A1A6B3;text-align:center;padding:24px 12px;">No saved movies yet. Tap Save on any movie page.</p>';
+        listEl.innerHTML = '<p style="color:#9CA3B2;text-align:center;padding:24px 12px;">No saved movies yet.</p>';
       } else {
         var frag = document.createDocumentFragment();
         list.forEach(function (item) {
@@ -2488,12 +2172,13 @@ body.is-error .np-main {
 
   var openSavedBtn = document.getElementById('np-saved-open');
   var closeSavedBtn = document.getElementById('np-saved-close');
-  if (openSavedBtn && savedPanel && backdrop) {
+  if (openSavedBtn && savedPanel && backdropEl) {
     openSavedBtn.addEventListener('click', function () {
       closeAllDrawers();
+      pruneDeletedSaved().then(updateSavedUi);
       updateSavedUi();
       savedPanel.classList.add('open');
-      backdrop.classList.add('open');
+      backdropEl.classList.add('open');
     });
   }
   if (closeSavedBtn) closeSavedBtn.addEventListener('click', closeAllDrawers);
@@ -2509,17 +2194,285 @@ body.is-error .np-main {
       var list = getSaved();
       if (list.some(function (x) { return x.id === id; })) {
         setSaved(list.filter(function (x) { return x.id !== id; }));
-        toast('Removed from Saved Movies');
+        toast('Removed from Saved');
       } else {
         list.unshift({ id: id, title: title, url: url, thumb: thumb });
-        setSaved(list.slice(0, 50));
+        setSaved(list.slice(0, 80));
         toast('Saved to Watchlist');
       }
     });
   }
   updateSavedUi();
+  pruneDeletedSaved();
 
-  /* 9. Share Modal */
+  /* 9. YouTube Desktop Player Engine (Direct Provider HLS.js/.mp4/iframe + Series Episodes) */
+  var activeHls = null;
+  function loadHlsScript() {
+    if (window.Hls) return Promise.resolve(window.Hls);
+    if (window.__npHlsPromise) return window.__npHlsPromise;
+    window.__npHlsPromise = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js';
+      s.async = true;
+      s.onload = function () { resolve(window.Hls); };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return window.__npHlsPromise;
+  }
+
+  function mountStream(stageEl, srcUrl, kind, backdropUrl, titleText) {
+    if (!stageEl || !srcUrl) return;
+    if (activeHls) {
+      try { activeHls.destroy(); } catch (e) {}
+      activeHls = null;
+    }
+    stageEl.innerHTML = '';
+
+    var lower = srcUrl.toLowerCase();
+    var detected = kind || (lower.indexOf('.m3u8') !== -1 ? 'hls' : /\.(mp4|webm|mov|m4v)(\?|$)/.test(lower) ? 'video' : 'iframe');
+
+    if (detected === 'hls' || detected === 'video') {
+      var vid = document.createElement('video');
+      vid.controls = true;
+      vid.playsInline = true;
+      vid.setAttribute('playsinline', 'playsinline');
+      vid.setAttribute('preload', 'metadata');
+      if (backdropUrl) vid.poster = backdropUrl;
+      stageEl.appendChild(vid);
+
+      if (detected === 'hls') {
+        if (vid.canPlayType('application/vnd.apple.mpegurl')) {
+          vid.src = srcUrl;
+        } else {
+          loadHlsScript().then(function (HlsLib) {
+            if (!HlsLib || !HlsLib.isSupported()) {
+              vid.src = srcUrl;
+              return;
+            }
+            activeHls = new HlsLib({ enableWorker: true });
+            activeHls.loadSource(srcUrl);
+            activeHls.attachMedia(vid);
+          }).catch(function () {
+            vid.src = srcUrl;
+          });
+        }
+      } else {
+        vid.src = srcUrl;
+      }
+      return;
+    }
+
+    var ifr = document.createElement('iframe');
+    ifr.src = srcUrl;
+    ifr.title = titleText || 'Video Player';
+    ifr.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+    ifr.setAttribute('allowfullscreen', 'true');
+    ifr.setAttribute('frameborder', '0');
+    stageEl.appendChild(ifr);
+  }
+
+  var playerStage = document.getElementById('yt-player-stage');
+  var postBody = document.getElementById('yt-post-body');
+  if (playerStage && postBody) {
+    var coverMeta = postBody.querySelector('.neliplay-thumb-cover');
+    var postBackdrop = coverMeta ? (coverMeta.getAttribute('data-backdrop') || coverMeta.getAttribute('data-poster') || '') : '';
+    var baseTitle = (document.getElementById('yt-head-movie-title') && document.getElementById('yt-head-movie-title').textContent) || document.title;
+
+    var epJsonEl = postBody.querySelector('script.np-episodes-json');
+    var episodes = [];
+    if (epJsonEl) {
+      try { episodes = JSON.parse(epJsonEl.textContent || '[]'); } catch (e) { episodes = []; }
+    }
+
+    var directBox = postBody.querySelector('.np-direct-player');
+    var fallbackMedia = postBody.querySelector('iframe, video, embed, object');
+
+    var headEpChip = document.getElementById('yt-head-ep-chip');
+    var epControls = document.getElementById('yt-ep-controls');
+    var epPrevBtn = document.getElementById('yt-ep-prev');
+    var epNextBtn = document.getElementById('yt-ep-next');
+    var epStatus = document.getElementById('yt-ep-status');
+    var epPanel = document.getElementById('yt-episodes-panel');
+    var epHeading = document.getElementById('yt-episodes-heading');
+    var epListEl = document.getElementById('yt-episodes-list');
+    var epFilterWrap = document.getElementById('yt-ep-filter');
+    var epSearchInput = document.getElementById('yt-ep-search');
+
+    var currentEpIdx = 0;
+
+    function playEpisode(index) {
+      if (!episodes.length) return;
+      if (index < 0) index = 0;
+      if (index >= episodes.length) index = episodes.length - 1;
+      currentEpIdx = index;
+      var ep = episodes[index];
+      var src = ep.streamUrl || ep.embedUrl || '';
+      var epTag = 'S' + (ep.season || 1) + ' E' + (ep.num || (index + 1));
+      mountStream(playerStage, src, ep.streamKind, ep.poster || postBackdrop, baseTitle + ' ' + epTag);
+
+      if (headEpChip) {
+        headEpChip.textContent = epTag + (ep.title ? ' · ' + ep.title : '');
+        headEpChip.style.display = 'inline-flex';
+      }
+      if (epStatus) {
+        epStatus.innerHTML = 'Playing <strong>' + epTag + '</strong> (' + (index + 1) + '/' + episodes.length + ')';
+      }
+      if (epPrevBtn) epPrevBtn.disabled = index === 0;
+      if (epNextBtn) epNextBtn.disabled = index === episodes.length - 1;
+
+      if (epListEl) {
+        Array.prototype.slice.call(epListEl.querySelectorAll('.yt-ep-row')).forEach(function (row) {
+          row.classList.toggle('active', Number(row.getAttribute('data-ep-idx')) === index);
+        });
+      }
+    }
+
+    if (episodes.length > 0) {
+      if (epControls && episodes.length > 1) epControls.classList.add('show');
+      if (epPanel) epPanel.classList.add('show');
+      if (epHeading) epHeading.textContent = 'Episodes (' + episodes.length + ')';
+      if (epFilterWrap && episodes.length > 8) epFilterWrap.classList.add('show');
+
+      if (epListEl) {
+        epListEl.innerHTML = '';
+        episodes.forEach(function (ep, i) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'yt-ep-row' + (i === 0 ? ' active' : '');
+          btn.setAttribute('data-ep-idx', String(i));
+          btn.setAttribute('data-ep-search', ('s' + (ep.season || 1) + 'e' + ep.num + ' episode ' + ep.num + ' ' + (ep.title || '')).toLowerCase());
+          btn.innerHTML =
+            '<span class="yt-ep-num">E' + (ep.num || (i + 1)) + '</span>' +
+            '<span class="yt-ep-name"></span>' +
+            (ep.duration ? '<span class="yt-ep-dur">' + ep.duration + '</span>' : '');
+          btn.querySelector('.yt-ep-name').textContent = ep.title || ('Episode ' + (ep.num || (i + 1)));
+          btn.addEventListener('click', function () { playEpisode(i); });
+          epListEl.appendChild(btn);
+        });
+      }
+      if (epPrevBtn) epPrevBtn.addEventListener('click', function () { playEpisode(currentEpIdx - 1); });
+      if (epNextBtn) epNextBtn.addEventListener('click', function () { playEpisode(currentEpIdx + 1); });
+      if (epSearchInput && epListEl) {
+        epSearchInput.addEventListener('input', function () {
+          var q = epSearchInput.value.trim().toLowerCase();
+          Array.prototype.slice.call(epListEl.querySelectorAll('.yt-ep-row')).forEach(function (row) {
+            row.style.display = !q || row.getAttribute('data-ep-search').indexOf(q) !== -1 ? 'flex' : 'none';
+          });
+        });
+      }
+      playEpisode(0);
+    } else if (directBox && directBox.getAttribute('data-src')) {
+      mountStream(
+        playerStage,
+        directBox.getAttribute('data-src'),
+        directBox.getAttribute('data-kind'),
+        directBox.getAttribute('data-backdrop') || postBackdrop,
+        baseTitle
+      );
+    } else if (fallbackMedia) {
+      var fallbackEl = document.getElementById('yt-player-fallback');
+      if (fallbackEl) fallbackEl.remove();
+      fallbackMedia.removeAttribute('width');
+      fallbackMedia.removeAttribute('height');
+      if (fallbackMedia.tagName === 'IFRAME') {
+        fallbackMedia.setAttribute('allowfullscreen', 'true');
+        if (!fallbackMedia.getAttribute('allow')) {
+          fallbackMedia.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+        }
+      }
+      playerStage.appendChild(fallbackMedia);
+    } else {
+      playerStage.innerHTML = '<div class="yt-player-fallback">No stream found for this post.</div>';
+    }
+
+    // Remove hidden cover/duplicate nodes from description DOM
+    Array.prototype.slice.call(postBody.querySelectorAll('.neliplay-thumb-cover, .np-direct-player, script.np-episodes-json')).forEach(function (el) {
+      el.remove();
+    });
+
+    // Theater Mode Toggle
+    var shell = document.getElementById('yt-watch-shell');
+    var theaterBtn = document.getElementById('yt-theater-toggle');
+    if (shell && theaterBtn) {
+      try {
+        if (localStorage.getItem('np_theater') === '1') {
+          shell.classList.add('is-theater');
+          theaterBtn.classList.add('active');
+        }
+      } catch (e) {}
+      theaterBtn.addEventListener('click', function () {
+        var isOn = shell.classList.toggle('is-theater');
+        theaterBtn.classList.toggle('active', isOn);
+        try { localStorage.setItem('np_theater', isOn ? '1' : '0'); } catch (e) {}
+      });
+    }
+
+    // Fullscreen Button
+    var fsBtn = document.getElementById('yt-fullscreen-btn');
+    var playerWrap = document.getElementById('yt-player-wrap');
+    if (fsBtn && playerWrap) {
+      fsBtn.addEventListener('click', function () {
+        if (document.fullscreenElement) {
+          document.exitFullscreen && document.exitFullscreen();
+        } else if (playerWrap.requestFullscreen) {
+          playerWrap.requestFullscreen();
+        } else if (playerWrap.webkitRequestFullscreen) {
+          playerWrap.webkitRequestFullscreen();
+        }
+      });
+    }
+
+    // Expandable Description
+    var descBox = document.getElementById('yt-desc-box');
+    var descToggle = document.getElementById('yt-desc-toggle');
+    if (descBox && descToggle) {
+      if (postBody.scrollHeight <= 140) descToggle.style.display = 'none';
+      else {
+        descToggle.addEventListener('click', function () {
+          var exp = descBox.classList.toggle('expanded');
+          descToggle.textContent = exp ? 'Show less' : 'Show more';
+        });
+      }
+    }
+  }
+
+  /* 10. Right Sidebar "Up Next" Feed */
+  var upnextSec = document.getElementById('yt-secondary');
+  var upnextList = document.getElementById('yt-upnext-list');
+  if (upnextSec && upnextList) {
+    var currentUrl = upnextSec.getAttribute('data-current-url') || '';
+    loadBlogFeedIndex().then(function (allItems) {
+      var list = allItems.filter(function (x) { return x.url !== currentUrl; }).slice(0, 12);
+      if (!list.length) {
+        upnextList.innerHTML = '<p style="color:#9CA3B2;font-size:13px;">More titles coming soon.</p>';
+        return;
+      }
+      var frag = document.createDocumentFragment();
+      list.forEach(function (item) {
+        var card = document.createElement('a');
+        card.className = 'yt-upnext-card';
+        card.href = item.url;
+        var thumb = item.backdrop || item.poster;
+        card.innerHTML =
+          '<div class="yt-upnext-thumb">' +
+          (thumb ? '<img src="' + thumb.replace(/"/g, '&quot;') + '" alt="" loading="lazy"/>' : '') +
+          '</div>' +
+          '<div class="yt-upnext-info">' +
+          '<div class="yt-upnext-name"></div>' +
+          '<div class="yt-upnext-meta"><span class="yt-upnext-tag"></span><span></span></div>' +
+          '</div>';
+        card.querySelector('.yt-upnext-name').textContent = item.title;
+        card.querySelector('.yt-upnext-tag').textContent = item.label;
+        card.querySelector('.yt-upnext-meta span:last-child').textContent = item.year || '';
+        frag.appendChild(card);
+      });
+      upnextList.innerHTML = '';
+      upnextList.appendChild(frag);
+    });
+  }
+
+  /* 11. Share Modal */
   var shareBtn = document.getElementById('yt-share-btn');
   var shareModal = document.getElementById('np-share-modal');
   var shareClose = document.getElementById('np-share-close');

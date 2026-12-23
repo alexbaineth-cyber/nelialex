@@ -31,7 +31,7 @@ import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList, resolveAudioOptionsFo
 import { useViewerRegion } from '../lib/regionContext';
 import { isAppOnlyItem } from '../lib/appOnly';
 import { trackEmbedPlay, trackEmbedPlaybackError, trackEmbedView } from '../lib/analytics';
-import { NeliLogoMark } from './BrandMark';
+import { NELIPLAY_LOGO_ICON, NeliBrandWordmark, NeliLogoMark } from './BrandMark';
 
 const GITHUB_LATEST_APK_URL = 'https://github.com/baynith1/Nelitv/releases/latest';
 
@@ -231,6 +231,21 @@ export const EmbedPlayerView: React.FC = () => {
     w: typeof window !== 'undefined' ? window.innerWidth : 1280,
     h: typeof window !== 'undefined' ? window.innerHeight : 720,
   });
+  const [introWordVisible, setIntroWordVisible] = useState(false);
+  const [introFading, setIntroFading] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+
+  // Brief Netflix-style NeliPlay Intro sequence (scales cleanly inside any iframe)
+  useEffect(() => {
+    const tReveal = window.setTimeout(() => setIntroWordVisible(true), 480);
+    const tFade = window.setTimeout(() => setIntroFading(true), 1850);
+    const tDone = window.setTimeout(() => setIntroDone(true), 2250);
+    return () => {
+      window.clearTimeout(tReveal);
+      window.clearTimeout(tFade);
+      window.clearTimeout(tDone);
+    };
+  }, []);
 
   // Lock document/body cleanly to 100% of any host iframe (prevents iOS/Android overflow & clipping)
   useEffect(() => {
@@ -787,15 +802,88 @@ export const EmbedPlayerView: React.FC = () => {
     currentTime >= embedSkipWindowStart &&
     currentTime < embedSkipTargetSec;
 
-  if (loading) {
-    return (
-      <div className="fixed inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-black text-white">
-        <div className="flex flex-col items-center gap-3">
-          <NeliLogoMark size={36} />
-          <Loader2 className="h-6 w-6 animate-spin text-[#F41E83]" />
+  const isCompactIntro = frameSize.w < 460 || frameSize.h < 270;
+  const isTinyIntro = frameSize.w < 320 || frameSize.h < 195;
+
+  const renderNetflixIntro = (isOverlay = false) => (
+    <div
+      className={`fixed inset-0 z-50 flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#040407] text-white select-none transition-all duration-500 ease-out ${
+        isOverlay && introFading ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
+      }`}
+    >
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(244,30,131,0.16)_0%,rgba(4,4,7,0.92)_58%,#040407_100%)]"
+      />
+      <div className="relative z-10 flex flex-col items-center justify-center px-4 text-center max-w-full">
+        <div className="flex items-center justify-center">
+          <div className="relative flex items-center justify-center shrink-0 animate-[neliLogoPop_0.85s_cubic-bezier(0.22,1,0.36,1)_forwards] transition-all duration-500">
+            <div
+              className={`relative overflow-hidden bg-white shadow-2xl ring-1 ring-white/20 transition-all duration-500 ${
+                isTinyIntro
+                  ? introWordVisible
+                    ? 'h-9 w-9 rounded-lg'
+                    : 'h-12 w-12 rounded-xl'
+                  : isCompactIntro
+                  ? introWordVisible
+                    ? 'h-12 w-12 rounded-xl'
+                    : 'h-16 w-16 rounded-2xl'
+                  : introWordVisible
+                  ? 'h-16 w-16 sm:h-20 sm:w-20 rounded-2xl'
+                  : 'h-20 w-20 sm:h-24 sm:w-24 rounded-2xl'
+              }`}
+            >
+              <img
+                src={NELIPLAY_LOGO_ICON}
+                alt="NeliPlay"
+                draggable={false}
+                className="h-full w-full object-cover scale-110"
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-[neliSheenSweep_0.95s_ease-in-out_0.2s_forwards]"
+              />
+            </div>
+          </div>
+
+          <div
+            className={`overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center ${
+              introWordVisible
+                ? isTinyIntro
+                  ? 'max-w-[140px] ml-2 opacity-100'
+                  : 'max-w-[260px] sm:max-w-[360px] ml-3 sm:ml-4 opacity-100'
+                : 'max-w-0 ml-0 opacity-0'
+            }`}
+          >
+            {introWordVisible && (
+              <div className="flex flex-col items-start text-left animate-[neliWordReveal_0.55s_cubic-bezier(0.22,1,0.36,1)_forwards]">
+                <NeliBrandWordmark
+                  className={
+                    isTinyIntro
+                      ? 'text-xl font-black leading-none'
+                      : isCompactIntro
+                      ? 'text-2xl sm:text-3xl font-black leading-none'
+                      : 'text-3xl sm:text-5xl font-black leading-none'
+                  }
+                />
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div
+          className={`mt-5 h-0.5 overflow-hidden rounded-full bg-white/12 ${
+            isTinyIntro ? 'w-20' : isCompactIntro ? 'w-28' : 'w-36 sm:w-44'
+          }`}
+        >
+          <div className="h-full w-full origin-left animate-[neliSplashBar_1.9s_ease-out_forwards] rounded-full bg-[#F41E83]" />
         </div>
       </div>
-    );
+    </div>
+  );
+
+  if (loading) {
+    return renderNetflixIntro(false);
   }
 
   if (errorMsg || !payload) {
@@ -833,6 +921,34 @@ export const EmbedPlayerView: React.FC = () => {
       onTouchStart={resetIdleTimer}
       className="fixed inset-0 h-full w-full max-w-full overflow-hidden bg-black text-white select-none touch-manipulation"
     >
+      {/* Keep Netflix-style NeliPlay Intro smoothly fading over the loaded stage */}
+      {!introDone && renderNetflixIntro(true)}
+
+      {/* Top Title + Episode Header Bar (visible on hover/pause, copyable by highlight) */}
+      {!isAppOnlyEmbed && resolvedStream && resolvedStream.kind !== 'iframe' && (
+        <div
+          className={`pointer-events-none absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/85 via-black/45 to-transparent transition-opacity duration-200 ${
+            isTinyFrame ? 'px-2.5 pt-2 pb-5' : 'px-4 pt-3 pb-7'
+          } ${hudVisible || !isPlaying ? 'opacity-100' : 'opacity-0'}`}
+        >
+          <p
+            className={`pointer-events-auto inline-block max-w-full truncate font-display font-bold text-white drop-shadow select-text cursor-text ${
+              isTinyFrame ? 'text-[11px]' : isCompactFrame ? 'text-xs' : 'text-sm sm:text-base'
+            }`}
+          >
+            {meta.title}
+            {activeEpisode ? (
+              <span className="ml-1.5 font-semibold text-[#ff79b8]">
+                · S{activeEpisode.season || 1} E{activeEpisode.number}
+                {activeEpisode.titleEn && !/^episode\s+\d+$/i.test(activeEpisode.titleEn.trim())
+                  ? ` ${activeEpisode.titleEn}`
+                  : ''}
+              </span>
+            ) : null}
+          </p>
+        </div>
+      )}
+
       {/* In-App Only Embed Gate: QR code on PC, direct APK install button on mobile */}
       {isAppOnlyEmbed ? (
         <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black p-3 sm:p-5">

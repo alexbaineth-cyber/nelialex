@@ -13,23 +13,42 @@ import {
   Star,
   X,
 } from 'lucide-react';
-import { MediaItem } from '../types/media';
-import { isSingleMovie } from '../lib/appOnly';
+import { Episode, MediaItem } from '../types/media';
+import { STREAM_DOMAINS } from '../data/catalog';
 
 interface BloggerXmlExporterCardProps {
   catalog: MediaItem[];
 }
 
 const LIVE_APP_URL = 'https://neliplay.ai.studio';
+const DEFAULT_BLOG_ID = '7975943040189069511';
 const PAGE_SIZE = 36;
 
-type CategoryFilter = 'all' | 'movie' | 'anime';
+type CategoryFilter = 'all' | 'movie' | 'series' | 'anime' | 'short_drama';
 type SortOption = 'newest' | 'popular' | 'rating' | 'title';
-type EmbedMode = 'neliplay' | 'direct_or_neliplay';
+type EmbedMode = 'direct_provider' | 'neliplay' | 'direct_or_neliplay';
+
+interface ExportOptions {
+  blogId: string;
+  embedMode: EmbedMode;
+  thumbType: '9:16' | '16:9';
+  includeDirectLink: boolean;
+}
+
+interface ExportEpisodeEntry {
+  id: string;
+  season: number;
+  num: number;
+  title: string;
+  duration?: string;
+  streamUrl?: string;
+  streamKind?: 'hls' | 'video' | 'iframe';
+  embedUrl: string;
+  poster?: string;
+}
 
 function escapeXml(value: string): string {
   return String(value || '')
-    // Strip characters illegal in XML 1.0 so Blogger import never fails
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -60,14 +79,54 @@ function toAbsoluteUrl(rawUrl?: string | null): string {
   return `${LIVE_APP_URL}${clean.startsWith('/') ? '' : '/'}${clean}`;
 }
 
+function isSeriesItem(item: MediaItem): boolean {
+  return (
+    item.kind === 'series' ||
+    item.contentType === 'series' ||
+    item.contentType === 'short_drama' ||
+    (Array.isArray(item.episodes) && item.episodes.length > 1)
+  );
+}
+
 function resolveCategoryLabel(item: MediaItem): string {
   if (item.contentType === 'anime') return 'Animation';
+  if (item.contentType === 'short_drama') return 'Short Drama';
+  if (isSeriesItem(item)) return 'Series';
   return 'Movies';
+}
+
+function buildPostTitle(item: MediaItem): string {
+  const rawTitle = (item.title || 'Untitled').trim();
+  if (!isSeriesItem(item)) return rawTitle;
+  // Append "Season X" automatically if series title does not already mention a season
+  if (/\bseason\s*\d+\b/i.test(rawTitle) || /\bS\d+\b/i.test(rawTitle)) {
+    return rawTitle;
+  }
+  const eps = Array.isArray(item.episodes) ? item.episodes : [];
+  const seasons = Array.from(
+    new Set(eps.map((e) => Number(e.season || 1)).filter((n) => Number.isFinite(n) && n > 0))
+  ).sort((a, b) => a - b);
+  if (seasons.length > 1) {
+    return `${rawTitle} Season ${seasons[0]}-${seasons[seasons.length - 1]}`;
+  }
+  const seasonNum = seasons[0] || 1;
+  return `${rawTitle} Season ${seasonNum}`;
+}
+
+function toSlug(value: string): string {
+  return (
+    String(value || 'movie')
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 56) || 'movie'
+  );
 }
 
 function toBloggerNumericPostId(rawId: string, usedIds: Set<string>): string {
   const input = String(rawId || 'movie');
-  // 53-bit deterministic hash across two 32-bit accumulators to produce a 15-digit numeric Blogger post ID
   let h1 = 0xdeadbeef ^ input.length;
   let h2 = 0x41c6ce57 ^ input.length;
   for (let i = 0; i < input.length; i += 1) {
@@ -78,8 +137,7 @@ function toBloggerNumericPostId(rawId: string, usedIds: Set<string>): string {
   h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
   h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
   const base = (BigInt(h2 >>> 0) << 20n) ^ BigInt(h1 >>> 0);
-  // Keep in classic Blogger numeric post ID range (16–18 digits, always positive)
-  let candidate = 1000000000000000n + (base % 8999999999999999n);
+  let candidate = 1000000000000000000n + (base % 8999999999999999999n);
   let idStr = candidate.toString();
   while (usedIds.has(idStr)) {
     candidate += 1n;
@@ -89,13 +147,45 @@ function toBloggerNumericPostId(rawId: string, usedIds: Set<string>): string {
   return idStr;
 }
 
-function resolveDirectEmbedUrl(item: MediaItem): string | null {
-  if (item.bunnyLibraryId && item.bunnyVideoId) {
-    return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(
-      item.bunnyLibraryId
-    )}/${encodeURIComponent(item.bunnyVideoId)}`;
+function reconstructStreamUrl(item: MediaItem): string {
+  if (item.streamUrl && item.streamUrl.trim()) return item.streamUrl.trim();
+  if (item.streamDomainKey && item.streamPath) {
+    const domain = STREAM_DOMAINS[item.streamDomainKey];
+    if (domain) {
+      const base = domain.replace(/\/+$/, '');
+      const path = item.streamPath.startsWith('/') ? item.streamPath : `/${item.streamPath}`;
+      return `${base}${path}`;
+    }
   }
-  const raw = (item.streamUrl || '').trim();
+  const trackUrl = item.audioTracks?.find((t) => Boolean(t.streamUrl))?.streamUrl;
+  if (trackUrl && trackUrl.trim()) return trackUrl.trim();
+  const firstEpUrl = item.episodes?.find((e) => Boolean(e.streamUrl))?.streamUrl;
+  if (firstEpUrl && firstEpUrl.trim()) return firstEpUrl.trim();
+  return '';
+}
+
+function classifyStreamKind(url: string): 'hls' | 'video' | 'iframe' {
+  const lower = url.toLowerCase();
+  if (lower.includes('.m3u8') || lower.includes('format=m3u8')) return 'hls';
+  if (
+    lower.includes('.mp4') ||
+    lower.includes('.webm') ||
+    lower.includes('.mov') ||
+    lower.includes('.m4v') ||
+    lower.includes('.mkv')
+  ) {
+    return 'video';
+  }
+  return 'iframe';
+}
+
+function resolveDirectEmbedUrl(rawUrl?: string, bunnyLibraryId?: string, bunnyVideoId?: string): string | null {
+  if (bunnyLibraryId && bunnyVideoId) {
+    return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(
+      bunnyLibraryId
+    )}/${encodeURIComponent(bunnyVideoId)}`;
+  }
+  const raw = (rawUrl || '').trim();
   if (!raw) return null;
   try {
     const parsed = new URL(raw);
@@ -118,58 +208,131 @@ function resolveDirectEmbedUrl(item: MediaItem): string | null {
       if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
     }
     if (host.includes('iframe.mediadelivery.net')) {
-      return raw.replace(/^\/play\//, '/embed/');
+      return raw.replace('/play/', '/embed/');
     }
-    if (pathLower.includes('/embed/') || host.includes('player.')) {
-      return raw;
-    }
+    return raw;
   } catch {
     return null;
   }
-  return null;
 }
 
-function buildEmbedUrl(item: MediaItem, embedMode: EmbedMode, thumbType: '9:16' | '16:9'): string {
-  if (embedMode === 'direct_or_neliplay') {
-    const direct = resolveDirectEmbedUrl(item);
+function buildEmbedUrl(
+  item: MediaItem,
+  embedMode: EmbedMode,
+  thumbType: '9:16' | '16:9',
+  episode?: Episode
+): string {
+  const rawCandidate = (episode?.streamUrl || '').trim() || reconstructStreamUrl(item);
+  if (embedMode === 'direct_provider' || embedMode === 'direct_or_neliplay') {
+    const direct = resolveDirectEmbedUrl(
+      rawCandidate,
+      episode ? undefined : item.bunnyLibraryId,
+      episode ? undefined : item.bunnyVideoId
+    );
     if (direct) return direct;
+    if (embedMode === 'direct_provider') return '';
   }
   const token = encodeURIComponent(item.watchId || item.id);
   const thumbParam = thumbType === '16:9' ? '16x9' : '9x16';
-  return `${LIVE_APP_URL}/embed/${token}?thumb=${thumbParam}`;
+  const epParam = episode ? `&ep=${encodeURIComponent(episode.id)}` : '';
+  return `${LIVE_APP_URL}/embed/${token}?thumb=${thumbParam}${epParam}`;
 }
 
-function buildPostHtml(
-  item: MediaItem,
-  options: {
-    embedMode: EmbedMode;
-    thumbType: '9:16' | '16:9';
-    includeDirectLink: boolean;
-  }
-): string {
-  const posterUrl =
-    options.thumbType === '16:9'
-      ? toAbsoluteUrl(item.backdropImage || item.image || item.providerPoster)
-      : toAbsoluteUrl(item.image || item.providerPoster || item.backdropImage);
-  const embedUrl = buildEmbedUrl(item, options.embedMode, options.thumbType);
+function buildEpisodesManifest(item: MediaItem, options: ExportOptions): ExportEpisodeEntry[] {
+  if (!isSeriesItem(item)) return [];
+  const rawEps = Array.isArray(item.episodes) ? item.episodes : [];
+  if (rawEps.length === 0) return [];
+
+  return rawEps.map((ep, idx) => {
+    const season = Number(ep.season || 1);
+    const num = Number(ep.number || idx + 1);
+    const rawStream = (ep.streamUrl || '').trim();
+    const directUrl = resolveDirectEmbedUrl(rawStream) || '';
+    const embedUrl = buildEmbedUrl(item, options.embedMode, options.thumbType, ep) ||
+      `${LIVE_APP_URL}/embed/${encodeURIComponent(item.watchId || item.id)}?thumb=${
+        options.thumbType === '16:9' ? '16x9' : '9x16'
+      }&ep=${encodeURIComponent(ep.id)}`;
+    const activeUrl =
+      options.embedMode === 'direct_provider' || options.embedMode === 'direct_or_neliplay'
+        ? directUrl || embedUrl
+        : embedUrl;
+    const epTitle = (ep.titleEn || ep.titleSw || `Episode ${num}`).trim();
+    return {
+      id: ep.id || `s${season}e${num}`,
+      season,
+      num,
+      title: epTitle,
+      duration: ep.durationMinutes > 0 ? `${ep.durationMinutes} min` : undefined,
+      streamUrl: activeUrl,
+      streamKind: classifyStreamKind(activeUrl),
+      embedUrl,
+      poster: ep.posterImage ? toAbsoluteUrl(ep.posterImage) : undefined,
+    };
+  });
+}
+
+function safeJsonForHtmlScript(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e');
+}
+
+function buildPostHtml(item: MediaItem, options: ExportOptions): string {
+  const displayTitle = buildPostTitle(item);
+  const posterUrl = toAbsoluteUrl(item.image || item.providerPoster || item.backdropImage);
+  const backdropUrl = toAbsoluteUrl(item.backdropImage || item.image || item.providerPoster);
+  const coverUrl = options.thumbType === '16:9' ? backdropUrl : posterUrl;
+  const seriesFlag = isSeriesItem(item);
+  const episodesManifest = buildEpisodesManifest(item, options);
+  const firstEp = episodesManifest[0];
+
+  const primaryEmbedUrl = firstEp?.embedUrl || buildEmbedUrl(item, options.embedMode, options.thumbType);
+  const directProviderUrl =
+    firstEp?.streamUrl && (options.embedMode === 'direct_provider' || options.embedMode === 'direct_or_neliplay')
+      ? firstEp.streamUrl
+      : resolveDirectEmbedUrl(reconstructStreamUrl(item), item.bunnyLibraryId, item.bunnyVideoId) || '';
+  const useDirectPlayer =
+    (options.embedMode === 'direct_provider' || options.embedMode === 'direct_or_neliplay') &&
+    Boolean(directProviderUrl);
+  const directKind = useDirectPlayer ? classifyStreamKind(directProviderUrl) : 'iframe';
+
   const watchUrl = `${LIVE_APP_URL}/watch/${encodeURIComponent(item.watchId || item.id)}`;
   const synopsis = (item.synopsisEn || item.synopsisSw || '').trim();
   const genres = Array.from(new Set((item.genres || []).filter(Boolean)));
-  const safeTitleAttr = escapeHtmlAttr(item.title);
+  const safeTitleAttr = escapeHtmlAttr(displayTitle);
 
   const parts: string[] = [];
 
-  if (posterUrl) {
+  // Hidden feed-only cover thumbnail + real backdrop/poster metadata used by homepage hero slider
+  if (coverUrl) {
     parts.push(
-      `<div class="neliplay-thumb-cover" style="display:none;overflow:hidden;height:0;width:0;max-height:0;max-width:0;opacity:0;"><img src="${escapeHtmlAttr(posterUrl)}" alt="${safeTitleAttr}" style="display:none;width:0;height:0;" /></div>`
+      `<div class="neliplay-thumb-cover" data-kind="${seriesFlag ? 'series' : 'movie'}" data-title="${safeTitleAttr}" data-poster="${escapeHtmlAttr(posterUrl)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-year="${escapeHtmlAttr(String(item.year || ''))}" data-rating="${escapeHtmlAttr(item.rating ? item.rating.toFixed(1) : '')}" data-watch-url="${escapeHtmlAttr(watchUrl)}" style="display:none;overflow:hidden;height:0;width:0;max-height:0;max-width:0;opacity:0;"><img src="${escapeHtmlAttr(coverUrl)}" alt="${safeTitleAttr}" style="display:none;width:0;height:0;" /></div>`
     );
   }
 
-  parts.push(
-    `<div style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${escapeHtmlAttr(embedUrl)}" width="100%" height="480" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></div>`
-  );
+  // Player Markup: Direct Provider (raw .m3u8/.mp4/iframe) OR NeliPlay Embed iframe
+  if (useDirectPlayer && (directKind === 'hls' || directKind === 'video')) {
+    parts.push(
+      `<div class="np-direct-player" data-kind="${directKind}" data-src="${escapeHtmlAttr(directProviderUrl)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><video controls="controls" playsinline="playsinline" preload="metadata" poster="${escapeHtmlAttr(backdropUrl)}" src="${escapeHtmlAttr(directKind === 'video' ? directProviderUrl : '')}" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;"></video></div>`
+    );
+  } else {
+    const iframeSrc = useDirectPlayer ? directProviderUrl : primaryEmbedUrl;
+    parts.push(
+      `<div class="np-direct-player" data-kind="iframe" data-src="${escapeHtmlAttr(iframeSrc)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${escapeHtmlAttr(iframeSrc)}" title="${safeTitleAttr}" width="100%" height="480" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></div>`
+    );
+  }
 
+  // Synced Episodes JSON manifest (for Blogger theme Next/Prev buttons + Episodes Sidebar)
+  if (episodesManifest.length > 0) {
+    parts.push(
+      `<script type="application/json" class="np-episodes-json">${safeJsonForHtmlScript(episodesManifest)}</script>`
+    );
+  }
+
+  // Metadata details
   const detailItems: string[] = [];
+  if (seriesFlag) {
+    const epCount = episodesManifest.length || item.totalEpisodes || 1;
+    detailItems.push(`<li><strong>Type:</strong> ${escapeHtmlText(resolveCategoryLabel(item))} (${epCount} ${epCount === 1 ? 'ep' : 'eps'})</li>`);
+  }
   if (item.year) {
     detailItems.push(`<li><strong>Release Year:</strong> ${escapeHtmlText(String(item.year))}</li>`);
   }
@@ -200,6 +363,16 @@ function buildPostHtml(
     parts.push(`<ul>\n  ${detailItems.join('\n  ')}\n</ul>`);
   }
 
+  // Visible searchable episode index so Blogger web search finds every episode easily
+  if (episodesManifest.length > 0) {
+    const epTextList = episodesManifest
+      .map((ep) => `S${ep.season}E${ep.num} ${escapeHtmlText(ep.title)}`)
+      .join(', ');
+    parts.push(
+      `<p class="np-episodes-index"><strong>Episodes (${episodesManifest.length}):</strong> ${epTextList}</p>`
+    );
+  }
+
   if (options.includeDirectLink) {
     parts.push(
       `<p><a href="${escapeHtmlAttr(watchUrl)}" target="_blank" rel="noopener noreferrer">Watch on NeliPlay (${LIVE_APP_URL})</a></p>`
@@ -211,20 +384,14 @@ function buildPostHtml(
 
 function buildEntryXml(
   item: MediaItem,
-  options: {
-    embedMode: EmbedMode;
-    thumbType: '9:16' | '16:9';
-    includeDirectLink: boolean;
-  },
+  options: ExportOptions,
   publishedIso: string,
   updatedIso: string,
-  numericPostId: string
+  numericPostId: string,
+  filenamePath: string
 ): string {
-  const posterUrl =
-    options.thumbType === '16:9'
-      ? toAbsoluteUrl(item.backdropImage || item.image || item.providerPoster)
-      : toAbsoluteUrl(item.image || item.providerPoster || item.backdropImage);
-  const watchUrl = `${LIVE_APP_URL}/watch/${encodeURIComponent(item.watchId || item.id)}`;
+  const cleanBlogId = (options.blogId || DEFAULT_BLOG_ID).replace(/\D+/g, '') || DEFAULT_BLOG_ID;
+  const displayTitle = buildPostTitle(item);
   const categoryLabel = resolveCategoryLabel(item);
   const labels = Array.from(
     new Set(
@@ -235,88 +402,101 @@ function buildEntryXml(
   ).slice(0, 12);
 
   const labelTags = labels
-    .map((label) => `    <category scheme='http://www.blogger.com/atom/ns#' term='${escapeXml(label)}'/>`)
+    .map(
+      (label) =>
+        `    <category scheme='tag:blogger.com,1999:blog-${cleanBlogId}' term='${escapeXml(label)}'/>`
+    )
     .join('\n');
 
-  const mediaThumbTag = posterUrl
-    ? `\n    <media:thumbnail xmlns:media='http://search.yahoo.com/mrss/' url='${escapeXml(posterUrl)}'/>`
-    : '';
+  const shortMeta = (item.synopsisEn || item.synopsisSw || '').trim().slice(0, 150);
+  const metaDescTag = shortMeta
+    ? `    <blogger:metaDescription>${escapeXml(shortMeta)}</blogger:metaDescription>`
+    : `    <blogger:metaDescription/>`;
 
   const postHtml = buildPostHtml(item, options);
 
+  // Exact Blogger 2018 Atom schema so multi-item imports (50+) import every single post without collapsing
   return `  <entry>
-    <id>tag:blogger.com,1999:blog-1.post-${numericPostId}</id>
-    <published>${publishedIso}</published>
-    <updated>${updatedIso}</updated>
-    <app:control>
-      <app:draft>no</app:draft>
-    </app:control>
-    <category scheme='http://schemas.google.com/g/2005#kind' term='http://schemas.google.com/blogger/2008/kind#post'/>
-${labelTags}
-    <title type='text'>${escapeXml(item.title)}</title>
-    <content type='html'>${escapeXml(postHtml)}</content>
-    <link rel='alternate' type='text/html' href='${escapeXml(watchUrl)}' title='${escapeXml(item.title)}'/>${mediaThumbTag}
+    <id>tag:blogger.com,1999:blog-${cleanBlogId}.post-${numericPostId}</id>
+    <blogger:type>POST</blogger:type>
+    <blogger:status>LIVE</blogger:status>
     <author>
       <name>NeliPlay</name>
-      <uri>${LIVE_APP_URL}</uri>
+      <blogger:type>BLOGGER</blogger:type>
     </author>
+    <title>${escapeXml(displayTitle)}</title>
+    <content type='html'>${escapeXml(postHtml)}</content>
+${metaDescTag}
+    <blogger:created>${updatedIso}</blogger:created>
+    <published>${publishedIso}</published>
+    <updated>${updatedIso}</updated>
+    <blogger:location/>
+${labelTags}
+    <blogger:filename>${escapeXml(filenamePath)}</blogger:filename>
+    <link/>
+    <enclosure/>
+    <blogger:trashed/>
   </entry>`;
 }
 
-function buildBloggerAtomFeed(
-  items: MediaItem[],
-  options: {
-    embedMode: EmbedMode;
-    thumbType: '9:16' | '16:9';
-    includeDirectLink: boolean;
-  }
-): string {
+function buildBloggerAtomFeed(items: MediaItem[], options: ExportOptions): string {
+  const cleanBlogId = (options.blogId || DEFAULT_BLOG_ID).replace(/\D+/g, '') || DEFAULT_BLOG_ID;
   const baseMs = Date.now();
-  const feedUpdatedIso = new Date(baseMs).toISOString();
   const usedIds = new Set<string>();
   const usedTimestamps = new Set<number>();
+  const usedFilenames = new Set<string>();
 
   const entries = items
     .map((item, index) => {
+      const displayTitle = buildPostTitle(item);
       const numericPostId = toBloggerNumericPostId(
-        String(item.id || item.watchId || item.contentId || `movie-${index}`),
+        String(item.id || item.watchId || item.contentId || `item-${index}`),
         usedIds
       );
-      // Guarantee every entry has distinct published & updated timestamps so Blogger never collapses entries during import
+
+      // Unique staggered published & created timestamps (prevents Blogger importer deduplication)
       let pubMs =
         typeof item.updatedAt === 'number' && item.updatedAt > 0
-          ? item.updatedAt - index * 1000
-          : item.year >= 1900 && item.year <= 2100
-          ? Date.UTC(Math.min(item.year, new Date().getUTCFullYear()), 0, 1, 12, 0, 0) +
-            index * 60_000
+          ? item.updatedAt - index * 2000
+          : item.year >= 1900 && item.year <= new Date().getUTCFullYear()
+          ? Date.UTC(item.year, 0, 1, 12, 0, 0) + index * 60_000
           : baseMs - (index + 1) * 60_000;
-      if (pubMs > baseMs) {
+      if (pubMs > baseMs - 1000) {
         pubMs = baseMs - (index + 1) * 60_000;
       }
       while (usedTimestamps.has(pubMs)) {
-        pubMs -= 1000;
+        pubMs -= 1500;
       }
       usedTimestamps.add(pubMs);
-      const updMs = Math.min(baseMs, Math.max(pubMs, baseMs - index * 1000));
+      const updMs = Math.min(baseMs, Math.max(pubMs + 1000, baseMs - index * 1500));
+
+      const pubDate = new Date(pubMs);
+      const yyyy = pubDate.getUTCFullYear();
+      const mm = String(pubDate.getUTCMonth() + 1).padStart(2, '0');
+      const baseSlug = toSlug(displayTitle);
+      let filename = `/${yyyy}/${mm}/${baseSlug}.html`;
+      let suffix = 2;
+      while (usedFilenames.has(filename)) {
+        filename = `/${yyyy}/${mm}/${baseSlug}-${suffix}.html`;
+        suffix += 1;
+      }
+      usedFilenames.add(filename);
+
       return buildEntryXml(
         item,
         options,
-        new Date(pubMs).toISOString(),
+        pubDate.toISOString(),
         new Date(updMs).toISOString(),
-        numericPostId
+        numericPostId,
+        filename
       );
     })
     .join('\n');
 
   return `<?xml version='1.0' encoding='UTF-8'?>
-<feed xmlns='http://www.w3.org/2005/Atom' xmlns:app='http://www.w3.org/2007/app' xmlns:blogger='http://schemas.google.com/blogger/2008' xmlns:gd='http://schemas.google.com/g/2005' xmlns:media='http://search.yahoo.com/mrss/'>
-  <id>tag:blogger.com,1999:blog-1</id>
-  <updated>${feedUpdatedIso}</updated>
-  <title type='text'>NeliPlay</title>
-  <author>
-    <name>NeliPlay</name>
-    <uri>${LIVE_APP_URL}</uri>
-  </author>
+<feed xmlns='http://www.w3.org/2005/Atom' xmlns:blogger='http://schemas.google.com/blogger/2018'>
+  <id>tag:blogger.com,1999:blog-${cleanBlogId}</id>
+  <title>NeliPlay</title>
 ${entries}
 </feed>
 `;
@@ -333,9 +513,10 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [visibleLimit, setVisibleLimit] = useState<number>(PAGE_SIZE);
 
-  const [includeDirectLink, setIncludeDirectLink] = useState<boolean>(true);
+  const [blogId, setBlogId] = useState<string>(DEFAULT_BLOG_ID);
+  const [includeDirectLink, setIncludeDirectLink] = useState<boolean>(false);
   const [batchLimit, setBatchLimit] = useState<number>(50);
-  const [embedMode, setEmbedMode] = useState<EmbedMode>('neliplay');
+  const [embedMode, setEmbedMode] = useState<EmbedMode>('direct_or_neliplay');
   const [thumbType, setThumbType] = useState<'9:16' | '16:9'>('9:16');
 
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
@@ -343,13 +524,10 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
   const [copiedCode, setCopiedCode] = useState(false);
   const [exportNotice, setExportNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
 
-  // Embeds and Blogger XML exports are restricted to single movies only (no series or short dramas)
-  const singleMovieCatalog = useMemo(() => catalog.filter(isSingleMovie), [catalog]);
-
   const filterOptions = useMemo(() => {
     const genreSet = new Set<string>();
     const yearSet = new Set<number>();
-    for (const item of singleMovieCatalog) {
+    for (const item of catalog) {
       for (const g of item.genres || []) {
         if (g.trim()) genreSet.add(g.trim());
       }
@@ -361,14 +539,16 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
       genres: ['All', ...Array.from(genreSet).sort((a, b) => a.localeCompare(b))],
       years: ['All', ...Array.from(yearSet).sort((a, b) => b - a).map(String)],
     };
-  }, [singleMovieCatalog]);
+  }, [catalog]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = singleMovieCatalog.filter((item) => {
-      const cType = item.contentType || 'movie';
+    const list = catalog.filter((item) => {
+      const cType = item.contentType || (isSeriesItem(item) ? 'series' : 'movie');
+      if (categoryFilter === 'movie' && isSeriesItem(item)) return false;
+      if (categoryFilter === 'series' && cType !== 'series') return false;
       if (categoryFilter === 'anime' && cType !== 'anime') return false;
-      if (categoryFilter === 'movie' && cType === 'anime') return false;
+      if (categoryFilter === 'short_drama' && cType !== 'short_drama') return false;
       if (
         genreFilter !== 'All' &&
         !(item.genres || []).some((g) => g.toLowerCase() === genreFilter.toLowerCase())
@@ -378,7 +558,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
       if (yearFilter !== 'All' && String(item.year) !== yearFilter) return false;
       if (minRating > 0 && Number(item.rating || 0) < minRating) return false;
       if (q) {
-        const hay = `${item.title} ${item.originalTitle || ''} ${item.contentId || ''} ${
+        const hay = `${buildPostTitle(item)} ${item.originalTitle || ''} ${item.contentId || ''} ${
           item.watchId || ''
         } ${item.country || ''} ${(item.genres || []).join(' ')}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -400,14 +580,13 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
       if (sortBy === 'title') {
         return a.title.localeCompare(b.title);
       }
-      // newest
       return b.year - a.year || Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
     });
-  }, [categoryFilter, genreFilter, minRating, query, singleMovieCatalog, sortBy, yearFilter]);
+  }, [catalog, categoryFilter, genreFilter, minRating, query, sortBy, yearFilter]);
 
   const selectedItems = useMemo(
-    () => singleMovieCatalog.filter((item) => selectedIds.has(item.id)),
-    [selectedIds, singleMovieCatalog]
+    () => catalog.filter((item) => selectedIds.has(item.id)),
+    [catalog, selectedIds]
   );
 
   const visibleItems = useMemo(
@@ -446,9 +625,9 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
     setVisibleLimit(PAGE_SIZE);
   };
 
-  const exportOptions = useMemo(
-    () => ({ embedMode, thumbType, includeDirectLink }),
-    [embedMode, includeDirectLink, thumbType]
+  const exportOptions: ExportOptions = useMemo(
+    () => ({ blogId, embedMode, thumbType, includeDirectLink }),
+    [blogId, embedMode, includeDirectLink, thumbType]
   );
 
   const safeBatchLimit = Math.max(1, Math.min(500, Math.floor(Number(batchLimit) || 50)));
@@ -469,7 +648,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
 
   const handleExportXml = (batchIndex = 0) => {
     if (selectedItems.length === 0) {
-      setExportNotice({ kind: 'err', text: 'Select at least 1 movie before exporting.' });
+      setExportNotice({ kind: 'err', text: 'Select at least 1 movie or series before exporting.' });
       return;
     }
     const start = batchIndex * safeBatchLimit;
@@ -498,14 +677,16 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
     triggerDownload(xml, filename);
     setExportNotice({
       kind: 'ok',
-      text: `Downloaded ${filename} (${chunk.length} ${chunk.length === 1 ? 'movie post' : 'movie posts'}, validated Atom 1.0 XML with unique numeric IDs & timestamps).`,
+      text: `Downloaded ${filename} (${chunk.length} ${
+        chunk.length === 1 ? 'post' : 'posts'
+      }, Blogger 2018 schema with unique IDs, filenames & timestamps).`,
     });
   };
 
   const handleOpenPreview = () => {
     const target = selectedItems[0] || filteredItems[0] || null;
     if (!target) {
-      setExportNotice({ kind: 'err', text: 'No matching single movie available to preview.' });
+      setExportNotice({ kind: 'err', text: 'No matching title available to preview.' });
       return;
     }
     setPreviewTab('visual');
@@ -525,7 +706,17 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
       String(previewItem.id || previewItem.watchId || previewItem.contentId || 'movie'),
       new Set<string>()
     );
-    return buildEntryXml(previewItem, exportOptions, nowIso, nowIso, numericId);
+    const slug = toSlug(buildPostTitle(previewItem));
+    const yr = new Date().getUTCFullYear();
+    const mo = String(new Date().getUTCMonth() + 1).padStart(2, '0');
+    return buildEntryXml(
+      previewItem,
+      exportOptions,
+      nowIso,
+      nowIso,
+      numericId,
+      `/${yr}/${mo}/${slug}.html`
+    );
   }, [exportOptions, previewItem]);
 
   const handleCopyPreviewCode = async (text: string) => {
@@ -549,9 +740,9 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
               <span>Blogger XML Exporter</span>
             </h2>
             <p className="text-xs text-zinc-400 max-w-2xl">
-              Single movies only (series &amp; short dramas excluded). Export valid Blogger Atom 1.0
-              XML for <span className="text-zinc-200 font-medium">{LIVE_APP_URL}</span> with hidden
-              feed-only cover thumbnails (YouTube-style) so posts open straight to the player.
+              Exports Blogger 2018 Atom XML with unique IDs, filenames &amp; timestamps so all 50+
+              movies and series import cleanly. Series auto-include Season numbers and synced
+              episodes for search &amp; Next/Previous playback.
             </p>
           </div>
 
@@ -563,7 +754,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
               href="/downloads/neliplay-iqone-yt-blogger-template.xml"
               download="neliplay-iqone-yt-blogger-template.xml"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors"
-              title="Download ready-to-upload Blogger movie template (iQONE homepage + YouTube desktop watch page)"
+              title="Download ready-to-upload Blogger movie & series template"
             >
               <Download className="h-3.5 w-3.5" />
               <span>Download Theme XML</span>
@@ -593,7 +784,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
           </div>
         </div>
 
-        {/* Multi-Batch Quick Downloads if selection exceeds batch limit */}
+        {/* Multi-Batch Quick Downloads */}
         {totalBatches > 1 && (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-100">
             <span>
@@ -632,7 +823,11 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
               type="button"
               onClick={() => setExportNotice(null)}
               aria-label="Dismiss notice"
-              className={exportNotice.kind === 'err' ? 'text-rose-300 hover:text-white' : 'text-emerald-300 hover:text-white'}
+              className={
+                exportNotice.kind === 'err'
+                  ? 'text-rose-300 hover:text-white'
+                  : 'text-emerald-300 hover:text-white'
+              }
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -640,32 +835,33 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
         )}
 
         {/* Export Options Row */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 border-t border-white/8 pt-4">
-          <label className="flex items-center gap-2.5 rounded-lg border border-white/10 bg-[#0C0C12] px-3 py-2.5 text-xs text-zinc-200 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeDirectLink}
-              onChange={(e) => setIncludeDirectLink(e.target.checked)}
-              className="accent-[#F41E83] rounded"
-            />
-            <span className="leading-snug">
-              Include Direct Link to NeliPlay ({LIVE_APP_URL.replace(/^https?:\/\//, '')})
-            </span>
-          </label>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3 border-t border-white/8 pt-4">
           <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0C0C12] px-3 py-2 text-xs">
-            <label htmlFor="blogger-batch-limit" className="text-zinc-400 whitespace-nowrap">
-              Batch Limit:
+            <label htmlFor="blogger-blog-id" className="text-zinc-400 whitespace-nowrap">
+              Blog ID:
             </label>
             <input
-              id="blogger-batch-limit"
-              type="number"
-              min={1}
-              max={500}
-              value={batchLimit}
-              onChange={(e) => setBatchLimit(Number(e.target.value) || 50)}
-              className="w-20 rounded border border-white/12 bg-[#161620] px-2 py-1 text-right font-mono-tabular text-xs text-white focus:border-[#F41E83] focus:outline-none"
+              id="blogger-blog-id"
+              type="text"
+              value={blogId}
+              onChange={(e) => setBlogId(e.target.value.replace(/\D+/g, ''))}
+              placeholder={DEFAULT_BLOG_ID}
+              className="w-36 min-w-0 rounded border border-white/12 bg-[#161620] px-2 py-1 text-right font-mono-tabular text-[11px] text-white focus:border-[#F41E83] focus:outline-none"
             />
+          </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0C0C12] px-3 py-2 text-xs lg:col-span-2">
+            <span className="text-zinc-400 whitespace-nowrap">Player Source:</span>
+            <select
+              value={embedMode}
+              onChange={(e) => setEmbedMode(e.target.value as EmbedMode)}
+              aria-label="Embed source mode"
+              className="min-w-0 flex-1 rounded border border-white/12 bg-[#161620] px-2 py-1 text-[11px] text-white focus:border-[#F41E83] focus:outline-none"
+            >
+              <option value="direct_or_neliplay">Direct Stream Provider (fallback NeliPlay)</option>
+              <option value="direct_provider">Direct Stream Provider Only (.m3u8 / .mp4 / Iframe)</option>
+              <option value="neliplay">NeliPlay Embed Player (with Intro)</option>
+            </select>
           </div>
 
           <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0C0C12] px-3 py-2 text-xs">
@@ -689,17 +885,31 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
           </div>
 
           <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#0C0C12] px-3 py-2 text-xs">
-            <span className="text-zinc-400 whitespace-nowrap">Iframe:</span>
-            <select
-              value={embedMode}
-              onChange={(e) => setEmbedMode(e.target.value as EmbedMode)}
-              aria-label="Embed source mode"
-              className="min-w-0 flex-1 rounded border border-white/12 bg-[#161620] px-2 py-1 text-[11px] text-white focus:border-[#F41E83] focus:outline-none"
-            >
-              <option value="neliplay">NeliPlay Embed</option>
-              <option value="direct_or_neliplay">Direct Embed (fallback NeliPlay)</option>
-            </select>
+            <label htmlFor="blogger-batch-limit" className="text-zinc-400 whitespace-nowrap">
+              Batch Limit:
+            </label>
+            <input
+              id="blogger-batch-limit"
+              type="number"
+              min={1}
+              max={500}
+              value={batchLimit}
+              onChange={(e) => setBatchLimit(Number(e.target.value) || 50)}
+              className="w-16 rounded border border-white/12 bg-[#161620] px-2 py-1 text-right font-mono-tabular text-xs text-white focus:border-[#F41E83] focus:outline-none"
+            />
           </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-xs text-zinc-300">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeDirectLink}
+              onChange={(e) => setIncludeDirectLink(e.target.checked)}
+              className="accent-[#F41E83] rounded"
+            />
+            <span>Include "Watch on NeliPlay" link below player</span>
+          </label>
         </div>
       </div>
 
@@ -729,9 +939,11 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
             aria-label="Category filter"
             className="rounded-lg border border-white/12 bg-[#0C0C12] px-3 py-2 text-xs text-white focus:border-[#F41E83] focus:outline-none"
           >
-            <option value="all">All Single Movies</option>
-            <option value="movie">Movies</option>
-            <option value="anime">Animation Movies</option>
+            <option value="all">All (Movies + Series)</option>
+            <option value="movie">Movies Only</option>
+            <option value="series">Series Only</option>
+            <option value="anime">Animation</option>
+            <option value="short_drama">Short Drama</option>
           </select>
 
           <select
@@ -803,8 +1015,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
           <div className="flex flex-wrap items-center gap-2 text-zinc-400">
             <span>
               Showing <strong className="text-white font-mono-tabular">{filteredItems.length}</strong>{' '}
-              single movies of{' '}
-              <strong className="text-zinc-200 font-mono-tabular">{singleMovieCatalog.length}</strong>
+              titles of <strong className="text-zinc-200 font-mono-tabular">{catalog.length}</strong>
             </span>
             {(query ||
               categoryFilter !== 'all' ||
@@ -871,6 +1082,8 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
                   {visibleItems.map((item) => {
                     const checked = selectedIds.has(item.id);
                     const poster = item.image || item.providerPoster || item.backdropImage;
+                    const displayTitle = buildPostTitle(item);
+                    const epCount = Array.isArray(item.episodes) ? item.episodes.length : 0;
                     return (
                       <tr
                         key={item.id}
@@ -884,7 +1097,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
                             type="checkbox"
                             checked={checked}
                             onChange={() => toggleItem(item.id)}
-                            aria-label={`Select ${item.title}`}
+                            aria-label={`Select ${displayTitle}`}
                             className="h-4 w-4 accent-[#F41E83] rounded cursor-pointer"
                           />
                         </td>
@@ -894,7 +1107,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
                               {poster ? (
                                 <img
                                   src={poster}
-                                  alt={item.title}
+                                  alt={displayTitle}
                                   loading="lazy"
                                   referrerPolicy="no-referrer"
                                   className="h-full w-full object-cover"
@@ -907,11 +1120,11 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
                             </div>
                             <div className="min-w-0">
                               <p className="font-semibold text-white truncate max-w-[180px] sm:max-w-[260px]">
-                                {item.title}
+                                {displayTitle}
                               </p>
                               <p className="text-[10px] text-zinc-400 font-mono-tabular truncate">
                                 {item.watchId || item.id}
-                                {item.durationLabel ? ` · ${item.durationLabel}` : ''}
+                                {epCount > 0 ? ` · ${epCount} eps` : item.durationLabel ? ` · ${item.durationLabel}` : ''}
                               </p>
                             </div>
                           </div>
@@ -983,10 +1196,12 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
             <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
               <div className="min-w-0">
                 <h3 className="font-display text-sm sm:text-base font-bold text-white truncate">
-                  Blogger Entry Preview: {previewItem.title}
+                  Blogger Entry Preview: {buildPostTitle(previewItem)}
                 </h3>
-                <p className="text-[11px] text-zinc-400">
-                  Embed URL: {buildEmbedUrl(previewItem, embedMode, thumbType)}
+                <p className="text-[11px] text-zinc-400 truncate">
+                  Source:{' '}
+                  {buildEmbedUrl(previewItem, embedMode, thumbType, previewItem.episodes?.[0]) ||
+                    'No direct stream found'}
                 </p>
               </div>
               <button
@@ -1005,7 +1220,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
                   [
                     { id: 'visual', label: 'Visual Preview' },
                     { id: 'html', label: 'Post HTML' },
-                    { id: 'xml', label: 'Atom XML <entry>' },
+                    { id: 'xml', label: 'Blogger 2018 <entry>' },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -1059,78 +1274,54 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
                           ? toAbsoluteUrl(previewItem.backdropImage || previewItem.image)
                           : toAbsoluteUrl(previewItem.image || previewItem.backdropImage)
                       }
-                      alt={previewItem.title}
+                      alt={buildPostTitle(previewItem)}
                       referrerPolicy="no-referrer"
                       className={`shrink-0 rounded object-cover ring-1 ring-white/15 ${
                         thumbType === '16:9' ? 'w-20 aspect-video' : 'h-16 aspect-[2/3]'
                       }`}
                     />
                     <p className="text-[11px] text-zinc-400 leading-relaxed">
-                      <strong className="text-zinc-200">Hidden feed-only thumbnail ({thumbType}):</strong>{' '}
-                      Used automatically by Blogger on your homepage/feed card, but hidden inside
-                      the opened post page so readers see the video player first (like YouTube).
+                      <strong className="text-zinc-200">
+                        Hidden feed-only thumbnail ({thumbType}) + backdrop metadata:
+                      </strong>{' '}
+                      Used on Blogger cards &amp; homepage hero slider, hidden inside the opened
+                      player page.
                     </p>
                   </div>
 
-                  <div className="rounded-lg border border-white/10 bg-black overflow-hidden">
-                    <div className="flex items-center justify-between border-b border-white/10 bg-[#14141C] px-3 py-1.5 text-[11px] text-zinc-400">
-                      <span>Iframe Embed Preview</span>
+                  <div className="rounded-lg border border-white/10 bg-[#0C0C12] p-3 space-y-2 text-[11px] text-zinc-300">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-white">Active Player Mode</span>
+                      <span className="rounded bg-[#F41E83]/20 px-2 py-0.5 text-[10px] font-bold text-[#ff79b8]">
+                        {embedMode === 'neliplay'
+                          ? 'NeliPlay Embed'
+                          : embedMode === 'direct_provider'
+                          ? 'Direct Stream Provider'
+                          : 'Direct Provider (fallback NeliPlay)'}
+                      </span>
+                    </div>
+                    {buildEmbedUrl(previewItem, embedMode, thumbType, previewItem.episodes?.[0]) && (
                       <a
-                        href={buildEmbedUrl(previewItem, embedMode, thumbType)}
+                        href={buildEmbedUrl(
+                          previewItem,
+                          embedMode,
+                          thumbType,
+                          previewItem.episodes?.[0]
+                        )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[#F41E83] hover:text-white font-semibold"
+                        className="inline-flex items-center gap-1 text-[#F41E83] hover:text-white font-semibold break-all"
                       >
-                        <span>Open</span>
-                        <ExternalLink className="h-3 w-3" />
+                        <span>Open stream URL</span>
+                        <ExternalLink className="h-3 w-3 shrink-0" />
                       </a>
-                    </div>
-                    <iframe
-                      src={buildEmbedUrl(previewItem, embedMode, thumbType)}
-                      title={previewItem.title}
-                      className="w-full h-64 border-0 bg-black"
-                      allowFullScreen
-                    />
-                  </div>
-
-                  <div className="space-y-2 text-zinc-300">
-                    {(previewItem.synopsisEn || previewItem.synopsisSw) && (
-                      <p className="leading-relaxed">
-                        <strong className="text-white">Overview:</strong>{' '}
-                        {previewItem.synopsisEn || previewItem.synopsisSw}
-                      </p>
                     )}
-                    <ul className="space-y-1 text-zinc-400">
-                      <li>
-                        <strong className="text-zinc-200">Release Year:</strong> {previewItem.year}
-                      </li>
-                      <li>
-                        <strong className="text-zinc-200">Rating:</strong>{' '}
-                        {Number(previewItem.rating || 0).toFixed(1)} / 10
-                      </li>
-                      <li>
-                        <strong className="text-zinc-200">Genre:</strong>{' '}
-                        {(previewItem.genres || []).join(', ') || '—'}
-                      </li>
-                      {(previewItem.durationLabel || previewItem.durationMinutes > 0) && (
-                        <li>
-                          <strong className="text-zinc-200">Duration:</strong>{' '}
-                          {previewItem.durationLabel || `${previewItem.durationMinutes} min`}
-                        </li>
-                      )}
-                    </ul>
-                    {includeDirectLink && (
-                      <p className="pt-1">
-                        <a
-                          href={`${LIVE_APP_URL}/watch/${encodeURIComponent(
-                            previewItem.watchId || previewItem.id
-                          )}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-[#F41E83] hover:underline font-semibold"
-                        >
-                          Watch on NeliPlay ({LIVE_APP_URL})
-                        </a>
+                    {isSeriesItem(previewItem) && (previewItem.episodes?.length || 0) > 0 && (
+                      <p className="text-zinc-400">
+                        Includes{' '}
+                        <strong className="text-white">{previewItem.episodes?.length}</strong>{' '}
+                        synced episodes (auto-populates Next/Prev buttons, sidebar list &amp;
+                        searchable index).
                       </p>
                     )}
                   </div>
@@ -1138,13 +1329,13 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
               )}
 
               {previewTab === 'html' && (
-                <pre className="whitespace-pre-wrap break-words rounded-lg border border-white/10 bg-[#09090D] p-3.5 font-mono-tabular text-[11px] text-zinc-200">
+                <pre className="whitespace-pre-wrap break-all rounded-lg border border-white/10 bg-[#0A0A0F] p-4 font-mono text-[11px] leading-relaxed text-zinc-200">
                   {previewHtml}
                 </pre>
               )}
 
               {previewTab === 'xml' && (
-                <pre className="whitespace-pre-wrap break-words rounded-lg border border-white/10 bg-[#09090D] p-3.5 font-mono-tabular text-[11px] text-zinc-200">
+                <pre className="whitespace-pre-wrap break-all rounded-lg border border-white/10 bg-[#0A0A0F] p-4 font-mono text-[11px] leading-relaxed text-zinc-200">
                   {previewXml}
                 </pre>
               )}
