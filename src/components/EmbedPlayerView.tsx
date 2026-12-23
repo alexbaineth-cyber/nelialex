@@ -32,6 +32,7 @@ import { trackEmbedPlay, trackEmbedPlaybackError, trackEmbedView } from '../lib/
 import { isTanzaniaCountry } from '../data/tanzaniaAds';
 import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
 import { TanzaniaPlayerOverlayAd } from './TanzaniaSponsorAd';
+import { AdsterraVastPreRoll } from './AdsterraAds';
 
 interface EmbedApiResponse {
   type: string;
@@ -227,6 +228,91 @@ export const EmbedPlayerView: React.FC = () => {
   const resumeTargetRef = useRef<{ key: string; time: number } | null>(null);
   const playTrackedKeyRef = useRef<string>('');
   const viewTrackedKeyRef = useRef<string>('');
+  const [frameSize, setFrameSize] = useState<{ w: number; h: number }>({
+    w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+    h: typeof window !== 'undefined' ? window.innerHeight : 720,
+  });
+
+  // Lock document/body cleanly to 100% of any host iframe with zero scrollbars
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const html = document.documentElement;
+    const body = document.body;
+    const prevHtmlOverflow = html.style.overflow;
+    const prevBodyOverflow = body.style.overflow;
+    const prevBodyMargin = body.style.margin;
+    const prevBodyBg = body.style.background;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    body.style.margin = '0';
+    body.style.background = '#000';
+    return () => {
+      html.style.overflow = prevHtmlOverflow;
+      body.style.overflow = prevBodyOverflow;
+      body.style.margin = prevBodyMargin;
+      body.style.background = prevBodyBg;
+    };
+  }, []);
+
+  // Live container resize tracking so HUD adapts cleanly inside small/narrow/tall iframes
+  useEffect(() => {
+    const update = () => {
+      const el = containerRef.current;
+      const w = el?.clientWidth || window.innerWidth || 1280;
+      const h = el?.clientHeight || window.innerHeight || 720;
+      setFrameSize({ w, h });
+    };
+    update();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && containerRef.current) {
+      observer = new ResizeObserver(update);
+      observer.observe(containerRef.current);
+    }
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+
+  // Notify host website of player readiness, aspect ratio, and state changes
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.parent || window.parent === window || !payload) return;
+    const aspectRatio = payload.metadata.videoAspectRatio === '9:16' ? '9:16' : '16:9';
+    try {
+      window.parent.postMessage(
+        {
+          type: 'neliplay:ready',
+          watchId: payload.metadata.watchId,
+          contentId: payload.metadata.contentId,
+          title: payload.metadata.title,
+          aspectRatio,
+          recommendedPaddingTop: aspectRatio === '9:16' ? '177.78%' : '56.25%',
+        },
+        '*'
+      );
+    } catch {
+      // Ignore cross-origin restrictions
+    }
+  }, [payload]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.parent || window.parent === window || !payload) return;
+    try {
+      window.parent.postMessage(
+        {
+          type: 'neliplay:state',
+          watchId: payload.metadata.watchId,
+          playing: isPlaying,
+          currentTime: Math.floor(currentTime),
+          duration: Math.floor(durationSec),
+        },
+        '*'
+      );
+    } catch {
+      // Ignore cross-origin restrictions
+    }
+  }, [currentTime, durationSec, isPlaying, payload]);
   const [showTanzaniaAds, setShowTanzaniaAds] = useState<boolean>(() => {
     try {
       const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
@@ -352,8 +438,28 @@ export const EmbedPlayerView: React.FC = () => {
     };
   }, [routeInfo.epParam, routeInfo.isLive, routeInfo.token]);
 
-  const { isSwahiliPriorityRegion, isSuperVip } = useViewerRegion();
+  const { isSwahiliPriorityRegion, isSuperVip, showAdsterraAds } = useViewerRegion();
   const effectiveShowTanzaniaAds = !isSuperVip && showTanzaniaAds;
+  const [embedAdActive, setEmbedAdActive] = useState<boolean>(false);
+  const embedAdShownKeyRef = useRef<string>('');
+
+  useEffect(() => {
+    const key = `${routeInfo.token}:${activeEpisodeId || ''}`;
+    if (!showAdsterraAds) {
+      setEmbedAdActive(false);
+      return;
+    }
+    if (!payload || embedAdShownKeyRef.current === key) return;
+    embedAdShownKeyRef.current = key;
+    setEmbedAdActive(true);
+  }, [activeEpisodeId, payload, routeInfo.token, showAdsterraAds]);
+
+  useEffect(() => {
+    if (!embedAdActive) return;
+    if (videoRef.current && !videoRef.current.paused) {
+      videoRef.current.pause();
+    }
+  }, [embedAdActive]);
 
   const audioOptions = useMemo(() => {
     if (!hydratedItem) return [];
@@ -699,12 +805,15 @@ export const EmbedPlayerView: React.FC = () => {
     .filter(Boolean)
     .join(' · ');
 
+  const isCompactFrame = frameSize.w < 460 || frameSize.h < 270;
+  const isTinyFrame = frameSize.w < 320 || frameSize.h < 195;
+
   return (
     <div
       ref={containerRef}
       onMouseMove={resetIdleTimer}
       onTouchStart={resetIdleTimer}
-      className="relative h-[100dvh] w-screen overflow-hidden bg-black text-white select-none"
+      className="relative h-full min-h-[100dvh] w-full max-w-full overflow-hidden bg-black text-white select-none touch-manipulation"
     >
       {/* Video / Iframe Stage */}
       {resolvedStream?.kind === 'iframe' ? (
@@ -806,14 +915,37 @@ export const EmbedPlayerView: React.FC = () => {
               togglePlay();
             }}
             aria-label="Play"
-            className="absolute inset-0 m-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#F41E83]/90 hover:bg-[#F41E83] text-white shadow-2xl ring-4 ring-black/40 transition-transform active:scale-95 z-10"
+            className={`absolute inset-0 m-auto flex items-center justify-center rounded-full bg-[#F41E83]/90 hover:bg-[#F41E83] text-white shadow-2xl ring-4 ring-black/40 transition-transform active:scale-95 z-10 ${
+              isTinyFrame ? 'h-11 w-11' : isCompactFrame ? 'h-13 w-13' : 'h-16 w-16'
+            }`}
           >
-            <Play className="h-7 w-7 fill-white translate-x-0.5" />
+            <Play
+              className={`fill-white translate-x-0.5 ${
+                isTinyFrame ? 'h-5 w-5' : isCompactFrame ? 'h-6 w-6' : 'h-7 w-7'
+              }`}
+            />
           </button>
         )}
 
-      {/* Tanzania-Only In-Player Showcase Ad: centered when paused; corner on initial play */}
-      {effectiveShowTanzaniaAds && playerAdVisible && (
+      {/* Global Adsterra VAST / Sponsor Pre-Roll for embedded players (non-VIP worldwide) */}
+      {showAdsterraAds && embedAdActive && (
+        <AdsterraVastPreRoll
+          key={`embed-${routeInfo.token}-${activeEpisodeId || 'main'}`}
+          enabled={embedAdActive && showAdsterraAds}
+          ignoreCooldown={false}
+          fallbackToBanner={true}
+          breakLabel="Start"
+          onComplete={() => {
+            setEmbedAdActive(false);
+            if (videoRef.current && videoRef.current.paused) {
+              videoRef.current.play().catch(() => {});
+            }
+          }}
+        />
+      )}
+
+      {/* Tanzania-Only In-Player Showcase Ad: waits until global Adsterra pre-roll finishes */}
+      {effectiveShowTanzaniaAds && !embedAdActive && playerAdVisible && (
         !isPlaying ? (
           <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-4">
             <TanzaniaPlayerOverlayAd
@@ -900,12 +1032,12 @@ export const EmbedPlayerView: React.FC = () => {
       {/* Top Metadata HUD Strip */}
       {routeInfo.showMetaOnLoad && (
         <div
-          className={`absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/90 via-black/60 to-transparent px-3 sm:px-5 pt-3 pb-8 transition-opacity duration-200 ${
-            hudVisible || infoDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
+          className={`absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/90 via-black/60 to-transparent transition-opacity duration-200 ${
+            isTinyFrame ? 'px-2 pt-2 pb-4' : isCompactFrame ? 'px-2.5 pt-2.5 pb-6' : 'px-3 sm:px-5 pt-3 pb-8'
+          } ${hudVisible || infoDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         >
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex items-start gap-2.5">
+          <div className="flex items-start justify-between gap-2 sm:gap-3">
+            <div className="min-w-0 flex items-start gap-2">
               <a
                 href={payload.watchUrl}
                 target="_blank"
@@ -913,50 +1045,62 @@ export const EmbedPlayerView: React.FC = () => {
                 title="Open on NeliPlay"
                 className="mt-0.5 flex items-center gap-1.5 shrink-0 hover:opacity-90"
               >
-                <NeliLogoMark size={22} />
-                <NeliBrandWordmark className="hidden sm:inline text-sm" />
+                <NeliLogoMark size={isTinyFrame ? 18 : 22} />
+                {!isCompactFrame && <NeliBrandWordmark className="hidden sm:inline text-sm" />}
               </a>
               <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <h1 className="font-display text-xs sm:text-sm md:text-base font-bold text-white truncate">
+                <div className="flex items-center gap-1.5">
+                  <h1
+                    className={`font-display font-bold text-white truncate ${
+                      isTinyFrame ? 'text-[11px]' : 'text-xs sm:text-sm md:text-base'
+                    }`}
+                  >
                     {meta.title}
                     {activeEpisode ? ` · E${activeEpisode.number}` : ''}
                   </h1>
                   {isLive && (
-                    <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shrink-0">
+                    <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-white shrink-0">
                       <Radio className="h-2.5 w-2.5" />
                       LIVE
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] text-zinc-300 truncate">
-                  {metaLine} · ID: {meta.watchId}
-                </p>
+                {!isTinyFrame && (
+                  <p className="text-[10px] sm:text-[11px] text-zinc-300 truncate">
+                    {isCompactFrame ? metaLine : `${metaLine} · ID: ${meta.watchId}`}
+                  </p>
+                )}
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setInfoDrawerOpen((prev) => !prev)}
-                aria-label="Show full metadata"
-                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-[11px] font-semibold transition-colors min-h-[34px] ${
-                  infoDrawerOpen
-                    ? 'bg-[#F41E83] border-[#F41E83] text-white'
-                    : 'bg-black/60 border-white/20 text-zinc-100 hover:bg-black/80'
-                }`}
-              >
-                <Info className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Metadata</span>
-              </button>
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+              {!isTinyFrame && (
+                <button
+                  type="button"
+                  onClick={() => setInfoDrawerOpen((prev) => !prev)}
+                  aria-label="Show full metadata"
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 sm:px-2.5 py-1.5 text-[11px] font-semibold transition-colors min-h-[32px] sm:min-h-[34px] ${
+                    infoDrawerOpen
+                      ? 'bg-[#F41E83] border-[#F41E83] text-white'
+                      : 'bg-black/60 border-white/20 text-zinc-100 hover:bg-black/80'
+                  }`}
+                >
+                  <Info className="h-3.5 w-3.5" />
+                  {!isCompactFrame && <span className="hidden sm:inline">Metadata</span>}
+                </button>
+              )}
 
               <a
                 href={payload.watchUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-md bg-[#F41E83] hover:bg-[#e01977] px-2.5 py-1.5 text-[11px] font-bold text-white transition-colors min-h-[34px]"
+                className={`inline-flex items-center gap-1 rounded-md bg-[#F41E83] hover:bg-[#e01977] font-bold text-white transition-colors ${
+                  isTinyFrame
+                    ? 'px-2 py-1 text-[10px] min-h-[28px]'
+                    : 'px-2 sm:px-2.5 py-1.5 text-[11px] min-h-[32px] sm:min-h-[34px]'
+                }`}
               >
-                <span className="hidden sm:inline">NeliPlay</span>
+                {!isCompactFrame && <span className="hidden sm:inline">NeliPlay</span>}
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -966,8 +1110,16 @@ export const EmbedPlayerView: React.FC = () => {
 
       {/* Captions Overlay */}
       {activeCaption && (
-        <div className="pointer-events-none absolute bottom-20 inset-x-0 z-10 flex justify-center px-4">
-          <p className="max-w-xl rounded bg-black/80 px-3 py-1.5 text-center text-xs sm:text-sm font-medium text-white shadow">
+        <div
+          className={`pointer-events-none absolute inset-x-0 z-10 flex justify-center px-3 ${
+            isTinyFrame ? 'bottom-12' : isCompactFrame ? 'bottom-16' : 'bottom-20'
+          }`}
+        >
+          <p
+            className={`max-w-[92%] sm:max-w-xl rounded bg-black/80 px-2.5 sm:px-3 py-1 sm:py-1.5 text-center font-medium text-white shadow ${
+              isTinyFrame ? 'text-[10px]' : 'text-xs sm:text-sm'
+            }`}
+          >
             {activeCaption}
           </p>
         </div>
@@ -992,9 +1144,9 @@ export const EmbedPlayerView: React.FC = () => {
       {/* Bottom Controls (for native video/HLS streams) */}
       {resolvedStream && resolvedStream.kind !== 'iframe' && (
         <div
-          className={`absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent px-3 sm:px-5 pb-3 pt-10 transition-opacity duration-200 ${
-            hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-          }`}
+          className={`absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent transition-opacity duration-200 ${
+            isTinyFrame ? 'px-2 pb-2 pt-5' : isCompactFrame ? 'px-2.5 pb-2.5 pt-7' : 'px-3 sm:px-5 pb-3 pt-10'
+          } ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
         >
           {/* Seek Bar (VOD only) */}
           {!isLive && durationSec > 0 && (
@@ -1009,17 +1161,21 @@ export const EmbedPlayerView: React.FC = () => {
                 setCurrentTime(nextSec);
               }}
               aria-label="Seek timeline"
-              className="mb-2.5 h-1.5 w-full cursor-pointer accent-[#F41E83]"
+              className={`w-full cursor-pointer accent-[#F41E83] ${
+                isTinyFrame ? 'mb-1.5 h-1' : 'mb-2.5 h-1.5'
+              }`}
             />
           )}
 
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex flex-nowrap items-center justify-between gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={togglePlay}
                 aria-label={isPlaying ? 'Pause' : 'Play'}
-                className="flex h-9 w-9 items-center justify-center rounded-md bg-white/10 hover:bg-white/20 text-white"
+                className={`flex items-center justify-center rounded-md bg-white/10 hover:bg-white/20 text-white shrink-0 ${
+                  isTinyFrame ? 'h-8 w-8' : 'h-9 w-9'
+                }`}
               >
                 {isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-white" />}
               </button>
@@ -1032,14 +1188,18 @@ export const EmbedPlayerView: React.FC = () => {
                   if (videoRef.current) videoRef.current.muted = next;
                 }}
                 aria-label={isMuted ? 'Unmute' : 'Mute'}
-                className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/10 text-zinc-200"
+                className={`flex items-center justify-center rounded-md hover:bg-white/10 text-zinc-200 shrink-0 ${
+                  isTinyFrame ? 'h-8 w-8' : 'h-9 w-9'
+                }`}
               >
                 {isMuted ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               </button>
 
               {!isLive && (
-                <span className="text-[11px] font-mono-tabular text-zinc-300">
-                  {formatTimecode(currentTime)} / {formatTimecode(durationSec)}
+                <span className="text-[10px] sm:text-[11px] font-mono-tabular text-zinc-300 truncate">
+                  {isTinyFrame
+                    ? formatTimecode(currentTime)
+                    : `${formatTimecode(currentTime)} / ${formatTimecode(durationSec)}`}
                 </span>
               )}
             </div>
@@ -1165,7 +1325,7 @@ export const EmbedPlayerView: React.FC = () => {
 
       {/* Episode Drawer */}
       {episodesOpen && episodes.length > 0 && (
-        <div className="absolute right-0 top-0 bottom-0 z-30 w-72 max-w-[85vw] bg-[#101016]/96 backdrop-blur-xl border-l border-white/12 flex flex-col">
+        <div className="absolute right-0 top-0 bottom-0 z-30 w-72 max-w-full bg-[#101016]/96 backdrop-blur-xl border-l border-white/12 flex flex-col">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
             <p className="font-display text-sm font-bold">Episodes ({episodes.length})</p>
             <button
@@ -1207,7 +1367,7 @@ export const EmbedPlayerView: React.FC = () => {
 
       {/* Full Metadata Slide-Over Drawer */}
       {infoDrawerOpen && (
-        <div className="absolute right-0 top-0 bottom-0 z-30 w-96 max-w-[92vw] bg-[#0E0E14]/98 backdrop-blur-xl border-l border-white/12 flex flex-col">
+        <div className="absolute right-0 top-0 bottom-0 z-30 w-96 max-w-full bg-[#0E0E14]/98 backdrop-blur-xl border-l border-white/12 flex flex-col">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
             <div className="flex items-center gap-2">
               <NeliLogoMark size={20} />
@@ -1236,11 +1396,11 @@ export const EmbedPlayerView: React.FC = () => {
                 />
               )}
               <div className="min-w-0 space-y-1">
-                <h2 className="font-display text-base font-bold text-white leading-tight">
+                <h2 className="font-display text-base font-bold text-white leading-tight select-text cursor-text">
                   {meta.title}
                 </h2>
                 {meta.originalTitle && meta.originalTitle !== meta.title && (
-                  <p className="text-[11px] text-zinc-400">{meta.originalTitle}</p>
+                  <p className="text-[11px] text-zinc-400 select-text cursor-text">{meta.originalTitle}</p>
                 )}
                 {typeof meta.rating === 'number' && (
                   <div className="flex items-center gap-1 text-zinc-200 font-mono-tabular">
@@ -1258,7 +1418,7 @@ export const EmbedPlayerView: React.FC = () => {
                 <p className="font-semibold uppercase tracking-wider text-[10px] text-zinc-400">
                   Synopsis
                 </p>
-                <p className="text-zinc-200 leading-relaxed">
+                <p className="text-zinc-200 leading-relaxed select-text cursor-text">
                   {meta.synopsisEn || meta.description}
                 </p>
               </div>
@@ -1269,7 +1429,7 @@ export const EmbedPlayerView: React.FC = () => {
                 <p className="font-semibold uppercase tracking-wider text-[10px] text-zinc-400">
                   Muhtasari (Kiswahili)
                 </p>
-                <p className="text-zinc-300 leading-relaxed">{meta.synopsisSw}</p>
+                <p className="text-zinc-300 leading-relaxed select-text cursor-text">{meta.synopsisSw}</p>
               </div>
             )}
 

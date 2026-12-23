@@ -458,12 +458,12 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 </div>
 
                 <div>
-                  <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-sm">
+                  <h1 className="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white [text-wrap:balance] drop-shadow-sm select-text cursor-text">
                     {enrichedItem.title}
                   </h1>
                   {enrichedItem.originalTitle &&
                     enrichedItem.originalTitle !== enrichedItem.title && (
-                      <p className="mt-1 text-xs sm:text-sm text-zinc-400">
+                      <p className="mt-1 text-xs sm:text-sm text-zinc-400 select-text cursor-text">
                         {enrichedItem.originalTitle}
                       </p>
                     )}
@@ -479,7 +479,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                   </span>
                 </div>
 
-                <p className="max-w-2xl text-sm sm:text-base text-zinc-100 leading-relaxed drop-shadow-sm">
+                <p className="max-w-2xl text-sm sm:text-base text-zinc-100 leading-relaxed drop-shadow-sm select-text cursor-text">
                   {language === 'sw' ? enrichedItem.synopsisSw : enrichedItem.synopsisEn}
                 </p>
 
@@ -735,7 +735,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
             {/* Synopsis */}
             <div className="space-y-2.5">
               <h2 className="font-display text-xl font-bold text-white">{t.synopsis}</h2>
-              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-3xl">
+              <p className="text-sm sm:text-base text-zinc-300 leading-relaxed max-w-3xl select-text cursor-text">
                 {language === 'sw' ? enrichedItem.synopsisSw : enrichedItem.synopsisEn}
               </p>
             </div>
@@ -750,7 +750,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
               <dl className="divide-y divide-white/8 text-sm">
                 <div className="flex justify-between gap-4 py-3">
                   <dt className="text-zinc-400 shrink-0">{t.titleLabel}</dt>
-                  <dd className="text-right font-medium text-white min-w-0 break-words">{enrichedItem.title}</dd>
+                  <dd className="text-right font-medium text-white min-w-0 break-words select-text cursor-text">{enrichedItem.title}</dd>
                 </div>
                 <div className="flex justify-between gap-4 py-3">
                   <dt className="text-zinc-400 shrink-0">{t.countryLabel}</dt>

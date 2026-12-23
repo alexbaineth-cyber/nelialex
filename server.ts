@@ -1456,10 +1456,14 @@ async function startServer() {
   app.use((req, res, next) => {
     if (
       req.path.startsWith('/embed/') ||
+      req.path === '/embed' ||
       req.path === '/api/oembed' ||
       req.path.startsWith('/api/embed/')
     ) {
+      res.removeHeader('X-Frame-Options');
       res.setHeader('Content-Security-Policy', 'frame-ancestors *');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
       res.setHeader('Access-Control-Allow-Origin', '*');
     }
     next();
@@ -6159,7 +6163,7 @@ async function startServer() {
           poster: ch.previewImage,
           source: 'NeliPlay Live TV',
         },
-        iframeHtml: `<iframe src="${embedUrl}" title="${escapeHtml(ch.name)} — NeliPlay Live TV" width="100%" height="100%" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`,
+        iframeHtml: `<div style="position:relative;width:100%;max-width:100%;aspect-ratio:16/9;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${embedUrl}" title="${escapeHtml(ch.name)} — NeliPlay Live TV" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`,
       });
       return;
     }
@@ -6208,7 +6212,13 @@ async function startServer() {
         totalEpisodes: found.episodes?.length || found.totalEpisodes || 1,
         source: 'NeliPlay',
       },
-      iframeHtml: `<iframe src="${embedUrl}" title="${escapeHtml(found.title)} (${found.year}) — NeliPlay" data-neliplay-id="${escapeHtml(found.contentId)}" data-watch-id="${escapeHtml(found.watchId)}" width="100%" height="100%" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe>`,
+      iframeHtml: (() => {
+        const isVert = found.videoAspectRatio === '9:16' || found.contentType === 'short_drama';
+        const wrapStyle = isVert
+          ? 'position:relative;width:100%;max-width:420px;margin:0 auto;aspect-ratio:9/16;padding-bottom:177.78%;height:0;overflow:hidden;background:#000;border-radius:10px;'
+          : 'position:relative;width:100%;max-width:100%;aspect-ratio:16/9;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;';
+        return `<div style="${wrapStyle}"><iframe src="${embedUrl}" title="${escapeHtml(found.title)} (${found.year}) — NeliPlay" data-neliplay-id="${escapeHtml(found.contentId)}" data-watch-id="${escapeHtml(found.watchId)}" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`;
+      })(),
     });
   });
 
@@ -6255,7 +6265,7 @@ async function startServer() {
           height: maxHeight,
           content_id: ch.contentId,
           watch_id: ch.watchId,
-          html: `<iframe src="${embedUrl}" title="${escapeHtml(ch.name)} — NeliPlay" width="${maxWidth}" height="${maxHeight}" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`,
+          html: `<div style="position:relative;width:100%;max-width:${maxWidth}px;aspect-ratio:16/9;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${embedUrl}" title="${escapeHtml(ch.name)} — NeliPlay" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`,
         });
         return;
       }
@@ -6296,7 +6306,7 @@ async function startServer() {
       genres: item.genres,
       language: item.language,
       rating: item.rating,
-      html: `<iframe src="${embedUrl}" title="${escapeHtml(item.title)} (${item.year}) — NeliPlay" data-neliplay-id="${escapeHtml(item.contentId)}" data-watch-id="${escapeHtml(item.watchId)}" width="${w}" height="${h}" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>`,
+      html: `<div style="position:relative;width:100%;max-width:${w}px;${isVertical ? 'margin:0 auto;aspect-ratio:9/16;padding-bottom:177.78%;' : 'aspect-ratio:16/9;padding-bottom:56.25%;'}height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${embedUrl}" title="${escapeHtml(item.title)} (${item.year}) — NeliPlay" data-neliplay-id="${escapeHtml(item.contentId)}" data-watch-id="${escapeHtml(item.watchId)}" style="position:absolute;inset:0;width:100%;height:100%;border:0;" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe></div>`,
     });
   });
 

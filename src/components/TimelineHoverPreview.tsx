@@ -10,11 +10,12 @@ interface TimelineHoverPreviewProps {
   smartBreakPercentages: number[];
   formatTimecode: (sec: number) => string;
   language?: string;
+  prewarm?: boolean;
 }
 
-const MAX_CACHED_FRAMES = 120;
+const MAX_CACHED_FRAMES = 140;
 const BUCKET_SECONDS = 2;
-const SEEK_DEBOUNCE_MS = 120;
+const SEEK_THROTTLE_MS = 28;
 
 export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
   hoverTime,
@@ -25,6 +26,7 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
   smartBreakPercentages,
   formatTimecode,
   language,
+  prewarm = false,
 }) => {
   const [activated, setActivated] = useState(false);
   const [videoReady, setVideoReady] = useState(false);
@@ -38,15 +40,17 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
   const hlsRef = useRef<Hls | null>(null);
   const seekTimerRef = useRef<number | null>(null);
   const pendingBucketRef = useRef<number | null>(null);
+  const queuedSeekRef = useRef<{ sec: number; bucket: number } | null>(null);
+  const lastSeekDispatchedAtRef = useRef<number>(0);
   const activeUrlRef = useRef<string | undefined>(undefined);
   const canvasBlockedRef = useRef(false);
 
-  // Lazy activation: zero preview bandwidth until viewer actually hovers the timeline
+  // Activate as soon as the controls bar warms up or user hovers the timeline
   useEffect(() => {
-    if (hoverTime && !activated) {
+    if ((hoverTime || prewarm) && !activated && isHtmlVideo && mediaUrl) {
       setActivated(true);
     }
-  }, [hoverTime, activated]);
+  }, [hoverTime, prewarm, activated, isHtmlVideo, mediaUrl]);
 
   // Reset cache & flags whenever the stream source changes
   useEffect(() => {
@@ -54,11 +58,36 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
     activeUrlRef.current = mediaUrl;
     frameCacheRef.current.clear();
     canvasBlockedRef.current = false;
+    queuedSeekRef.current = null;
+    pendingBucketRef.current = null;
     setCachedFrameUrl(null);
     setHasSeekedFrame(false);
     setVideoReady(false);
     setPreviewFailed(false);
   }, [mediaUrl]);
+
+  const executeSeek = (video: HTMLVideoElement, targetSec: number, bucket: number) => {
+    const dur =
+      Number.isFinite(video.duration) && video.duration > 0 ? video.duration : targetSec + 1;
+    const clampedTarget = Math.min(Math.max(0, dur - 0.25), Math.max(0, targetSec));
+    pendingBucketRef.current = bucket;
+    lastSeekDispatchedAtRef.current = performance.now();
+
+    try {
+      if (Math.abs(video.currentTime - clampedTarget) < 0.35) {
+        setHasSeekedFrame(true);
+        return;
+      }
+      const fastSeekVideo = video as HTMLVideoElement & { fastSeek?: (time: number) => void };
+      if (typeof fastSeekVideo.fastSeek === 'function') {
+        fastSeekVideo.fastSeek(clampedTarget);
+      } else {
+        video.currentTime = clampedTarget;
+      }
+    } catch {
+      // Ignore seek errors before media metadata is ready
+    }
+  };
 
   // Attach preview video or lightweight low-resolution HLS instance once activated
   useEffect(() => {
@@ -69,6 +98,7 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
     setVideoReady(false);
     setPreviewFailed(false);
     setHasSeekedFrame(false);
+    queuedSeekRef.current = null;
 
     if (hlsRef.current) {
       hlsRef.current.destroy();
@@ -77,31 +107,46 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
 
     const onLoadedMeta = () => {
       setVideoReady(true);
+      const queued = queuedSeekRef.current;
+      if (queued && !video.seeking) {
+        queuedSeekRef.current = null;
+        executeSeek(video, queued.sec, queued.bucket);
+      }
     };
 
     const onSeeked = () => {
       setHasSeekedFrame(true);
       const bucket = pendingBucketRef.current;
-      if (bucket === null || canvasBlockedRef.current) return;
-      const canvas = previewCanvasRef.current;
-      if (!canvas || video.videoWidth <= 0 || video.videoHeight <= 0) return;
-      try {
-        const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
-        if (dataUrl && dataUrl.startsWith('data:image/')) {
-          const cache = frameCacheRef.current;
-          if (cache.size >= MAX_CACHED_FRAMES) {
-            const oldestKey = cache.keys().next().value;
-            if (typeof oldestKey === 'number') cache.delete(oldestKey);
+      if (bucket !== null && !canvasBlockedRef.current) {
+        const canvas = previewCanvasRef.current;
+        if (canvas && video.videoWidth > 0 && video.videoHeight > 0) {
+          try {
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+              const dataUrl = canvas.toDataURL('image/jpeg', 0.62);
+              if (dataUrl && dataUrl.startsWith('data:image/')) {
+                const cache = frameCacheRef.current;
+                if (cache.size >= MAX_CACHED_FRAMES) {
+                  const oldestKey = cache.keys().next().value;
+                  if (typeof oldestKey === 'number') cache.delete(oldestKey);
+                }
+                cache.set(bucket, dataUrl);
+                setCachedFrameUrl(dataUrl);
+              }
+            }
+          } catch {
+            // Stream blocks CORS canvas reads; display live <video> frame directly
+            canvasBlockedRef.current = true;
           }
-          cache.set(bucket, dataUrl);
-          setCachedFrameUrl(dataUrl);
         }
-      } catch {
-        // Stream doesn't allow CORS canvas reads; fall back seamlessly to displaying live <video>
-        canvasBlockedRef.current = true;
+      }
+
+      // Immediately drain the latest queued cursor target while dragging smoothly
+      const next = queuedSeekRef.current;
+      if (next && next.bucket !== bucket) {
+        queuedSeekRef.current = null;
+        executeSeek(video, next.sec, next.bucket);
       }
     };
 
@@ -119,11 +164,13 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
         enableWorker: true,
         lowLatencyMode: false,
         startLevel: 0,
+        startFragPrefetch: true,
         capLevelToPlayerSize: true,
-        maxBufferLength: 2,
-        maxMaxBufferLength: 4,
-        maxBufferSize: 4 * 1000 * 1000,
-        backBufferLength: 2,
+        maxBufferLength: 1,
+        maxMaxBufferLength: 2,
+        maxBufferSize: 2 * 1000 * 1000,
+        maxLoadingDelay: 1,
+        backBufferLength: 1,
       });
       hlsRef.current = hls;
       hls.loadSource(mediaUrl);
@@ -152,41 +199,50 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
     };
   }, [activated, isHtmlVideo, isHls, mediaUrl]);
 
-  // Debounced seek + instant cached frame lookup on cursor move
+  // Instant coalesced seek on cursor move (keeps previous frame visible while next frame decodes)
   useEffect(() => {
     if (!hoverTime || !isHtmlVideo || !mediaUrl) return;
     const bucket = Math.floor(Math.max(0, hoverTime.sec) / BUCKET_SECONDS) * BUCKET_SECONDS;
     const hit = frameCacheRef.current.get(bucket);
     if (hit) {
+      queuedSeekRef.current = null;
       setCachedFrameUrl(hit);
       return;
     }
-    setCachedFrameUrl(null);
 
-    if (seekTimerRef.current) window.clearTimeout(seekTimerRef.current);
-    seekTimerRef.current = window.setTimeout(() => {
-      const video = previewVideoRef.current;
-      if (!video || !videoReady) return;
-      const dur = Number.isFinite(video.duration) && video.duration > 0 ? video.duration : hoverTime.sec + 1;
-      const clampedTarget = Math.min(Math.max(0, dur - 0.25), Math.max(0, hoverTime.sec));
-      pendingBucketRef.current = bucket;
-      try {
-        if (Math.abs(video.currentTime - clampedTarget) >= 0.4) {
-          video.currentTime = clampedTarget;
-        } else {
-          setHasSeekedFrame(true);
-        }
-      } catch {
-        // Ignore seek errors before media is ready
-      }
-    }, SEEK_DEBOUNCE_MS);
+    const video = previewVideoRef.current;
+    if (!video || !videoReady) {
+      queuedSeekRef.current = { sec: hoverTime.sec, bucket };
+      return;
+    }
 
-    return () => {
+    // If a seek is already in flight, queue only the newest target so dragging stays silky smooth
+    if (video.seeking) {
+      queuedSeekRef.current = { sec: hoverTime.sec, bucket };
+      return;
+    }
+
+    const elapsed = performance.now() - lastSeekDispatchedAtRef.current;
+    if (elapsed >= SEEK_THROTTLE_MS) {
       if (seekTimerRef.current) {
         window.clearTimeout(seekTimerRef.current);
         seekTimerRef.current = null;
       }
-    };
+      executeSeek(video, hoverTime.sec, bucket);
+      return;
+    }
+
+    queuedSeekRef.current = { sec: hoverTime.sec, bucket };
+    if (!seekTimerRef.current) {
+      seekTimerRef.current = window.setTimeout(() => {
+        seekTimerRef.current = null;
+        const v = previewVideoRef.current;
+        const queued = queuedSeekRef.current;
+        if (!v || !queued || v.seeking) return;
+        queuedSeekRef.current = null;
+        executeSeek(v, queued.sec, queued.bucket);
+      }, Math.max(8, SEEK_THROTTLE_MS - elapsed));
+    }
   }, [hoverTime, isHtmlVideo, mediaUrl, videoReady]);
 
   // Cleanup timer on unmount
@@ -206,15 +262,15 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
     ? `clamp(92px, ${hoverTime.pct}%, calc(100% - 92px))`
     : '50%';
 
-  // Do not mount DOM until user has hovered at least once
   if (!activated && !hoverTime) return null;
 
-  const showLiveVideo = isHtmlVideo && !previewFailed && Boolean(mediaUrl) && (videoReady || hasSeekedFrame);
+  const showLiveVideo =
+    isHtmlVideo && !previewFailed && Boolean(mediaUrl) && (videoReady || hasSeekedFrame);
   const showCachedImg = Boolean(cachedFrameUrl);
 
   return (
     <div
-      className={`pointer-events-none absolute bottom-full mb-3 -translate-x-1/2 flex flex-col items-center transition-opacity duration-100 ${
+      className={`pointer-events-none absolute bottom-full mb-3 -translate-x-1/2 flex flex-col items-center transition-opacity duration-75 ${
         isVisible ? 'opacity-100' : 'opacity-0 invisible'
       }`}
       style={{ left: clampedLeft }}
@@ -230,8 +286,8 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
           />
         )}
 
-        {/* Hidden canvas for optional CORS-allowed thumbnail caching */}
-        <canvas ref={previewCanvasRef} width={176} height={99} className="hidden" />
+        {/* Hidden canvas for fast JPEG frame caching when CORS allows */}
+        <canvas ref={previewCanvasRef} width={160} height={90} className="hidden" />
 
         {/* Live muted preview video (works even when CORS blocks canvas extraction) */}
         {isHtmlVideo && mediaUrl && !previewFailed && (
@@ -243,13 +299,13 @@ export const TimelineHoverPreview: React.FC<TimelineHoverPreviewProps> = ({
             disablePictureInPicture
             tabIndex={-1}
             aria-hidden="true"
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-100 ${
+            className={`absolute inset-0 h-full w-full object-cover ${
               showLiveVideo && !showCachedImg ? 'opacity-100' : 'opacity-0'
             }`}
           />
         )}
 
-        {/* Instant cached frame overlay */}
+        {/* Instant cached frame overlay (kept visible during seek to avoid flashing) */}
         {showCachedImg && cachedFrameUrl && (
           <img
             src={cachedFrameUrl}

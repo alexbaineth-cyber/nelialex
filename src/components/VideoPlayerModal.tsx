@@ -271,6 +271,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   const triggeredQuarterBreaksRef = useRef<Set<number>>(new Set());
   const seededInitialBreaksRef = useRef<boolean>(false);
   const introAutoSkippedRef = useRef<boolean>(false);
+  const pendingSeekAfterAdRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!showAdsterraAds) return;
@@ -476,6 +477,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     triggeredQuarterBreaksRef.current.clear();
     seededInitialBreaksRef.current = false;
     introAutoSkippedRef.current = false;
+    pendingSeekAfterAdRef.current = null;
     setUpcomingAdBreakCountdown(null);
     if (showAdsterraAds) {
       setActiveAdBreak({
@@ -537,11 +539,31 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   }, [vastActive]);
 
   const handleVastComplete = useCallback(() => {
+    const resumeTarget = pendingSeekAfterAdRef.current;
+    pendingSeekAfterAdRef.current = null;
     setActiveAdBreak(null);
+    if (resumeTarget !== null && Number.isFinite(resumeTarget)) {
+      const clamped = Math.min(totalDurationSec, Math.max(0, resumeTarget));
+      setCurrentTime(clamped);
+      pendingSeekSecRef.current = clamped;
+      const remotePlayer = remotePlayerRef.current;
+      const remoteController = remoteControllerRef.current;
+      if (remotePlayer?.isConnected && remoteController) {
+        remotePlayer.currentTime = clamped;
+        remoteController.seek();
+      } else if (videoRef.current) {
+        try {
+          videoRef.current.currentTime = clamped;
+        } catch {
+          // Ignore if metadata not ready yet (pendingSeekSecRef handles it on loadedmetadata)
+        }
+      }
+    }
+    setIsPlaying(true);
     if (videoRef.current && videoRef.current.paused) {
       videoRef.current.play().catch(() => {});
     }
-  }, []);
+  }, [totalDurationSec]);
 
   const pipSupported =
     typeof document !== 'undefined' &&
@@ -1554,7 +1576,51 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
   }, [item.id, onSaveProgress, totalDurationSec]);
 
   const seekTo = useCallback((targetSec: number) => {
+    if (vastActive) return;
     const clamped = Math.min(totalDurationSec, Math.max(0, targetSec));
+
+    // If viewer tries to jump past an unplayed mid-roll ad break, play the ad FIRST
+    // and then automatically seek to their intended timestamp when the ad completes.
+    if (
+      showAdsterraAds &&
+      !isMinimized &&
+      smartBreakPercentages.length > 0 &&
+      Number.isFinite(totalDurationSec) &&
+      totalDurationSec > 0
+    ) {
+      const fromSec = videoRef.current?.currentTime ?? latestProgressRef.current.currentTime ?? 0;
+      if (clamped > fromSec + 1) {
+        const crossedBreaks = smartBreakPercentages
+          .filter((pct) => {
+            if (triggeredQuarterBreaksRef.current.has(pct)) return false;
+            const cueSec = totalDurationSec * (pct / 100);
+            return fromSec < cueSec && clamped >= cueSec;
+          })
+          .sort((a, b) => a - b);
+
+        if (crossedBreaks.length > 0) {
+          const triggerPct = crossedBreaks[0];
+          const cueSec = totalDurationSec * (triggerPct / 100);
+          // Mark all crossed breaks <= clamped so one single seek never stacks back-to-back ads
+          crossedBreaks.forEach((pct) => triggeredQuarterBreaksRef.current.add(pct));
+          pendingSeekAfterAdRef.current = clamped;
+          setUpcomingAdBreakCountdown(null);
+          if (videoRef.current && !videoRef.current.paused) {
+            videoRef.current.pause();
+          }
+          setIsPlaying(false);
+          const mins = Math.floor(cueSec / 60);
+          const secs = Math.floor(cueSec % 60);
+          setActiveAdBreak({
+            quarter: triggerPct,
+            label: `${triggerPct}% · ${mins}:${String(secs).padStart(2, '0')}`,
+            nonce: Date.now(),
+          });
+          return;
+        }
+      }
+    }
+
     setCurrentTime(clamped);
     if (isCastingRemote && remotePlayerRef.current && remoteControllerRef.current) {
       remotePlayerRef.current.currentTime = clamped;
@@ -1564,7 +1630,15 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     if (videoRef.current && isHtmlVideo) {
       videoRef.current.currentTime = clamped;
     }
-  }, [isCastingRemote, totalDurationSec]);
+  }, [
+    isCastingRemote,
+    isHtmlVideo,
+    isMinimized,
+    showAdsterraAds,
+    smartBreakPercentages,
+    totalDurationSec,
+    vastActive,
+  ]);
 
   // Register MediaSession seek & playback handlers so OS / browser pop-out PiP can scrub timeline too
   useEffect(() => {
@@ -1673,6 +1747,9 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
         }
         return;
       }
+
+      // Block playback/seek shortcuts while a mandatory ad break is active
+      if (vastActive) return;
 
       if (lower === 'i' || lower === 'p') {
         e.preventDefault();
@@ -1811,7 +1888,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentTime, isMinimized, language, onClose, openMenu, playbackSpeed, totalDurationSec]);
+  }, [currentTime, isMinimized, language, onClose, openMenu, playbackSpeed, seekTo, totalDurationSec, vastActive]);
 
   const activeSubtitle = useMemo(() => {
     if (subtitleLang === 'off') return null;
@@ -1909,11 +1986,11 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                 </div>
 
                 <div>
-                  <h2 className="font-display text-base font-bold text-white leading-snug">
+                  <h2 className="font-display text-base font-bold text-white leading-snug select-text cursor-text">
                     {item.title}
                   </h2>
                   {item.originalTitle && item.originalTitle !== item.title && (
-                    <p className="mt-0.5 text-[11px] text-zinc-400 truncate">
+                    <p className="mt-0.5 text-[11px] text-zinc-400 truncate select-text cursor-text">
                       {item.originalTitle}
                     </p>
                   )}
@@ -1922,7 +1999,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
                   </p>
                 </div>
 
-                <p className="text-xs leading-relaxed text-zinc-300 line-clamp-5">
+                <p className="text-xs leading-relaxed text-zinc-300 line-clamp-5 select-text cursor-text">
                   {language === 'sw' ? item.synopsisSw : item.synopsisEn}
                 </p>
               </div>
@@ -3273,6 +3350,7 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               smartBreakPercentages={smartBreakPercentages}
               formatTimecode={formatTimecode}
               language={language}
+              prewarm={showControls && !vastActive}
             />
             <div className="relative h-1.5 group-hover/timeline:h-2 w-full rounded-full bg-white/25 overflow-hidden transition-[height] duration-100">
               {hoverTime && (
@@ -3301,9 +3379,10 @@ export const VideoPlayerModal: React.FC<VideoPlayerModalProps> = ({
               min={0}
               max={totalDurationSec}
               value={currentTime}
+              disabled={vastActive}
               onChange={(e) => seekTo(Number(e.target.value))}
               aria-label="Seek timeline"
-              className="absolute inset-x-0 -top-2 -bottom-2 h-8 w-full opacity-0 cursor-pointer"
+              className="absolute inset-x-0 -top-2 -bottom-2 h-8 w-full opacity-0 cursor-pointer disabled:cursor-not-allowed"
             />
           </div>
 

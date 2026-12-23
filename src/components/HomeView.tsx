@@ -714,12 +714,12 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                 <h1
                   title={activeHero.title}
-                  className="mt-2 font-display text-3xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-white leading-[1.06] line-clamp-2 [text-wrap:balance]"
+                  className="mt-2 font-display text-3xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight text-white leading-[1.06] line-clamp-2 [text-wrap:balance] select-text cursor-text"
                 >
                   {formatCompactSliderTitle(activeHero.title, 40)}
                 </h1>
 
-                <p className="mt-3 max-w-xl text-sm sm:text-[15px] text-zinc-300 leading-relaxed line-clamp-2 sm:line-clamp-3">
+                <p className="mt-3 max-w-xl text-sm sm:text-[15px] text-zinc-300 leading-relaxed line-clamp-2 sm:line-clamp-3 select-text cursor-text">
                   {language === 'sw' ? activeHero.synopsisSw : activeHero.synopsisEn}
                 </p>
 
