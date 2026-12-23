@@ -403,7 +403,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
               </div>
 
               <div className="flex-1 min-w-0 space-y-4">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-zinc-200">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs sm:text-sm text-zinc-200 select-none">
                   <span className="font-bold text-[#F41E83]">
                     {enrichedItem.contentType === 'short_drama'
                       ? heroCopy.shortDrama
@@ -469,7 +469,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     )}
                 </div>
 
-                <div className="flex items-center gap-2 text-sm text-zinc-200 font-mono-tabular">
+                <div className="flex items-center gap-2 text-sm text-zinc-200 font-mono-tabular select-none">
                   <Star className="h-4 w-4 fill-[#FF7A1A] text-[#FF7A1A]" />
                   <span className="font-bold text-white">{enrichedItem.rating.toFixed(1)}</span>
                   <span className="text-zinc-400">/ 10</span>
@@ -772,7 +772,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                 )}
                 <div className="flex justify-between gap-4 py-3">
                   <dt className="text-zinc-400 shrink-0">{t.yearLabel}</dt>
-                  <dd className="text-right font-medium text-white font-mono-tabular shrink-0">
+                  <dd className="text-right font-medium text-white font-mono-tabular shrink-0 select-none">
                     {enrichedItem.year}
                   </dd>
                 </div>

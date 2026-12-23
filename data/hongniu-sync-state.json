@@ -5,12 +5,12 @@
   "failoverActive": false,
   "failoverReason": null,
   "lastFailoverAt": null,
-  "totalRemoteRecords": 120785,
-  "totalRemotePages": 6040,
-  "lastProcessedPage": 3530,
-  "importedCount": 9494,
-  "updatedCount": 510,
-  "skippedCount": 207046,
+  "totalRemoteRecords": 121133,
+  "totalRemotePages": 6057,
+  "lastProcessedPage": 3906,
+  "importedCount": 9315,
+  "updatedCount": 544,
+  "skippedCount": 229373,
   "failedPages": [],
   "isSyncing": false,
   "activeSyncMode": null,
@@ -18,13 +18,13 @@
   "continuousSyncEnabled": true,
   "categoryCursors": {
     "0CCCCS_t21": {
-      "nextPage": 174,
+      "nextPage": 99,
       "pagecount": 228,
-      "total": 4556,
-      "lastSyncedAt": 1797727769746
+      "total": 4558,
+      "lastSyncedAt": 1798046944607
     }
   },
-  "lastSyncedAt": 1797727773004,
+  "lastSyncedAt": 1798046947330,
   "lastHealthCheckAt": null,
   "lastError": null,
   "domains": [

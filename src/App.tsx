@@ -921,7 +921,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [activePage, detailsItem, isMobileViewport, pendingAudioChoice, playerState]);
 
-  // Global Content & Data Protection
+  // Global Content & Data Protection (allows highlight-to-copy strictly on .select-text titles & descriptions)
   useEffect(() => {
     const isEditable = (target: EventTarget | null) => {
       if (!(target instanceof HTMLElement)) return false;
@@ -929,8 +929,35 @@ export default function App() {
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
     };
 
-    const handleContextMenu = (e: MouseEvent) => e.preventDefault();
-    const handleCopyOrCut = (e: ClipboardEvent) => {
+    const getClosestElement = (node: Node | null): HTMLElement | null => {
+      if (!node) return null;
+      return node instanceof HTMLElement ? node : node.parentElement;
+    };
+
+    const isSelectableText = (target: EventTarget | null) => {
+      const targetEl = target instanceof Node ? getClosestElement(target) : null;
+      const sel = window.getSelection?.();
+      if (sel && !sel.isCollapsed) {
+        const anchorEl = getClosestElement(sel.anchorNode);
+        const focusEl = getClosestElement(sel.focusNode);
+        if (anchorEl?.closest('.select-text') && focusEl?.closest('.select-text')) {
+          return true;
+        }
+      }
+      return Boolean(targetEl?.closest('.select-text'));
+    };
+
+    const handleContextMenu = (e: MouseEvent) => {
+      if (!isEditable(e.target) && !isSelectableText(e.target)) {
+        e.preventDefault();
+      }
+    };
+    const handleCopy = (e: ClipboardEvent) => {
+      if (!isEditable(e.target) && !isSelectableText(e.target)) {
+        e.preventDefault();
+      }
+    };
+    const handleCut = (e: ClipboardEvent) => {
       if (!isEditable(e.target)) e.preventDefault();
     };
     const handleDragStart = (e: DragEvent) => e.preventDefault();
@@ -949,21 +976,25 @@ export default function App() {
         e.preventDefault();
         return;
       }
-      if (mod && (key === 'c' || key === 'a') && !isEditable(e.target)) {
+      if (mod && key === 'c' && !isEditable(e.target) && !isSelectableText(e.target)) {
+        e.preventDefault();
+        return;
+      }
+      if (mod && key === 'a' && !isEditable(e.target)) {
         e.preventDefault();
       }
     };
 
     document.addEventListener('contextmenu', handleContextMenu);
-    document.addEventListener('copy', handleCopyOrCut);
-    document.addEventListener('cut', handleCopyOrCut);
+    document.addEventListener('copy', handleCopy);
+    document.addEventListener('cut', handleCut);
     document.addEventListener('dragstart', handleDragStart);
     document.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.removeEventListener('contextmenu', handleContextMenu);
-      document.removeEventListener('copy', handleCopyOrCut);
-      document.removeEventListener('cut', handleCopyOrCut);
+      document.removeEventListener('copy', handleCopy);
+      document.removeEventListener('cut', handleCut);
       document.removeEventListener('dragstart', handleDragStart);
       document.removeEventListener('keydown', handleKeyDown);
     };
@@ -1677,7 +1708,7 @@ export default function App() {
   if (activePage === 'embed') {
     return (
       <RegionProvider value={regionContextValue}>
-        <Suspense fallback={<div className="h-[100dvh] w-screen bg-black" />}>
+        <Suspense fallback={<div className="fixed inset-0 h-full w-full bg-black" />}>
           <EmbedPlayerView />
         </Suspense>
       </RegionProvider>

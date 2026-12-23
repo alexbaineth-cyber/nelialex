@@ -1,19 +1,23 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
+import QRCode from 'qrcode';
 import {
   Captions,
   Check,
+  Download,
   ExternalLink,
   Info,
   Languages,
   ListVideo,
   Loader2,
+  Lock,
   Maximize,
   Minimize,
   Pause,
   Play,
   Radio,
   SkipForward,
+  Smartphone,
   Star,
   Volume2,
   VolumeX,
@@ -28,11 +32,11 @@ import {
 } from '../types/media';
 import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList, resolveAudioOptionsForItem } from '../data/catalog';
 import { useViewerRegion } from '../lib/regionContext';
+import { isAppOnlyItem } from '../lib/appOnly';
 import { trackEmbedPlay, trackEmbedPlaybackError, trackEmbedView } from '../lib/analytics';
-import { isTanzaniaCountry } from '../data/tanzaniaAds';
 import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
-import { TanzaniaPlayerOverlayAd } from './TanzaniaSponsorAd';
-import { AdsterraVastPreRoll } from './AdsterraAds';
+
+const GITHUB_LATEST_APK_URL = 'https://github.com/baynith1/Nelitv/releases/latest';
 
 interface EmbedApiResponse {
   type: string;
@@ -233,24 +237,42 @@ export const EmbedPlayerView: React.FC = () => {
     h: typeof window !== 'undefined' ? window.innerHeight : 720,
   });
 
-  // Lock document/body cleanly to 100% of any host iframe with zero scrollbars
+  // Lock document/body cleanly to 100% of any host iframe (prevents iOS/Android overflow & clipping)
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const html = document.documentElement;
     const body = document.body;
     const prevHtmlOverflow = html.style.overflow;
+    const prevHtmlHeight = html.style.height;
+    const prevHtmlWidth = html.style.width;
     const prevBodyOverflow = body.style.overflow;
     const prevBodyMargin = body.style.margin;
+    const prevBodyPadding = body.style.padding;
     const prevBodyBg = body.style.background;
+    const prevBodyHeight = body.style.height;
+    const prevBodyWidth = body.style.width;
+    const prevBodyPosition = body.style.position;
     html.style.overflow = 'hidden';
+    html.style.height = '100%';
+    html.style.width = '100%';
     body.style.overflow = 'hidden';
     body.style.margin = '0';
+    body.style.padding = '0';
     body.style.background = '#000';
+    body.style.height = '100%';
+    body.style.width = '100%';
+    body.style.position = 'fixed';
     return () => {
       html.style.overflow = prevHtmlOverflow;
+      html.style.height = prevHtmlHeight;
+      html.style.width = prevHtmlWidth;
       body.style.overflow = prevBodyOverflow;
       body.style.margin = prevBodyMargin;
+      body.style.padding = prevBodyPadding;
       body.style.background = prevBodyBg;
+      body.style.height = prevBodyHeight;
+      body.style.width = prevBodyWidth;
+      body.style.position = prevBodyPosition;
     };
   }, []);
 
@@ -313,62 +335,6 @@ export const EmbedPlayerView: React.FC = () => {
       // Ignore cross-origin restrictions
     }
   }, [currentTime, durationSec, isPlaying, payload]);
-  const [showTanzaniaAds, setShowTanzaniaAds] = useState<boolean>(() => {
-    try {
-      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone || '').toLowerCase();
-      if (tz.includes('dar_es_salaam')) return true;
-      const lang = (navigator.language || '').toLowerCase();
-      return lang.endsWith('-tz');
-    } catch {
-      return false;
-    }
-  });
-  const [playerAdVisible, setPlayerAdVisible] = useState(false);
-  const hasStartedPlaybackAdRef = useRef(false);
-  const wasPausedForAdRef = useRef(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/geo-language')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { country?: string | null; countryCode?: string | null } | null) => {
-        if (cancelled || !data) return;
-        if (data.countryCode || data.country) {
-          setShowTanzaniaAds(isTanzaniaCountry(data.countryCode, data.country));
-        }
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    hasStartedPlaybackAdRef.current = false;
-    wasPausedForAdRef.current = false;
-    setPlayerAdVisible(false);
-  }, [routeInfo.token, activeEpisodeId]);
-
-  const handleEmbedAdOnPlay = useCallback(() => {
-    if (!showTanzaniaAds) return;
-    if (!hasStartedPlaybackAdRef.current) {
-      hasStartedPlaybackAdRef.current = true;
-      wasPausedForAdRef.current = false;
-      setPlayerAdVisible(true);
-    } else if (wasPausedForAdRef.current) {
-      wasPausedForAdRef.current = false;
-      setPlayerAdVisible(false);
-    }
-  }, [showTanzaniaAds]);
-
-  const handleEmbedAdOnPause = useCallback(() => {
-    if (!showTanzaniaAds || streamError) return;
-    if (!hasStartedPlaybackAdRef.current) {
-      hasStartedPlaybackAdRef.current = true;
-    }
-    wasPausedForAdRef.current = true;
-    setPlayerAdVisible(true);
-  }, [showTanzaniaAds, streamError]);
 
   useEffect(() => {
     isPlayingRef.current = isPlaying;
@@ -438,37 +404,100 @@ export const EmbedPlayerView: React.FC = () => {
     };
   }, [routeInfo.epParam, routeInfo.isLive, routeInfo.token]);
 
-  const { isSwahiliPriorityRegion, isSuperVip, showAdsterraAds } = useViewerRegion();
-  const effectiveShowTanzaniaAds = !isSuperVip && showTanzaniaAds;
-  const [embedAdActive, setEmbedAdActive] = useState<boolean>(false);
-  const embedAdShownKeyRef = useRef<string>('');
+  const { isSwahiliPriorityRegion, isSuperVip } = useViewerRegion();
+  const [hasUserInitiatedPlay, setHasUserInitiatedPlay] = useState<boolean>(routeInfo.autoplay);
+  const [apkDownloadUrl, setApkDownloadUrl] = useState<string>(GITHUB_LATEST_APK_URL);
+  const [apkVersionLabel, setApkVersionLabel] = useState<string | null>(null);
+  const [apkQrDataUrl, setApkQrDataUrl] = useState<string>('');
+
+  const isMobileDevice = useMemo(() => {
+    if (typeof navigator === 'undefined') return false;
+    const ua = navigator.userAgent || '';
+    const mobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(ua);
+    const touchOnly =
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(pointer: coarse)').matches) &&
+      Boolean(window.matchMedia?.('(hover: none)').matches);
+    return mobileUa || touchOnly;
+  }, []);
+
+  const isAppOnlyEmbed = useMemo(() => {
+    if (isSuperVip || !payload || payload.channel) return false;
+    const rawItem = payload.item as { id?: string; appOnly?: boolean } | undefined;
+    return (
+      isAppOnlyItem(hydratedItem) ||
+      isAppOnlyItem({
+        id: rawItem?.id,
+        title: payload.metadata.title,
+        originalTitle: payload.metadata.originalTitle,
+        tmdbId: payload.metadata.tmdbId,
+        appOnly: Boolean(rawItem?.appOnly),
+      })
+    );
+  }, [hydratedItem, isSuperVip, payload]);
 
   useEffect(() => {
-    const key = `${routeInfo.token}:${activeEpisodeId || ''}`;
-    if (!showAdsterraAds) {
-      setEmbedAdActive(false);
-      return;
-    }
-    if (!payload || embedAdShownKeyRef.current === key) return;
-    embedAdShownKeyRef.current = key;
-    setEmbedAdActive(true);
-  }, [activeEpisodeId, payload, routeInfo.token, showAdsterraAds]);
+    if (!isAppOnlyEmbed) return;
+    let cancelled = false;
+    fetch('/api/app/latest-release')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { apkDownloadUrl?: string; tagName?: string | null; apkSizeBytes?: number | null } | null) => {
+        if (cancelled || !data) return;
+        if (data.apkDownloadUrl) {
+          setApkDownloadUrl(data.apkDownloadUrl);
+        }
+        const parts: string[] = [];
+        if (data.tagName) parts.push(data.tagName);
+        if (data.apkSizeBytes && data.apkSizeBytes > 0) {
+          parts.push(`${(data.apkSizeBytes / (1024 * 1024)).toFixed(1)} MB`);
+        }
+        if (parts.length > 0) setApkVersionLabel(parts.join(' · '));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAppOnlyEmbed]);
 
   useEffect(() => {
-    if (!embedAdActive) return;
-    if (videoRef.current && !videoRef.current.paused) {
-      videoRef.current.pause();
+    if (!isAppOnlyEmbed || isMobileDevice) return;
+    let cancelled = false;
+    QRCode.toDataURL(apkDownloadUrl || GITHUB_LATEST_APK_URL, {
+      width: 240,
+      margin: 2,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#09090D',
+        light: '#FFFFFF',
+      },
+    })
+      .then((url) => {
+        if (!cancelled) setApkQrDataUrl(url);
+      })
+      .catch(() => {
+        if (!cancelled) setApkQrDataUrl('');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [apkDownloadUrl, isAppOnlyEmbed, isMobileDevice]);
+
+  useEffect(() => {
+    setHasUserInitiatedPlay(routeInfo.autoplay);
+  }, [activeEpisodeId, routeInfo.autoplay, routeInfo.token]);
+
+  const handleStartFromThumbnail = useCallback(() => {
+    setHasUserInitiatedPlay(true);
+    const video = videoRef.current;
+    if (video && video.paused) {
+      video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     }
-  }, [embedAdActive]);
+  }, []);
 
   const audioOptions = useMemo(() => {
     if (!hydratedItem) return [];
-    const opts = resolveAudioOptionsForItem(hydratedItem, []);
-    if (!isSwahiliPriorityRegion || opts.length < 2) return opts;
-    return [...opts].sort(
-      (a, b) => Number(Boolean(b.isSwahiliNarrated)) - Number(Boolean(a.isSwahiliNarrated))
-    );
-  }, [hydratedItem, isSwahiliPriorityRegion]);
+    return resolveAudioOptionsForItem(hydratedItem, []);
+  }, [hydratedItem]);
 
   const episodes: Episode[] = useMemo(() => {
     if (!hydratedItem) return [];
@@ -562,12 +591,12 @@ export const EmbedPlayerView: React.FC = () => {
     });
   }, [activeEpisode, hydratedItem, payload, selectedTrack?.languageName]);
 
-  // Track immediate playback for iframe-based embeds (YouTube / Bunny mediadelivery)
+  // Track immediate playback for iframe-based embeds once launched
   useEffect(() => {
-    if (resolvedStream?.kind === 'iframe' && payload) {
+    if (resolvedStream?.kind === 'iframe' && payload && hasUserInitiatedPlay) {
       reportEmbedPlayOnce();
     }
-  }, [payload, reportEmbedPlayOnce, resolvedStream?.kind]);
+  }, [hasUserInitiatedPlay, payload, reportEmbedPlayOnce, resolvedStream?.kind]);
 
   // Attach HLS / Native Video (NEVER depend on isPlaying so pause/resume continues seamlessly)
   useEffect(() => {
@@ -719,18 +748,21 @@ export const EmbedPlayerView: React.FC = () => {
   }, [audioMenuOpen, ccMenuOpen, episodesOpen, infoDrawerOpen]);
 
   const togglePlay = useCallback(() => {
+    if (!hasUserInitiatedPlay) {
+      handleStartFromThumbnail();
+      resetIdleTimer();
+      return;
+    }
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
-      handleEmbedAdOnPlay();
       video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     } else {
       video.pause();
       setIsPlaying(false);
-      handleEmbedAdOnPause();
     }
     resetIdleTimer();
-  }, [handleEmbedAdOnPause, handleEmbedAdOnPlay, resetIdleTimer]);
+  }, [handleStartFromThumbnail, hasUserInitiatedPlay, resetIdleTimer]);
 
   const toggleFullscreen = useCallback(() => {
     const el = containerRef.current;
@@ -762,7 +794,7 @@ export const EmbedPlayerView: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="flex h-[100dvh] w-screen items-center justify-center bg-black text-white">
+      <div className="fixed inset-0 flex h-full w-full items-center justify-center overflow-hidden bg-black text-white">
         <div className="flex flex-col items-center gap-3">
           <NeliLogoMark size={36} />
           <Loader2 className="h-6 w-6 animate-spin text-[#F41E83]" />
@@ -773,7 +805,7 @@ export const EmbedPlayerView: React.FC = () => {
 
   if (errorMsg || !payload) {
     return (
-      <div className="flex h-[100dvh] w-screen flex-col items-center justify-center bg-[#09090D] p-6 text-center text-white space-y-4">
+      <div className="fixed inset-0 flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#09090D] p-6 text-center text-white space-y-4">
         <NeliLogoMark size={36} />
         <p className="font-display text-base font-bold">NeliPlay Embed Player</p>
         <p className="text-xs text-zinc-400 max-w-sm">
@@ -794,6 +826,7 @@ export const EmbedPlayerView: React.FC = () => {
 
   const meta = payload.metadata;
   const isLive = Boolean(payload.channel);
+  const playerBackdropThumb = meta.backdrop || meta.poster || undefined;
   const metaLine = [
     meta.year,
     meta.country,
@@ -813,21 +846,134 @@ export const EmbedPlayerView: React.FC = () => {
       ref={containerRef}
       onMouseMove={resetIdleTimer}
       onTouchStart={resetIdleTimer}
-      className="relative h-full min-h-[100dvh] w-full max-w-full overflow-hidden bg-black text-white select-none touch-manipulation"
+      className="fixed inset-0 h-full w-full max-w-full overflow-hidden bg-black text-white select-none touch-manipulation"
     >
+      {/* In-App Only Embed Gate: QR code on PC, direct APK install button on mobile */}
+      {isAppOnlyEmbed ? (
+        <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black p-3 sm:p-5">
+          {playerBackdropThumb && (
+            <img
+              src={playerBackdropThumb}
+              alt={meta.title}
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35 blur-[2px] scale-105"
+            />
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/95 via-black/75 to-black/70" />
+
+          <div className="relative z-10 flex w-full max-w-sm flex-col items-center justify-center text-center gap-2 sm:gap-3">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-emerald-500/20 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide text-emerald-200">
+              <Lock className="h-3 w-3 shrink-0" />
+              <span>NeliPlay App Only</span>
+            </span>
+
+            <h2
+              className={`font-display font-extrabold text-white line-clamp-2 select-text cursor-text ${
+                isTinyFrame ? 'text-xs' : isCompactFrame ? 'text-sm' : 'text-base sm:text-lg'
+              }`}
+            >
+              {meta.title}
+            </h2>
+
+            {isMobileDevice ? (
+              <>
+                {!isTinyFrame && (
+                  <p className="text-[11px] sm:text-xs text-zinc-300 max-w-[280px] leading-snug">
+                    Install the NeliPlay Android App to watch this exclusive movie in HD.
+                  </p>
+                )}
+                <a
+                  href={apkDownloadUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] font-bold text-white shadow-xl transition-transform active:scale-95 ${
+                    isTinyFrame ? 'px-3 py-1.5 text-[11px]' : 'px-5 py-2.5 text-xs sm:text-sm'
+                  }`}
+                >
+                  <Download className="h-4 w-4 shrink-0" />
+                  <span>Download NeliPlay APK</span>
+                </a>
+                {apkVersionLabel && !isTinyFrame && (
+                  <span className="text-[10px] font-mono-tabular text-zinc-400">
+                    {apkVersionLabel}
+                  </span>
+                )}
+                {!isTinyFrame && (
+                  <a
+                    href={`neliplay://watch/${encodeURIComponent(meta.watchId)}`}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-zinc-200 hover:text-white underline underline-offset-2"
+                  >
+                    <Smartphone className="h-3 w-3 text-[#F41E83]" />
+                    <span>Already installed? Open in App</span>
+                  </a>
+                )}
+              </>
+            ) : (
+              <>
+                <div className="rounded-xl bg-white p-1.5 sm:p-2 shadow-2xl ring-4 ring-black/40">
+                  {apkQrDataUrl ? (
+                    <img
+                      src={apkQrDataUrl}
+                      alt="Scan QR code to download NeliPlay APK"
+                      className={`block object-contain ${
+                        isTinyFrame
+                          ? 'h-20 w-20'
+                          : isCompactFrame
+                          ? 'h-28 w-28'
+                          : 'h-32 w-32 sm:h-40 sm:w-40'
+                      }`}
+                    />
+                  ) : (
+                    <div
+                      className={`flex items-center justify-center text-zinc-500 ${
+                        isTinyFrame ? 'h-20 w-20' : 'h-28 w-28'
+                      }`}
+                    >
+                      <Loader2 className="h-6 w-6 animate-spin text-[#F41E83]" />
+                    </div>
+                  )}
+                </div>
+                <p
+                  className={`text-zinc-200 max-w-[290px] leading-snug ${
+                    isTinyFrame ? 'text-[10px]' : 'text-[11px] sm:text-xs'
+                  }`}
+                >
+                  Scan this QR code with your phone camera to install NeliPlay APK and watch.
+                </p>
+                {!isTinyFrame && (
+                  <a
+                    href={apkDownloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#F41E83] hover:text-white transition-colors"
+                  >
+                    <Download className="h-3 w-3" />
+                    <span>Direct APK Download{apkVersionLabel ? ` (${apkVersionLabel})` : ''}</span>
+                  </a>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      ) : (
+        <>
       {/* Video / Iframe Stage */}
       {resolvedStream?.kind === 'iframe' ? (
-        <iframe
-          src={activePlaybackUrl}
-          title={`${meta.title} — NeliPlay Player`}
-          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-          allowFullScreen
-          className="h-full w-full border-0"
-        />
+        hasUserInitiatedPlay ? (
+          <iframe
+            src={activePlaybackUrl}
+            title={`${meta.title} — NeliPlay Player`}
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+            allowFullScreen
+            className="h-full w-full border-0"
+          />
+        ) : (
+          <div className="h-full w-full bg-black" />
+        )
       ) : resolvedStream ? (
         <video
           ref={videoRef}
-          poster={meta.backdrop || meta.poster || undefined}
+          poster={playerBackdropThumb}
           playsInline
           muted={isMuted}
           controls={false}
@@ -851,12 +997,11 @@ export const EmbedPlayerView: React.FC = () => {
           onPlaying={() => {
             setIsBuffering(false);
             setIsPlaying(true);
-            handleEmbedAdOnPlay();
+            setHasUserInitiatedPlay(true);
             reportEmbedPlayOnce();
           }}
           onPause={() => {
             setIsPlaying(false);
-            handleEmbedAdOnPause();
           }}
           onError={() => {
             if (!useProxyFallback && resolvedStream.rawUrl) {
@@ -881,14 +1026,26 @@ export const EmbedPlayerView: React.FC = () => {
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center space-y-3">
           {meta.poster && (
-            <img
-              src={meta.poster}
-              alt={meta.title}
-              referrerPolicy="no-referrer"
-              className="h-36 rounded-lg object-cover opacity-80"
-            />
+            <a
+              href={payload.watchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Play ${meta.title} on NeliPlay`}
+              className="group relative block overflow-hidden rounded-lg ring-1 ring-white/15 shadow-2xl"
+            >
+              <img
+                src={meta.poster}
+                alt={meta.title}
+                referrerPolicy="no-referrer"
+                className="h-44 sm:h-52 aspect-[2/3] object-cover opacity-90 transition-transform duration-200 group-hover:scale-105"
+              />
+              <span className="pointer-events-none absolute inset-0 bg-black/25 group-hover:bg-black/15 transition-colors" />
+              <span className="pointer-events-none absolute inset-0 m-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F41E83]/95 text-white shadow-2xl ring-4 ring-black/40 transition-transform duration-200 group-hover:scale-105">
+                <Play className="h-6 w-6 fill-white translate-x-0.5" />
+              </span>
+            </a>
           )}
-          <p className="text-sm font-semibold text-zinc-200">{meta.title}</p>
+          <p className="text-sm font-semibold text-zinc-200 select-text cursor-text">{meta.title}</p>
           <a
             href={payload.watchUrl}
             target="_blank"
@@ -901,106 +1058,56 @@ export const EmbedPlayerView: React.FC = () => {
         </div>
       )}
 
-      {/* Center Play Overlay when Paused (resumes without restarting) */}
+      {/* Backdrop Thumbnail + Tappable Play Logo Overlay (shown BEFORE played AND WHEN PAUSED) */}
       {resolvedStream &&
-        resolvedStream.kind !== 'iframe' &&
         !isPlaying &&
-        !isBuffering &&
         !streamError &&
-        !(effectiveShowTanzaniaAds && playerAdVisible) && (
+        (!hasUserInitiatedPlay || (resolvedStream.kind !== 'iframe' && !isBuffering)) && (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              togglePlay();
+              if (!hasUserInitiatedPlay) {
+                handleStartFromThumbnail();
+              } else {
+                togglePlay();
+              }
             }}
-            aria-label="Play"
-            className={`absolute inset-0 m-auto flex items-center justify-center rounded-full bg-[#F41E83]/90 hover:bg-[#F41E83] text-white shadow-2xl ring-4 ring-black/40 transition-transform active:scale-95 z-10 ${
-              isTinyFrame ? 'h-11 w-11' : isCompactFrame ? 'h-13 w-13' : 'h-16 w-16'
-            }`}
+            aria-label={`Play ${meta.title}`}
+            className="group absolute inset-0 z-10 h-full w-full cursor-pointer overflow-hidden bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#F41E83]"
           >
-            <Play
-              className={`fill-white translate-x-0.5 ${
-                isTinyFrame ? 'h-5 w-5' : isCompactFrame ? 'h-6 w-6' : 'h-7 w-7'
+            {playerBackdropThumb && (
+              <img
+                src={playerBackdropThumb}
+                alt={meta.title}
+                referrerPolicy="no-referrer"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+              />
+            )}
+            <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.18)_0%,rgba(0,0,0,0.56)_100%)] group-hover:bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.1)_0%,rgba(0,0,0,0.46)_100%)] transition-colors" />
+            <span
+              className={`pointer-events-none absolute inset-0 m-auto flex items-center justify-center rounded-full bg-[#F41E83]/95 group-hover:bg-[#F41E83] text-white shadow-[0_14px_36px_rgba(0,0,0,0.7)] ring-4 ring-black/40 transition-transform duration-200 group-hover:scale-105 active:scale-95 ${
+                isTinyFrame ? 'h-12 w-12' : isCompactFrame ? 'h-14 w-14' : 'h-[72px] w-[72px]'
               }`}
-            />
+            >
+              <Play
+                className={`fill-white translate-x-0.5 ${
+                  isTinyFrame ? 'h-5 w-5' : isCompactFrame ? 'h-6 w-6' : 'h-8 w-8'
+                }`}
+              />
+            </span>
           </button>
         )}
 
-      {/* Global Adsterra VAST / Sponsor Pre-Roll for embedded players (non-VIP worldwide) */}
-      {showAdsterraAds && embedAdActive && (
-        <AdsterraVastPreRoll
-          key={`embed-${routeInfo.token}-${activeEpisodeId || 'main'}`}
-          enabled={embedAdActive && showAdsterraAds}
-          ignoreCooldown={false}
-          fallbackToBanner={true}
-          breakLabel="Start"
-          onComplete={() => {
-            setEmbedAdActive(false);
-            if (videoRef.current && videoRef.current.paused) {
-              videoRef.current.play().catch(() => {});
-            }
-          }}
-        />
-      )}
-
-      {/* Tanzania-Only In-Player Showcase Ad: waits until global Adsterra pre-roll finishes */}
-      {effectiveShowTanzaniaAds && !embedAdActive && playerAdVisible && (
-        !isPlaying ? (
-          <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 p-4">
-            <TanzaniaPlayerOverlayAd
-              visible={playerAdVisible}
-              centered
-              language="en"
-              placement="embed_player"
-              mediaTitle={meta.title}
-              onClose={() => setPlayerAdVisible(false)}
-              onTapAd={() => {
-                if (videoRef.current && !videoRef.current.paused) {
-                  videoRef.current.pause();
-                }
-                wasPausedForAdRef.current = true;
-                setIsPlaying(false);
-              }}
-            />
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                togglePlay();
-              }}
-              aria-label="Resume Video"
-              className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-[#F41E83] hover:bg-[#e01977] px-4 py-2 text-xs font-bold text-white shadow-xl ring-2 ring-white/20 transition-transform active:scale-95"
-            >
-              <Play className="h-3.5 w-3.5 fill-white" />
-              <span>Resume</span>
-            </button>
-          </div>
-        ) : (
-          <TanzaniaPlayerOverlayAd
-            visible={playerAdVisible}
-            language="en"
-            placement="embed_player"
-            mediaTitle={meta.title}
-            onClose={() => setPlayerAdVisible(false)}
-            onTapAd={() => {
-              if (videoRef.current && !videoRef.current.paused) {
-                videoRef.current.pause();
-              }
-              wasPausedForAdRef.current = true;
-              setIsPlaying(false);
-            }}
-            className="absolute bottom-20 sm:bottom-24 left-3 sm:left-5 z-30"
-          />
-        )
-      )}
-
       {/* Buffering / Stream Error Overlay */}
-      {resolvedStream?.kind !== 'iframe' && isBuffering && !streamError && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
-          <Loader2 className="h-10 w-10 animate-spin text-[#F41E83]" />
-        </div>
-      )}
+      {resolvedStream?.kind !== 'iframe' &&
+        hasUserInitiatedPlay &&
+        isBuffering &&
+        !streamError && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/30">
+            <Loader2 className="h-10 w-10 animate-spin text-[#F41E83]" />
+          </div>
+        )}
 
       {streamError && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/85 p-6 text-center space-y-3 z-20">
@@ -1204,7 +1311,7 @@ export const EmbedPlayerView: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
               {audioOptions.length > 1 && (
                 <div className="relative">
                   <button
@@ -1214,7 +1321,9 @@ export const EmbedPlayerView: React.FC = () => {
                       setCcMenuOpen(false);
                       setEpisodesOpen(false);
                     }}
-                    className="inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[11px] font-semibold"
+                    className={`inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 font-semibold ${
+                      isTinyFrame ? 'h-7 px-1.5 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                    }`}
                   >
                     <Languages className="h-3.5 w-3.5 text-[#F41E83]" />
                     <span className="hidden sm:inline">
@@ -1222,7 +1331,7 @@ export const EmbedPlayerView: React.FC = () => {
                     </span>
                   </button>
                   {audioMenuOpen && (
-                    <div className="absolute bottom-11 right-0 w-48 rounded-lg border border-white/15 bg-[#121218] p-1 shadow-2xl">
+                    <div className="absolute bottom-11 right-0 w-48 max-w-[80vw] rounded-lg border border-white/15 bg-[#121218] p-1 shadow-2xl">
                       {audioOptions.map((track) => (
                         <button
                           key={track.id}
@@ -1263,7 +1372,9 @@ export const EmbedPlayerView: React.FC = () => {
                       setAudioMenuOpen(false);
                       setEpisodesOpen(false);
                     }}
-                    className={`flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/15 ${
+                    className={`flex items-center justify-center rounded-md hover:bg-white/15 shrink-0 ${
+                      isTinyFrame ? 'h-7 w-7' : 'h-8 w-8 sm:h-9 sm:w-9'
+                    } ${
                       subtitleLang !== 'off' ? 'text-[#F41E83]' : 'text-zinc-200'
                     }`}
                     aria-label="Subtitles"
@@ -1303,10 +1414,12 @@ export const EmbedPlayerView: React.FC = () => {
                     setAudioMenuOpen(false);
                     setCcMenuOpen(false);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 px-2.5 py-1.5 text-[11px] font-semibold"
+                  className={`inline-flex items-center gap-1 rounded-md bg-white/10 hover:bg-white/20 font-semibold shrink-0 ${
+                    isTinyFrame ? 'h-7 px-1.5 text-[10px]' : 'px-2 py-1.5 text-[11px]'
+                  }`}
                 >
                   <ListVideo className="h-3.5 w-3.5" />
-                  <span>Ep {activeEpisode?.number || 1}</span>
+                  <span>{isTinyFrame ? activeEpisode?.number || 1 : `Ep ${activeEpisode?.number || 1}`}</span>
                 </button>
               )}
 
@@ -1314,7 +1427,9 @@ export const EmbedPlayerView: React.FC = () => {
                 type="button"
                 onClick={toggleFullscreen}
                 aria-label="Fullscreen"
-                className="flex h-9 w-9 items-center justify-center rounded-md hover:bg-white/15 text-zinc-200"
+                className={`flex items-center justify-center rounded-md hover:bg-white/15 text-zinc-200 shrink-0 ${
+                  isTinyFrame ? 'h-7 w-7' : 'h-8 w-8 sm:h-9 sm:w-9'
+                }`}
               >
                 {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
               </button>
@@ -1403,13 +1518,13 @@ export const EmbedPlayerView: React.FC = () => {
                   <p className="text-[11px] text-zinc-400 select-text cursor-text">{meta.originalTitle}</p>
                 )}
                 {typeof meta.rating === 'number' && (
-                  <div className="flex items-center gap-1 text-zinc-200 font-mono-tabular">
+                  <div className="flex items-center gap-1 text-zinc-200 font-mono-tabular select-none">
                     <Star className="h-3.5 w-3.5 fill-[#FF7A1A] text-[#FF7A1A]" />
                     <span className="font-bold">{meta.rating.toFixed(1)}</span>
                     <span className="text-zinc-500">/ 10 · {meta.votes || '1.2k'}</span>
                   </div>
                 )}
-                <p className="text-[11px] text-zinc-400">{metaLine}</p>
+                <p className="text-[11px] text-zinc-400 select-none">{metaLine}</p>
               </div>
             </div>
 
@@ -1508,6 +1623,8 @@ export const EmbedPlayerView: React.FC = () => {
             </a>
           </div>
         </div>
+      )}
+        </>
       )}
     </div>
   );

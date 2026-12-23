@@ -698,7 +698,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="max-w-2xl">
               <div key={activeHero.id} className="animate-hero-content-in">
-                <p className="text-xs sm:text-[13px] font-medium text-zinc-300 flex flex-wrap items-center gap-x-2 gap-y-1">
+                <p className="text-xs sm:text-[13px] font-medium text-zinc-300 flex flex-wrap items-center gap-x-2 gap-y-1 select-none">
                   <span className="text-[#F41E83] font-bold uppercase tracking-wider text-[11px]">
                     {activeHero.kind === 'movie' ? t.hero.movie : t.hero.series}
                   </span>

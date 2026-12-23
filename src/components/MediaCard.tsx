@@ -225,15 +225,26 @@ export const MediaCard: React.FC<MediaCardProps> = ({
       </div>
 
       {/* Clean Unboxed Title & Metadata Below Poster */}
-      <button
-        type="button"
-        onClick={handlePrimaryClick}
-        className={`mt-2 text-left focus-visible:outline-none ${rankNumber !== undefined ? 'pl-5 sm:pl-6' : ''}`}
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => {
+          const sel = window.getSelection?.();
+          if (sel && !sel.isCollapsed) return;
+          handlePrimaryClick();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handlePrimaryClick();
+          }
+        }}
+        className={`mt-2 text-left cursor-pointer focus-visible:outline-none ${rankNumber !== undefined ? 'pl-5 sm:pl-6' : ''}`}
       >
-        <h3 className="font-display text-xs sm:text-[13px] font-semibold text-zinc-100 group-hover:text-white truncate leading-snug">
+        <h3 className="font-display text-xs sm:text-[13px] font-semibold text-zinc-100 group-hover:text-white truncate leading-snug select-text cursor-text">
           {item.title}
         </h3>
-        <p className="mt-0.5 text-[11px] text-zinc-400 truncate flex items-center gap-1">
+        <p className="mt-0.5 text-[11px] text-zinc-400 truncate flex items-center gap-1 select-none">
           {progress && episodeLabel ? (
             <span>
               S{episodeLabel.season}·E{episodeLabel.number} · {remainingMin}m{' '}
@@ -271,7 +282,7 @@ export const MediaCard: React.FC<MediaCardProps> = ({
             </>
           )}
         </p>
-      </button>
+      </div>
     </article>
   );
 };
