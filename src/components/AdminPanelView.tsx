@@ -13,6 +13,7 @@ import {
   Edit3,
   Eye,
   EyeOff,
+  FileCode2,
   Film,
   Globe,
   Languages,
@@ -36,6 +37,7 @@ import { AdSkipConfig, ContentCategory, LanguageCode, MediaItem } from '../types
 import { syncAppAnalyticsSnapshotToFirestore } from '../lib/firebase';
 import { ExternalAnalyticsCard } from './ExternalAnalyticsCard';
 import { SponsorAdsManagerCard } from './SponsorAdsManagerCard';
+import { BloggerXmlExporterCard } from './BloggerXmlExporterCard';
 import { getStoredAdminSessionToken, setStoredAdminSessionToken } from '../lib/superVip';
 
 interface CustomMovieDraft {
@@ -281,7 +283,7 @@ interface AdminPanelViewProps {
   onCatalogUpdated: () => Promise<void> | void;
 }
 
-type AdminTab = 'overview' | 'analytics' | 'sponsors' | 'catalogue' | 'hongniu' | 'translation' | 'publish' | 'android';
+type AdminTab = 'overview' | 'analytics' | 'sponsors' | 'catalogue' | 'blogger' | 'hongniu' | 'translation' | 'publish' | 'android';
 
 function countryCodeToFlag(code?: string): string {
   const upper = (code || '').trim().toUpperCase();
@@ -332,6 +334,7 @@ const ADMIN_LANGUAGE_CODES = [
 
 export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
   user,
+  catalog,
   onSignIn,
   onBackHome,
   onCatalogUpdated,
@@ -797,6 +800,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     { id: 'analytics', label: 'App & Ads Analytics', icon: <TrendingUp className="h-4 w-4" /> },
     { id: 'sponsors', label: 'Sponsors & Ads', icon: <Megaphone className="h-4 w-4" /> },
     { id: 'catalogue', label: 'Catalogue & Skip-Ad', icon: <Film className="h-4 w-4" /> },
+    { id: 'blogger', label: 'Blogger XML Exporter', icon: <FileCode2 className="h-4 w-4" /> },
     { id: 'hongniu', label: 'Hongniu API & Sync', icon: <Database className="h-4 w-4" /> },
     { id: 'translation', label: 'Gemini & TMDB', icon: <Languages className="h-4 w-4" /> },
     { id: 'publish', label: 'Publish & Domains', icon: <Plus className="h-4 w-4" /> },
@@ -1059,6 +1063,13 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                   Sign in as admin to manage sponsor campaigns and VAST rotation.
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Dedicated Blogger XML Exporter Tab */}
+          {activeTab === 'blogger' && (
+            <div className="space-y-6">
+              <BloggerXmlExporterCard catalog={catalog} />
             </div>
           )}
 
