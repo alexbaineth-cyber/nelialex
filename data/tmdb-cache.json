@@ -6091,5 +6091,117 @@
     "querySignature": "movie:1996:yuwanghezhihui|欲望和智慧",
     "matchedAt": 1797726964661,
     "status": "matched"
+  },
+  "hn-203094": {
+    "tmdbId": null,
+    "querySignature": "movie:2028:yanshuxingdongxuelin|鼹鼠行动：血林",
+    "matchedAt": 1798058502117,
+    "status": "unmatched"
+  },
+  "hn-202880": {
+    "tmdbId": 1170608,
+    "mediaType": "movie",
+    "title": "Dune: Part Three",
+    "originalTitle": "Dune: Part Three",
+    "originalLanguage": "English",
+    "overview": "Nearly two decades after he seized control of the Imperium, Paul Atreides is now a ruthless Emperor, and must face the consequences of his reign as old allies return, terrifying new threats emerge, and betrayal lurks in every shadow. Haunted by visions of Imperial collapse and the reappearance of his long-lost love, Paul is drawn into a sweeping conspiracy, with Chani at the heart of its unfolding mystery. As enemies close in, Paul must confront the true cost of power and the fate of those he loves the most.",
+    "poster": "https://image.tmdb.org/t/p/w500/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/Ab0xvjvnZIbqKUItfX08jf1qH17.jpg",
+    "genres": [
+      "Science Fiction",
+      "Drama",
+      "Action"
+    ],
+    "year": 2026,
+    "rating": 7.5,
+    "querySignature": "movie:2026:shaqiu3|沙丘3",
+    "matchedAt": 1798058502390,
+    "status": "matched"
+  },
+  "hn-202987": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:gongfu2026|功夫2026",
+    "matchedAt": 1798058502574,
+    "status": "unmatched"
+  },
+  "hn-202822": {
+    "tmdbId": 1003596,
+    "mediaType": "movie",
+    "title": "Avengers: Doomsday",
+    "originalTitle": "Avengers: Doomsday",
+    "originalLanguage": "English",
+    "overview": "Beloved heroes from three distinct universes are set on a deadly collision course and face an existential threat unlike anything they've ever encountered.",
+    "poster": "https://image.tmdb.org/t/p/w500/jzPwsojjFStf5lR5Nm07w2hH56G.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/tXNt66khUBZcusc22INKCeGRr4l.jpg",
+    "genres": [
+      "Science Fiction",
+      "Action",
+      "Adventure"
+    ],
+    "year": 2026,
+    "rating": 6.6,
+    "querySignature": "movie:2026:fuchouzhelianmeng5|复仇者联盟5",
+    "matchedAt": 1798058503185,
+    "status": "matched"
+  },
+  "hn-202701": {
+    "tmdbId": 1824565,
+    "mediaType": "movie",
+    "title": "As Good As Dead 2",
+    "originalTitle": "As Good As Dead 2",
+    "originalLanguage": "English",
+    "overview": "After his Mexico assassins fail to eliminate DEA Agent Bryant Powell (Michael Jai White), Sonny Kilbane (Tom Berenger) is put on the hit list by his deep state former partners. Bryant must now break his former enemy out of prison and get him to safety, so he can testify, with assassins hot on their tails both north and south of the border.",
+    "poster": "https://image.tmdb.org/t/p/w500/vlhN5gYHz9u4VGzDr9jcaZ2Nde7.jpg",
+    "backdrop": "https://image.tmdb.org/t/p/w1280/5M5QpyoKPooyw8FmcvzAXdCBlVY.jpg",
+    "genres": [
+      "Action"
+    ],
+    "year": 2026,
+    "rating": 8.2,
+    "querySignature": "movie:2026:shengburusi2|生不如死2",
+    "matchedAt": 1798058503470,
+    "status": "matched"
+  },
+  "hn-202997": {
+    "tmdbId": null,
+    "querySignature": "series:2026:jiazujihuadierji|家族计划第二季",
+    "matchedAt": 1798058503653,
+    "status": "unmatched"
+  },
+  "hn-202968": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:labixiaoxinliqiguguaiwodeyaoguaijiaqi|蜡笔小新：离奇古怪！我的妖怪假期",
+    "matchedAt": 1798058503855,
+    "status": "unmatched"
+  },
+  "hn-202816": {
+    "tmdbId": null,
+    "querySignature": "movie:2026:laizishenyuanjuexingdeshenmi|来自深渊：觉醒的神秘",
+    "matchedAt": 1798058504049,
+    "status": "unmatched"
+  },
+  "hn-196145": {
+    "tmdbId": null,
+    "querySignature": "series:2026:mofashaonvyuchengjihuarestart|魔法少女育成计划restart",
+    "matchedAt": 1798058504252,
+    "status": "unmatched"
+  },
+  "hn-196134": {
+    "tmdbId": null,
+    "querySignature": "series:2026:nihaowoshishouxinshangrensuotuolaizuolianaiyaodemonv|你好、我是受心上人所托来做恋爱药的魔女。",
+    "matchedAt": 1798058504437,
+    "status": "unmatched"
+  },
+  "hn-203052": {
+    "tmdbId": null,
+    "querySignature": "series:2026:shengshouwangyan|圣手王炎",
+    "matchedAt": 1798058504703,
+    "status": "unmatched"
+  },
+  "hn-202915": {
+    "tmdbId": null,
+    "querySignature": "series:2026:jihanjianglinwoyoukongjianyineng|极寒降临：我有空间异能",
+    "matchedAt": 1798058504925,
+    "status": "unmatched"
   }
 }

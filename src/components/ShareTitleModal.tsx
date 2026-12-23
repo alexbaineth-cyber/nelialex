@@ -38,7 +38,7 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
   const [embedAspect, setEmbedAspect] = useState<'16:9' | '9:16'>(
     item.videoAspectRatio === '9:16' ? '9:16' : '16:9'
   );
-  const [includeMetaHud, setIncludeMetaHud] = useState(true);
+  const [embedThumbType, setEmbedThumbType] = useState<'16:9' | '9:16'>('9:16');
 
   useEffect(() => {
     setActiveTab(initialTab);
@@ -48,26 +48,25 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
     typeof window !== 'undefined' ? window.location.origin : 'https://neliplay.ai.studio';
 
   const shareUrl = `${origin}/watch/${encodeURIComponent(item.watchId)}?s=${encodeURIComponent(item.shareId)}`;
-  const embedSrcUrl = `${origin}/embed/${encodeURIComponent(item.watchId)}${
-    includeMetaHud ? '' : '?meta=0'
-  }`;
+  const embedThumbParam = embedThumbType === '16:9' ? '16x9' : '9x16';
+  const embedSrcUrl = `${origin}/embed/${encodeURIComponent(item.watchId)}?thumb=${embedThumbParam}`;
 
   const embedThumbUrl = useMemo(() => {
-    // Portrait movie poster (9:16 / 2:3) is always the official video cover for Blogger & social embeds
-    const rawThumb = item.image || item.backdropImage;
+    const rawThumb =
+      embedThumbType === '16:9'
+        ? item.backdropImage || item.image
+        : item.image || item.backdropImage;
     if (!rawThumb) return `${origin}/pwa-512x512.png`;
     return rawThumb.startsWith('http') ? rawThumb : `${origin}${rawThumb.startsWith('/') ? '' : '/'}${rawThumb}`;
-  }, [item.backdropImage, item.image, origin]);
+  }, [embedThumbType, item.backdropImage, item.image, origin]);
 
   const embedHtmlSnippet = useMemo(() => {
-    const cleanTitle = `${item.title} (${item.year}) — NeliPlay`.replace(/"/g, '&quot;');
-    const cleanDesc = (item.synopsisEn || '').slice(0, 220).replace(/"/g, '&quot;');
-    const cleanGenres = item.genres.join(', ').replace(/"/g, '&quot;');
+    const cleanTitle = `${item.title} (${item.year})`.replace(/"/g, '&quot;');
     const paddingBottom = embedAspect === '9:16' ? '177.78%' : '56.25%';
     const maxW = embedAspect === '9:16' ? '420px' : '100%';
-    const posterFit = embedAspect === '9:16' ? 'cover' : 'contain';
-    return `<!-- NeliPlay Responsive Ad-Free Embedded Player (Blogger & Mobile Friendly) -->\n<div itemscope itemtype="https://schema.org/VideoObject" style="position:relative;display:block;width:100%;max-width:${maxW};min-width:0;margin:0 auto;padding:0;padding-bottom:${paddingBottom};height:0;background:#000;overflow:hidden;border-radius:10px;box-sizing:border-box;">\n  <meta itemprop="name" content="${cleanTitle}" />\n  <meta itemprop="description" content="${cleanDesc}" />\n  <meta itemprop="thumbnailUrl" content="${embedThumbUrl}" />\n  <meta itemprop="embedUrl" content="${embedSrcUrl}" />\n  <img\n    src="${embedThumbUrl}"\n    alt="${cleanTitle}"\n    itemprop="thumbnail"\n    style="position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:${posterFit};background:#000;display:block;margin:0 auto;"\n  />\n  <span aria-hidden="true" style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at center,rgba(0,0,0,0.18) 0%,rgba(0,0,0,0.52) 100%);pointer-events:none;"></span>\n  <span aria-hidden="true" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:9999px;background:rgba(244,30,131,0.94);box-shadow:0 12px 32px rgba(0,0,0,0.65),0 0 0 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;pointer-events:none;">\n    <svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" style="margin-left:3px;" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>\n  </span>\n  <iframe\n    src="${embedSrcUrl}"\n    title="${cleanTitle}"\n    data-neliplay-id="${item.contentId}"\n    data-watch-id="${item.watchId}"\n    data-share-id="${item.shareId}"\n    data-tmdb-id="${item.tmdbId || ''}"\n    data-year="${item.year}"\n    data-country="${item.country}"\n    data-genres="${cleanGenres}"\n    data-thumbnail="${embedThumbUrl}"\n    style="position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;width:100% !important;height:100% !important;max-width:100% !important;min-width:0;border:0;margin:0;padding:0;display:block;"\n    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"\n    referrerpolicy="strict-origin-when-cross-origin"\n    allowfullscreen\n    loading="lazy"\n  ></iframe>\n</div>`;
-  }, [embedAspect, embedSrcUrl, embedThumbUrl, item]);
+    const posterFit = embedThumbType === embedAspect ? 'cover' : 'contain';
+    return `<!-- NeliPlay Responsive Ad-Free Embedded Player -->\n<div itemscope itemtype="https://schema.org/VideoObject" style="position:relative;display:block;width:100%;max-width:${maxW};min-width:0;margin:0 auto;padding:0;padding-bottom:${paddingBottom};height:0;background:#000;overflow:hidden;border-radius:10px;box-sizing:border-box;">\n  <meta itemprop="name" content="${cleanTitle}" />\n  <meta itemprop="thumbnailUrl" content="${embedThumbUrl}" />\n  <meta itemprop="embedUrl" content="${embedSrcUrl}" />\n  <img\n    src="${embedThumbUrl}"\n    alt="${cleanTitle}"\n    itemprop="thumbnail"\n    style="position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:${posterFit};background:#000;display:block;margin:0 auto;"\n  />\n  <span aria-hidden="true" style="position:absolute;top:0;left:0;right:0;bottom:0;background:radial-gradient(circle at center,rgba(0,0,0,0.18) 0%,rgba(0,0,0,0.52) 100%);pointer-events:none;"></span>\n  <span aria-hidden="true" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:9999px;background:rgba(244,30,131,0.94);box-shadow:0 12px 32px rgba(0,0,0,0.65),0 0 0 4px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;pointer-events:none;">\n    <svg width="24" height="24" viewBox="0 0 24 24" fill="#FFFFFF" style="margin-left:3px;" aria-hidden="true"><polygon points="6,4 20,12 6,20"></polygon></svg>\n  </span>\n  <iframe\n    src="${embedSrcUrl}"\n    title="${cleanTitle}"\n    style="position:absolute;top:0;left:0;right:0;bottom:0;z-index:1;width:100% !important;height:100% !important;max-width:100% !important;min-width:0;border:0;margin:0;padding:0;display:block;"\n    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"\n    referrerpolicy="strict-origin-when-cross-origin"\n    allowfullscreen\n    loading="lazy"\n  ></iframe>\n</div>`;
+  }, [embedAspect, embedSrcUrl, embedThumbType, embedThumbUrl, item.title, item.year]);
 
   const appDeepLink = getBestAppLaunchHref({
     kind: 'watch',
@@ -238,8 +237,8 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
               <p className="mt-1 text-[11px] text-zinc-500">
                 {activeTab === 'embed'
                   ? isSw
-                    ? 'Player inajumuisha metadata yote ya NeliPlay (jina, maelezo, waigizaji, na oEmbed)'
-                    : 'Includes all NeliPlay metadata: title, synopsis, cast, IDs, OpenGraph & oEmbed'
+                    ? 'Player safi bila matangazo au metadata — video hutumia backdrop kama thumbnail'
+                    : 'Clean ad-free player with no metadata overlay — video always uses backdrop thumbnail'
                   : isSw
                   ? 'Scan QR kufungua moja kwa moja kwenye simu au App'
                   : 'Scan QR to open this title directly on phone or inside the App'}
@@ -352,34 +351,81 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
           ) : (
             <div className="space-y-4">
               {/* Embed Configuration Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/8 bg-[#0C0C12] p-3">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[11px] font-medium text-zinc-400 mr-1">Ratio:</span>
-                  {(['16:9', '9:16'] as const).map((ratio) => (
+              <div className="rounded-lg border border-white/8 bg-[#0C0C12] p-3 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-medium text-zinc-400 mr-1">
+                      {isSw ? 'Ukubwa:' : 'Player:'}
+                    </span>
+                    {(['16:9', '9:16'] as const).map((ratio) => (
+                      <button
+                        key={ratio}
+                        type="button"
+                        onClick={() => setEmbedAspect(ratio)}
+                        className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                          embedAspect === ratio
+                            ? 'bg-[#F41E83] text-white'
+                            : 'bg-white/5 text-zinc-400 hover:text-white'
+                        }`}
+                      >
+                        {ratio}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] font-medium text-zinc-400 mr-1">
+                      {isSw ? 'Thumbnail:' : 'Thumbnail:'}
+                    </span>
                     <button
-                      key={ratio}
                       type="button"
-                      onClick={() => setEmbedAspect(ratio)}
+                      onClick={() => setEmbedThumbType('16:9')}
                       className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                        embedAspect === ratio
+                        embedThumbType === '16:9'
                           ? 'bg-[#F41E83] text-white'
                           : 'bg-white/5 text-zinc-400 hover:text-white'
                       }`}
                     >
-                      {ratio}
+                      16:9
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => setEmbedThumbType('9:16')}
+                      className={`rounded px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        embedThumbType === '9:16'
+                          ? 'bg-[#F41E83] text-white'
+                          : 'bg-white/5 text-zinc-400 hover:text-white'
+                      }`}
+                    >
+                      9:16
+                    </button>
+                  </div>
                 </div>
 
-                <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={includeMetaHud}
-                    onChange={(e) => setIncludeMetaHud(e.target.checked)}
-                    className="accent-[#F41E83] rounded"
-                  />
-                  <span>{isSw ? 'Onyesha Metadata Overlay' : 'Show Metadata HUD'}</span>
-                </label>
+                {/* Live Cover Thumbnail Preview */}
+                <div className="flex items-center gap-3 pt-1">
+                  <div
+                    className={`relative shrink-0 overflow-hidden rounded-md bg-black ring-1 ring-white/15 ${
+                      embedThumbType === '9:16' ? 'w-14 aspect-[9/16]' : 'w-28 aspect-video'
+                    }`}
+                  >
+                    <img
+                      src={embedThumbUrl}
+                      alt={item.title}
+                      referrerPolicy="no-referrer"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <p className="text-[11px] text-zinc-400 leading-relaxed">
+                    {embedThumbType === '16:9'
+                      ? isSw
+                        ? 'Thumbnail ya nje: Backdrop (16:9). Ndani ya video hutumia backdrop pia.'
+                        : 'Cover thumbnail: 16:9 Backdrop. Inside the video player, backdrop is always used.'
+                      : isSw
+                      ? 'Thumbnail ya nje: Poster (9:16). Ndani ya video hutumia backdrop.'
+                      : 'Cover thumbnail: 9:16 Poster (ideal for Blogger). Inside the video player, backdrop is always used.'}
+                  </p>
+                </div>
               </div>
 
               {/* Embed Code Textarea */}
@@ -417,11 +463,8 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
                 />
               </div>
 
-              {/* Included Metadata Summary & Preview Link */}
-              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400">
-                <span>
-                  oEmbed &amp; Metadata API: <code className="text-zinc-200">/api/embed/{item.watchId}</code>
-                </span>
+              {/* Preview Link */}
+              <div className="flex items-center justify-end text-[11px] text-zinc-400">
                 <a
                   href={embedSrcUrl}
                   target="_blank"

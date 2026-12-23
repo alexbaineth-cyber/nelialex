@@ -1117,8 +1117,12 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
         const demonym = countryDemonym(item.country);
         title = `${item.title} (${item.year}) — NeliPlay Embedded Player`;
         desc = `${item.title} (${item.year}, ${demonym}, ${item.language}) — ${item.synopsisEn}`;
-        // Portrait movie poster (9:16 / 2:3) is the video cover for Blogger & social previews
-        const socialArt = item.image || item.backdropImage;
+        // Honor user-chosen embed thumbnail ratio (?thumb=16x9 uses backdrop, ?thumb=9x16 uses portrait poster)
+        const requestedThumb = String(req.query.thumb || '').toLowerCase();
+        const preferBackdrop = requestedThumb === '16x9' || requestedThumb === '16:9';
+        const socialArt = preferBackdrop
+          ? item.backdropImage || item.image
+          : item.image || item.backdropImage;
         if (socialArt) {
           imgUrl = socialArt.startsWith('http') ? socialArt : `${origin}${socialArt}`;
         }

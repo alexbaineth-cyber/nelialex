@@ -6,7 +6,6 @@ import {
   Check,
   Download,
   ExternalLink,
-  Info,
   Languages,
   ListVideo,
   Loader2,
@@ -15,10 +14,8 @@ import {
   Minimize,
   Pause,
   Play,
-  Radio,
   SkipForward,
   Smartphone,
-  Star,
   Volume2,
   VolumeX,
   X,
@@ -34,7 +31,7 @@ import { CAST_DIRECTORY, STREAM_DOMAINS, hydrateMediaList, resolveAudioOptionsFo
 import { useViewerRegion } from '../lib/regionContext';
 import { isAppOnlyItem } from '../lib/appOnly';
 import { trackEmbedPlay, trackEmbedPlaybackError, trackEmbedView } from '../lib/analytics';
-import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
+import { NeliLogoMark } from './BrandMark';
 
 const GITHUB_LATEST_APK_URL = 'https://github.com/baynith1/Nelitv/releases/latest';
 
@@ -196,7 +193,6 @@ export const EmbedPlayerView: React.FC = () => {
       token: liveMatch?.[1] || mediaMatch?.[1] || params.get('watch') || params.get('id') || '',
       epParam: params.get('ep') || undefined,
       autoplay: params.get('autoplay') === '1' || params.get('autoplay') === 'true',
-      showMetaOnLoad: params.get('meta') !== '0',
     };
   }, []);
 
@@ -221,7 +217,6 @@ export const EmbedPlayerView: React.FC = () => {
   const [streamError, setStreamError] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
-  const [infoDrawerOpen, setInfoDrawerOpen] = useState(false);
   const [episodesOpen, setEpisodesOpen] = useState(false);
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [ccMenuOpen, setCcMenuOpen] = useState(false);
@@ -404,7 +399,7 @@ export const EmbedPlayerView: React.FC = () => {
     };
   }, [routeInfo.epParam, routeInfo.isLive, routeInfo.token]);
 
-  const { isSwahiliPriorityRegion, isSuperVip } = useViewerRegion();
+  const { isSuperVip } = useViewerRegion();
   const [hasUserInitiatedPlay, setHasUserInitiatedPlay] = useState<boolean>(routeInfo.autoplay);
   const [apkDownloadUrl, setApkDownloadUrl] = useState<string>(GITHUB_LATEST_APK_URL);
   const [apkVersionLabel, setApkVersionLabel] = useState<string | null>(null);
@@ -741,11 +736,11 @@ export const EmbedPlayerView: React.FC = () => {
     setHudVisible(true);
     if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
     idleTimerRef.current = window.setTimeout(() => {
-      if (!infoDrawerOpen && !episodesOpen && !audioMenuOpen && !ccMenuOpen) {
+      if (!episodesOpen && !audioMenuOpen && !ccMenuOpen) {
         setHudVisible(false);
       }
     }, 3400);
-  }, [audioMenuOpen, ccMenuOpen, episodesOpen, infoDrawerOpen]);
+  }, [audioMenuOpen, ccMenuOpen, episodesOpen]);
 
   const togglePlay = useCallback(() => {
     if (!hasUserInitiatedPlay) {
@@ -827,16 +822,6 @@ export const EmbedPlayerView: React.FC = () => {
   const meta = payload.metadata;
   const isLive = Boolean(payload.channel);
   const playerBackdropThumb = meta.backdrop || meta.poster || undefined;
-  const metaLine = [
-    meta.year,
-    meta.country,
-    meta.genres?.[0] || meta.category,
-    meta.rating ? `★ ${meta.rating.toFixed(1)}` : null,
-    meta.ageRating,
-    meta.language,
-  ]
-    .filter(Boolean)
-    .join(' · ');
 
   const isCompactFrame = frameSize.w < 460 || frameSize.h < 270;
   const isTinyFrame = frameSize.w < 320 || frameSize.h < 195;
@@ -1136,85 +1121,6 @@ export const EmbedPlayerView: React.FC = () => {
         </div>
       )}
 
-      {/* Top Metadata HUD Strip */}
-      {routeInfo.showMetaOnLoad && (
-        <div
-          className={`absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/90 via-black/60 to-transparent transition-opacity duration-200 ${
-            isTinyFrame ? 'px-2 pt-2 pb-4' : isCompactFrame ? 'px-2.5 pt-2.5 pb-6' : 'px-3 sm:px-5 pt-3 pb-8'
-          } ${hudVisible || infoDrawerOpen ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-        >
-          <div className="flex items-start justify-between gap-2 sm:gap-3">
-            <div className="min-w-0 flex items-start gap-2">
-              <a
-                href={payload.watchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Open on NeliPlay"
-                className="mt-0.5 flex items-center gap-1.5 shrink-0 hover:opacity-90"
-              >
-                <NeliLogoMark size={isTinyFrame ? 18 : 22} />
-                {!isCompactFrame && <NeliBrandWordmark className="hidden sm:inline text-sm" />}
-              </a>
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <h1
-                    className={`font-display font-bold text-white truncate ${
-                      isTinyFrame ? 'text-[11px]' : 'text-xs sm:text-sm md:text-base'
-                    }`}
-                  >
-                    {meta.title}
-                    {activeEpisode ? ` · E${activeEpisode.number}` : ''}
-                  </h1>
-                  {isLive && (
-                    <span className="inline-flex items-center gap-1 rounded bg-rose-600 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold text-white shrink-0">
-                      <Radio className="h-2.5 w-2.5" />
-                      LIVE
-                    </span>
-                  )}
-                </div>
-                {!isTinyFrame && (
-                  <p className="text-[10px] sm:text-[11px] text-zinc-300 truncate">
-                    {isCompactFrame ? metaLine : `${metaLine} · ID: ${meta.watchId}`}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-              {!isTinyFrame && (
-                <button
-                  type="button"
-                  onClick={() => setInfoDrawerOpen((prev) => !prev)}
-                  aria-label="Show full metadata"
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 sm:px-2.5 py-1.5 text-[11px] font-semibold transition-colors min-h-[32px] sm:min-h-[34px] ${
-                    infoDrawerOpen
-                      ? 'bg-[#F41E83] border-[#F41E83] text-white'
-                      : 'bg-black/60 border-white/20 text-zinc-100 hover:bg-black/80'
-                  }`}
-                >
-                  <Info className="h-3.5 w-3.5" />
-                  {!isCompactFrame && <span className="hidden sm:inline">Metadata</span>}
-                </button>
-              )}
-
-              <a
-                href={payload.watchUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-1 rounded-md bg-[#F41E83] hover:bg-[#e01977] font-bold text-white transition-colors ${
-                  isTinyFrame
-                    ? 'px-2 py-1 text-[10px] min-h-[28px]'
-                    : 'px-2 sm:px-2.5 py-1.5 text-[11px] min-h-[32px] sm:min-h-[34px]'
-                }`}
-              >
-                {!isCompactFrame && <span className="hidden sm:inline">NeliPlay</span>}
-                <ExternalLink className="h-3.5 w-3.5" />
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Captions Overlay */}
       {activeCaption && (
         <div
@@ -1476,151 +1382,6 @@ export const EmbedPlayerView: React.FC = () => {
                 </button>
               );
             })}
-          </div>
-        </div>
-      )}
-
-      {/* Full Metadata Slide-Over Drawer */}
-      {infoDrawerOpen && (
-        <div className="absolute right-0 top-0 bottom-0 z-30 w-96 max-w-full bg-[#0E0E14]/98 backdrop-blur-xl border-l border-white/12 flex flex-col">
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
-            <div className="flex items-center gap-2">
-              <NeliLogoMark size={20} />
-              <span className="font-display text-sm font-bold text-white">
-                NeliPlay Full Metadata
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setInfoDrawerOpen(false)}
-              aria-label="Close metadata"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-zinc-400 hover:bg-white/10 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-            <div className="flex gap-3">
-              {meta.poster && (
-                <img
-                  src={meta.poster}
-                  alt={meta.title}
-                  referrerPolicy="no-referrer"
-                  className="w-20 aspect-[2/3] shrink-0 rounded-md object-cover bg-[#181822]"
-                />
-              )}
-              <div className="min-w-0 space-y-1">
-                <h2 className="font-display text-base font-bold text-white leading-tight select-text cursor-text">
-                  {meta.title}
-                </h2>
-                {meta.originalTitle && meta.originalTitle !== meta.title && (
-                  <p className="text-[11px] text-zinc-400 select-text cursor-text">{meta.originalTitle}</p>
-                )}
-                {typeof meta.rating === 'number' && (
-                  <div className="flex items-center gap-1 text-zinc-200 font-mono-tabular select-none">
-                    <Star className="h-3.5 w-3.5 fill-[#FF7A1A] text-[#FF7A1A]" />
-                    <span className="font-bold">{meta.rating.toFixed(1)}</span>
-                    <span className="text-zinc-500">/ 10 · {meta.votes || '1.2k'}</span>
-                  </div>
-                )}
-                <p className="text-[11px] text-zinc-400 select-none">{metaLine}</p>
-              </div>
-            </div>
-
-            {(meta.synopsisEn || meta.description) && (
-              <div className="space-y-1">
-                <p className="font-semibold uppercase tracking-wider text-[10px] text-zinc-400">
-                  Synopsis
-                </p>
-                <p className="text-zinc-200 leading-relaxed select-text cursor-text">
-                  {meta.synopsisEn || meta.description}
-                </p>
-              </div>
-            )}
-
-            {meta.synopsisSw && meta.synopsisSw !== meta.synopsisEn && (
-              <div className="space-y-1">
-                <p className="font-semibold uppercase tracking-wider text-[10px] text-zinc-400">
-                  Muhtasari (Kiswahili)
-                </p>
-                <p className="text-zinc-300 leading-relaxed select-text cursor-text">{meta.synopsisSw}</p>
-              </div>
-            )}
-
-            {meta.actorNames && meta.actorNames.length > 0 && (
-              <div className="space-y-1.5">
-                <p className="font-semibold uppercase tracking-wider text-[10px] text-zinc-400">
-                  Cast
-                </p>
-                <p className="text-zinc-200">{meta.actorNames.slice(0, 12).join(', ')}</p>
-              </div>
-            )}
-
-            <dl className="divide-y divide-white/8 rounded-lg border border-white/10 bg-black/40 px-3">
-              <div className="flex justify-between py-2">
-                <dt className="text-zinc-400">Provider</dt>
-                <dd className="font-semibold text-white">{meta.source}</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-zinc-400">Content ID</dt>
-                <dd className="font-mono-tabular text-zinc-200">{meta.contentId}</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-zinc-400">Watch ID</dt>
-                <dd className="font-mono-tabular text-zinc-200">{meta.watchId}</dd>
-              </div>
-              <div className="flex justify-between py-2">
-                <dt className="text-zinc-400">Share ID</dt>
-                <dd className="font-mono-tabular text-zinc-200">{meta.shareId}</dd>
-              </div>
-              {meta.tmdbId && (
-                <div className="flex justify-between py-2">
-                  <dt className="text-zinc-400">TMDB ID</dt>
-                  <dd className="font-mono-tabular text-zinc-200">{meta.tmdbId}</dd>
-                </div>
-              )}
-              {meta.genres && meta.genres.length > 0 && (
-                <div className="flex justify-between gap-4 py-2">
-                  <dt className="text-zinc-400 shrink-0">Genres</dt>
-                  <dd className="text-right text-zinc-200">{meta.genres.join(', ')}</dd>
-                </div>
-              )}
-              {meta.durationLabel && (
-                <div className="flex justify-between py-2">
-                  <dt className="text-zinc-400">Duration</dt>
-                  <dd className="text-zinc-200">{meta.durationLabel}</dd>
-                </div>
-              )}
-              {(meta.swahiliNarrated || audioOptions.length > 1) && (
-                <div className="flex justify-between py-2">
-                  <dt className="text-zinc-400">Audio Feature</dt>
-                  <dd
-                    className={`font-semibold ${
-                      audioOptions.length > 1 && !isSwahiliPriorityRegion
-                        ? 'text-sky-400'
-                        : 'text-[#F41E83]'
-                    }`}
-                  >
-                    {audioOptions.length > 1
-                      ? isSwahiliPriorityRegion
-                        ? 'Swahili'
-                        : 'Dual Audio'
-                      : 'Swahili Narrated'}
-                  </dd>
-                </div>
-              )}
-            </dl>
-
-            <a
-              href={payload.watchUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#F41E83] hover:bg-[#e01977] px-4 py-2.5 text-xs font-bold text-white transition-colors"
-            >
-              <span>Watch Full Experience on NeliPlay</span>
-              <ExternalLink className="h-3.5 w-3.5" />
-            </a>
           </div>
         </div>
       )}
