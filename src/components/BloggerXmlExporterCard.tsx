@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { MediaItem } from '../types/media';
+import { isSingleMovie } from '../lib/appOnly';
 
 interface BloggerXmlExporterCardProps {
   catalog: MediaItem[];
@@ -22,7 +23,7 @@ interface BloggerXmlExporterCardProps {
 const LIVE_APP_URL = 'https://neliplay.ai.studio';
 const PAGE_SIZE = 36;
 
-type CategoryFilter = 'all' | 'movie' | 'series' | 'anime' | 'short_drama';
+type CategoryFilter = 'all' | 'movie' | 'anime';
 type SortOption = 'newest' | 'popular' | 'rating' | 'title';
 type EmbedMode = 'neliplay' | 'direct_or_neliplay';
 
@@ -34,7 +35,7 @@ function escapeXml(value: string): string {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
+    .replace(/'/g, '&#39;');
 }
 
 function escapeHtmlAttr(value: string): string {
@@ -60,11 +61,32 @@ function toAbsoluteUrl(rawUrl?: string | null): string {
 }
 
 function resolveCategoryLabel(item: MediaItem): string {
-  const type = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
-  if (type === 'anime') return 'Animation';
-  if (type === 'short_drama') return 'Short Drama';
-  if (type === 'series') return 'Series';
+  if (item.contentType === 'anime') return 'Animation';
   return 'Movies';
+}
+
+function toBloggerNumericPostId(rawId: string, usedIds: Set<string>): string {
+  const input = String(rawId || 'movie');
+  // 53-bit deterministic hash across two 32-bit accumulators to produce a 15-digit numeric Blogger post ID
+  let h1 = 0xdeadbeef ^ input.length;
+  let h2 = 0x41c6ce57 ^ input.length;
+  for (let i = 0; i < input.length; i += 1) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const base = (BigInt(h2 >>> 0) << 20n) ^ BigInt(h1 >>> 0);
+  // Keep in classic Blogger numeric post ID range (16–18 digits, always positive)
+  let candidate = 1000000000000000n + (base % 8999999999999999n);
+  let idStr = candidate.toString();
+  while (usedIds.has(idStr)) {
+    candidate += 1n;
+    idStr = candidate.toString();
+  }
+  usedIds.add(idStr);
+  return idStr;
 }
 
 function resolveDirectEmbedUrl(item: MediaItem): string | null {
@@ -139,12 +161,12 @@ function buildPostHtml(
 
   if (posterUrl) {
     parts.push(
-      `<p><img src="${escapeHtmlAttr(posterUrl)}" alt="${safeTitleAttr}" style="max-width:100%;" /></p>`
+      `<div class="neliplay-thumb-cover" style="display:none;overflow:hidden;height:0;width:0;max-height:0;max-width:0;opacity:0;"><img src="${escapeHtmlAttr(posterUrl)}" alt="${safeTitleAttr}" style="display:none;width:0;height:0;" /></div>`
     );
   }
 
   parts.push(
-    `<iframe src="${escapeHtmlAttr(embedUrl)}" width="100%" height="480" frameborder="0" allowfullscreen="true"></iframe>`
+    `<div style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${escapeHtmlAttr(embedUrl)}" width="100%" height="480" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></div>`
   );
 
   const detailItems: string[] = [];
@@ -194,19 +216,15 @@ function buildEntryXml(
     thumbType: '9:16' | '16:9';
     includeDirectLink: boolean;
   },
-  fallbackIso: string
+  publishedIso: string,
+  updatedIso: string,
+  numericPostId: string
 ): string {
-  const safePostId = String(item.id || item.watchId || item.contentId || 'item').replace(
-    /[^a-zA-Z0-9._-]/g,
-    '-'
-  );
-  const ts =
-    typeof item.updatedAt === 'number' && item.updatedAt > 0
-      ? new Date(item.updatedAt).toISOString()
-      : item.year >= 1900 && item.year <= 2100
-      ? `${item.year}-01-01T12:00:00.000Z`
-      : fallbackIso;
-
+  const posterUrl =
+    options.thumbType === '16:9'
+      ? toAbsoluteUrl(item.backdropImage || item.image || item.providerPoster)
+      : toAbsoluteUrl(item.image || item.providerPoster || item.backdropImage);
+  const watchUrl = `${LIVE_APP_URL}/watch/${encodeURIComponent(item.watchId || item.id)}`;
   const categoryLabel = resolveCategoryLabel(item);
   const labels = Array.from(
     new Set(
@@ -217,21 +235,30 @@ function buildEntryXml(
   ).slice(0, 12);
 
   const labelTags = labels
-    .map((label) => `    <category scheme="http://www.blogger.com/atom/ns#" term="${escapeXml(label)}"/>`)
+    .map((label) => `    <category scheme='http://www.blogger.com/atom/ns#' term='${escapeXml(label)}'/>`)
     .join('\n');
+
+  const mediaThumbTag = posterUrl
+    ? `\n    <media:thumbnail xmlns:media='http://search.yahoo.com/mrss/' url='${escapeXml(posterUrl)}'/>`
+    : '';
 
   const postHtml = buildPostHtml(item, options);
 
   return `  <entry>
-    <id>tag:blogger.com,1999:blog-1.post-${escapeXml(safePostId)}</id>
-    <published>${ts}</published>
-    <updated>${fallbackIso}</updated>
-    <category scheme="http://schemas.google.com/g/2005#kind" term="http://schemas.google.com/blogger/2008/kind#post"/>
+    <id>tag:blogger.com,1999:blog-1.post-${numericPostId}</id>
+    <published>${publishedIso}</published>
+    <updated>${updatedIso}</updated>
+    <app:control>
+      <app:draft>no</app:draft>
+    </app:control>
+    <category scheme='http://schemas.google.com/g/2005#kind' term='http://schemas.google.com/blogger/2008/kind#post'/>
 ${labelTags}
-    <title type="text">${escapeXml(item.title)}</title>
-    <content type="html">${escapeXml(postHtml)}</content>
+    <title type='text'>${escapeXml(item.title)}</title>
+    <content type='html'>${escapeXml(postHtml)}</content>
+    <link rel='alternate' type='text/html' href='${escapeXml(watchUrl)}' title='${escapeXml(item.title)}'/>${mediaThumbTag}
     <author>
       <name>NeliPlay</name>
+      <uri>${LIVE_APP_URL}</uri>
     </author>
   </entry>`;
 }
@@ -244,15 +271,51 @@ function buildBloggerAtomFeed(
     includeDirectLink: boolean;
   }
 ): string {
-  const isoNow = new Date().toISOString();
-  const entries = items.map((item) => buildEntryXml(item, options, isoNow)).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<feed xmlns='http://www.w3.org/2005/Atom'>
+  const baseMs = Date.now();
+  const feedUpdatedIso = new Date(baseMs).toISOString();
+  const usedIds = new Set<string>();
+  const usedTimestamps = new Set<number>();
+
+  const entries = items
+    .map((item, index) => {
+      const numericPostId = toBloggerNumericPostId(
+        String(item.id || item.watchId || item.contentId || `movie-${index}`),
+        usedIds
+      );
+      // Guarantee every entry has distinct published & updated timestamps so Blogger never collapses entries during import
+      let pubMs =
+        typeof item.updatedAt === 'number' && item.updatedAt > 0
+          ? item.updatedAt - index * 1000
+          : item.year >= 1900 && item.year <= 2100
+          ? Date.UTC(Math.min(item.year, new Date().getUTCFullYear()), 0, 1, 12, 0, 0) +
+            index * 60_000
+          : baseMs - (index + 1) * 60_000;
+      if (pubMs > baseMs) {
+        pubMs = baseMs - (index + 1) * 60_000;
+      }
+      while (usedTimestamps.has(pubMs)) {
+        pubMs -= 1000;
+      }
+      usedTimestamps.add(pubMs);
+      const updMs = Math.min(baseMs, Math.max(pubMs, baseMs - index * 1000));
+      return buildEntryXml(
+        item,
+        options,
+        new Date(pubMs).toISOString(),
+        new Date(updMs).toISOString(),
+        numericPostId
+      );
+    })
+    .join('\n');
+
+  return `<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns='http://www.w3.org/2005/Atom' xmlns:app='http://www.w3.org/2007/app' xmlns:blogger='http://schemas.google.com/blogger/2008' xmlns:gd='http://schemas.google.com/g/2005' xmlns:media='http://search.yahoo.com/mrss/'>
   <id>tag:blogger.com,1999:blog-1</id>
-  <updated>${isoNow}</updated>
-  <title type="text">NeliPlay</title>
+  <updated>${feedUpdatedIso}</updated>
+  <title type='text'>NeliPlay</title>
   <author>
     <name>NeliPlay</name>
+    <uri>${LIVE_APP_URL}</uri>
   </author>
 ${entries}
 </feed>
@@ -278,12 +341,15 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
   const [previewItem, setPreviewItem] = useState<MediaItem | null>(null);
   const [previewTab, setPreviewTab] = useState<'visual' | 'html' | 'xml'>('visual');
   const [copiedCode, setCopiedCode] = useState(false);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
+  const [exportNotice, setExportNotice] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+  // Embeds and Blogger XML exports are restricted to single movies only (no series or short dramas)
+  const singleMovieCatalog = useMemo(() => catalog.filter(isSingleMovie), [catalog]);
 
   const filterOptions = useMemo(() => {
     const genreSet = new Set<string>();
     const yearSet = new Set<number>();
-    for (const item of catalog) {
+    for (const item of singleMovieCatalog) {
       for (const g of item.genres || []) {
         if (g.trim()) genreSet.add(g.trim());
       }
@@ -295,13 +361,14 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
       genres: ['All', ...Array.from(genreSet).sort((a, b) => a.localeCompare(b))],
       years: ['All', ...Array.from(yearSet).sort((a, b) => b - a).map(String)],
     };
-  }, [catalog]);
+  }, [singleMovieCatalog]);
 
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const list = catalog.filter((item) => {
-      const cType = item.contentType || (item.kind === 'series' ? 'series' : 'movie');
-      if (categoryFilter !== 'all' && cType !== categoryFilter) return false;
+    const list = singleMovieCatalog.filter((item) => {
+      const cType = item.contentType || 'movie';
+      if (categoryFilter === 'anime' && cType !== 'anime') return false;
+      if (categoryFilter === 'movie' && cType === 'anime') return false;
       if (
         genreFilter !== 'All' &&
         !(item.genres || []).some((g) => g.toLowerCase() === genreFilter.toLowerCase())
@@ -336,11 +403,11 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
       // newest
       return b.year - a.year || Number(b.updatedAt || 0) - Number(a.updatedAt || 0);
     });
-  }, [catalog, categoryFilter, genreFilter, minRating, query, sortBy, yearFilter]);
+  }, [categoryFilter, genreFilter, minRating, query, singleMovieCatalog, sortBy, yearFilter]);
 
   const selectedItems = useMemo(
-    () => catalog.filter((item) => selectedIds.has(item.id)),
-    [catalog, selectedIds]
+    () => singleMovieCatalog.filter((item) => selectedIds.has(item.id)),
+    [selectedIds, singleMovieCatalog]
   );
 
   const visibleItems = useMemo(
@@ -402,7 +469,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
 
   const handleExportXml = (batchIndex = 0) => {
     if (selectedItems.length === 0) {
-      setExportNotice('Select at least 1 movie or series before exporting.');
+      setExportNotice({ kind: 'err', text: 'Select at least 1 movie before exporting.' });
       return;
     }
     const start = batchIndex * safeBatchLimit;
@@ -410,21 +477,35 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
     if (chunk.length === 0) return;
 
     const xml = buildBloggerAtomFeed(chunk, exportOptions);
+
+    if (typeof DOMParser !== 'undefined') {
+      const parsed = new DOMParser().parseFromString(xml, 'application/xml');
+      const parserError = parsed.querySelector('parsererror');
+      if (parserError) {
+        setExportNotice({
+          kind: 'err',
+          text: `XML validation failed: ${parserError.textContent?.slice(0, 140) || 'Invalid XML structure'}.`,
+        });
+        return;
+      }
+    }
+
     const filename =
       totalBatches <= 1 && batchIndex === 0
         ? 'neliplay-blogger-import.xml'
         : `neliplay-blogger-import-part-${batchIndex + 1}.xml`;
 
     triggerDownload(xml, filename);
-    setExportNotice(
-      `Downloaded ${filename} (${chunk.length} ${chunk.length === 1 ? 'post' : 'posts'}).`
-    );
+    setExportNotice({
+      kind: 'ok',
+      text: `Downloaded ${filename} (${chunk.length} ${chunk.length === 1 ? 'movie post' : 'movie posts'}, validated Atom 1.0 XML with unique numeric IDs & timestamps).`,
+    });
   };
 
   const handleOpenPreview = () => {
     const target = selectedItems[0] || filteredItems[0] || null;
     if (!target) {
-      setExportNotice('No matching movie or series available to preview.');
+      setExportNotice({ kind: 'err', text: 'No matching single movie available to preview.' });
       return;
     }
     setPreviewTab('visual');
@@ -437,10 +518,15 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
     [exportOptions, previewItem]
   );
 
-  const previewXml = useMemo(
-    () => (previewItem ? buildEntryXml(previewItem, exportOptions, new Date().toISOString()) : ''),
-    [exportOptions, previewItem]
-  );
+  const previewXml = useMemo(() => {
+    if (!previewItem) return '';
+    const nowIso = new Date().toISOString();
+    const numericId = toBloggerNumericPostId(
+      String(previewItem.id || previewItem.watchId || previewItem.contentId || 'movie'),
+      new Set<string>()
+    );
+    return buildEntryXml(previewItem, exportOptions, nowIso, nowIso, numericId);
+  }, [exportOptions, previewItem]);
 
   const handleCopyPreviewCode = async (text: string) => {
     try {
@@ -463,9 +549,9 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
               <span>Blogger XML Exporter</span>
             </h2>
             <p className="text-xs text-zinc-400 max-w-2xl">
-              Filter your NeliPlay catalog, pick movies or series, preview the exact post HTML &amp;
-              embed player iframe, and export a valid Blogger Atom 1.0 XML file for{' '}
-              <span className="text-zinc-200 font-medium">{LIVE_APP_URL}</span>.
+              Single movies only (series &amp; short dramas excluded). Export valid Blogger Atom 1.0
+              XML for <span className="text-zinc-200 font-medium">{LIVE_APP_URL}</span> with hidden
+              feed-only cover thumbnails (YouTube-style) so posts open straight to the player.
             </p>
           </div>
 
@@ -525,13 +611,19 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
         )}
 
         {exportNotice && (
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs text-emerald-200">
-            <span>{exportNotice}</span>
+          <div
+            className={`flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-xs ${
+              exportNotice.kind === 'err'
+                ? 'border-rose-500/40 bg-rose-500/15 text-rose-200'
+                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-200'
+            }`}
+          >
+            <span>{exportNotice.text}</span>
             <button
               type="button"
               onClick={() => setExportNotice(null)}
               aria-label="Dismiss notice"
-              className="text-emerald-300 hover:text-white"
+              className={exportNotice.kind === 'err' ? 'text-rose-300 hover:text-white' : 'text-emerald-300 hover:text-white'}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -628,11 +720,9 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
             aria-label="Category filter"
             className="rounded-lg border border-white/12 bg-[#0C0C12] px-3 py-2 text-xs text-white focus:border-[#F41E83] focus:outline-none"
           >
-            <option value="all">All Categories</option>
+            <option value="all">All Single Movies</option>
             <option value="movie">Movies</option>
-            <option value="series">Series</option>
-            <option value="anime">Animation / Anime</option>
-            <option value="short_drama">Short Drama</option>
+            <option value="anime">Animation Movies</option>
           </select>
 
           <select
@@ -704,8 +794,8 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
           <div className="flex flex-wrap items-center gap-2 text-zinc-400">
             <span>
               Showing <strong className="text-white font-mono-tabular">{filteredItems.length}</strong>{' '}
-              matching items of{' '}
-              <strong className="text-zinc-200 font-mono-tabular">{catalog.length}</strong>
+              single movies of{' '}
+              <strong className="text-zinc-200 font-mono-tabular">{singleMovieCatalog.length}</strong>
             </span>
             {(query ||
               categoryFilter !== 'all' ||
@@ -953,7 +1043,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
             <div className="flex-1 overflow-y-auto p-5 space-y-4 text-xs">
               {previewTab === 'visual' && (
                 <div className="space-y-4">
-                  <div className="flex justify-center rounded-lg border border-white/10 bg-black p-3">
+                  <div className="flex items-center gap-3 rounded-lg border border-white/10 bg-[#0C0C12] p-3">
                     <img
                       src={
                         thumbType === '16:9'
@@ -962,10 +1052,15 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
                       }
                       alt={previewItem.title}
                       referrerPolicy="no-referrer"
-                      className={`rounded object-cover ${
-                        thumbType === '16:9' ? 'w-full max-w-md aspect-video' : 'h-48 aspect-[2/3]'
+                      className={`shrink-0 rounded object-cover ring-1 ring-white/15 ${
+                        thumbType === '16:9' ? 'w-20 aspect-video' : 'h-16 aspect-[2/3]'
                       }`}
                     />
+                    <p className="text-[11px] text-zinc-400 leading-relaxed">
+                      <strong className="text-zinc-200">Hidden feed-only thumbnail ({thumbType}):</strong>{' '}
+                      Used automatically by Blogger on your homepage/feed card, but hidden inside
+                      the opened post page so readers see the video player first (like YouTube).
+                    </p>
                   </div>
 
                   <div className="rounded-lg border border-white/10 bg-black overflow-hidden">

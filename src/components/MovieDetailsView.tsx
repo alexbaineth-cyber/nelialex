@@ -5,7 +5,7 @@ import { UI_COPY } from '../data/translations';
 import { resolveAudioOptionsForItem } from '../data/catalog';
 import { makeOfflineRecordKey, OfflineMediaRecord } from '../lib/offlineDownloads';
 import { useViewerRegion } from '../lib/regionContext';
-import { isAppOnlyItem } from '../lib/appOnly';
+import { isAppOnlyItem, isSingleMovie } from '../lib/appOnly';
 import { CastCredit, PosterVisual } from './BrandMark';
 import { getVideoAudioBadge, MediaCard } from './MediaCard';
 import { AppDownloadModal } from './AppDownloadModal';
@@ -579,7 +579,7 @@ export const MovieDetailsView: React.FC<MovieDetailsViewProps> = ({
                     <span>{t.share}</span>
                   </button>
 
-                  {(isSuperVip || !isAppOnlyItem(enrichedItem)) && (
+                  {isSingleMovie(enrichedItem) && (isSuperVip || !isAppOnlyItem(enrichedItem)) && (
                     <button
                       type="button"
                       onClick={() => onShare(enrichedItem, 'embed')}

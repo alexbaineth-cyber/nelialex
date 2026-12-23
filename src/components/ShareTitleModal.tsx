@@ -15,6 +15,7 @@ import {
 import { LanguageCode, MediaItem } from '../types/media';
 import { PosterVisual } from './BrandMark';
 import { getBestAppLaunchHref } from '../lib/deepLink';
+import { isSingleMovie } from '../lib/appOnly';
 import { trackShareTelemetry } from '../lib/analytics';
 
 interface ShareTitleModalProps {
@@ -31,7 +32,10 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
   onClose,
 }) => {
   const isSw = language === 'sw';
-  const [activeTab, setActiveTab] = useState<'share' | 'embed'>(initialTab);
+  const canEmbed = isSingleMovie(item);
+  const [activeTab, setActiveTab] = useState<'share' | 'embed'>(
+    canEmbed && initialTab === 'embed' ? 'embed' : 'share'
+  );
   const [qrDataUrl, setQrDataUrl] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [copiedEmbed, setCopiedEmbed] = useState(false);
@@ -41,8 +45,8 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
   const [embedThumbType, setEmbedThumbType] = useState<'16:9' | '9:16'>('9:16');
 
   useEffect(() => {
-    setActiveTab(initialTab);
-  }, [initialTab]);
+    setActiveTab(canEmbed && initialTab === 'embed' ? 'embed' : 'share');
+  }, [canEmbed, initialTab]);
 
   const origin =
     typeof window !== 'undefined' ? window.location.origin : 'https://neliplay.ai.studio';
@@ -194,32 +198,40 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
         </div>
 
         {/* Mode Switch Tabs */}
-        <div className="grid grid-cols-2 border-b border-white/8 bg-[#0C0C12] p-1.5 gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab('share')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
-              activeTab === 'share'
-                ? 'bg-[#F41E83] text-white'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            <span>{isSw ? 'Shiriki Link & QR' : 'Share Link & QR'}</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('embed')}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
-              activeTab === 'embed'
-                ? 'bg-[#F41E83] text-white'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <Code2 className="h-3.5 w-3.5" />
-            <span>{isSw ? 'Embed Player (Iframe)' : 'Embed Player'}</span>
-          </button>
-        </div>
+        {canEmbed ? (
+          <div className="grid grid-cols-2 border-b border-white/8 bg-[#0C0C12] p-1.5 gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveTab('share')}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+                activeTab === 'share'
+                  ? 'bg-[#F41E83] text-white'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              <span>{isSw ? 'Shiriki Link & QR' : 'Share Link & QR'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('embed')}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition-colors ${
+                activeTab === 'embed'
+                  ? 'bg-[#F41E83] text-white'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Code2 className="h-3.5 w-3.5" />
+              <span>{isSw ? 'Embed Player (Iframe)' : 'Embed Player'}</span>
+            </button>
+          </div>
+        ) : (
+          <div className="border-b border-white/8 bg-[#0C0C12] px-5 py-2 text-[11px] text-zinc-400 shrink-0">
+            {isSw
+              ? 'Embed player inapatikana kwa filamu moja tu (single movies), si series au short drama.'
+              : 'Embed player is available for single movies only, not series or short dramas.'}
+          </div>
+        )}
 
         <div className="p-5 space-y-5 overflow-y-auto">
           {/* Title Preview */}
