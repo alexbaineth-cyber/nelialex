@@ -1554,6 +1554,34 @@ async function startServer() {
     res.type('text/html').send('google-site-verification: google478c9203cddf5f62.html');
   });
 
+  // Downloadable Blogger XML movie template (iQONE homepage + YouTube desktop watch page)
+  app.get('/downloads/neliplay-iqone-yt-blogger-template.xml', (_req, res) => {
+    const publicPath = path.resolve(
+      __dirname,
+      'public',
+      'downloads',
+      'neliplay-iqone-yt-blogger-template.xml'
+    );
+    const distPath = path.resolve(
+      __dirname,
+      'dist',
+      'downloads',
+      'neliplay-iqone-yt-blogger-template.xml'
+    );
+    const targetPath = fs.existsSync(publicPath) ? publicPath : distPath;
+    if (!fs.existsSync(targetPath)) {
+      res.status(404).type('text/plain').send('Template file not found.');
+      return;
+    }
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      'attachment; filename="neliplay-iqone-yt-blogger-template.xml"'
+    );
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(targetPath);
+  });
+
   app.get('/api/health', (_req, res) => {
     const { media, liveChannels } = loadCatalogData();
     res.status(200).json({

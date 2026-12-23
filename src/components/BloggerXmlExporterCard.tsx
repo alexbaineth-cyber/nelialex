@@ -559,6 +559,15 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
             <span className="rounded-md border border-[#F41E83]/40 bg-[#F41E83]/15 px-3 py-1.5 text-xs font-bold text-[#ff73b5] font-mono-tabular">
               {selectedIds.size} selected
             </span>
+            <a
+              href="/downloads/neliplay-iqone-yt-blogger-template.xml"
+              download="neliplay-iqone-yt-blogger-template.xml"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-semibold text-white transition-colors"
+              title="Download ready-to-upload Blogger movie template (iQONE homepage + YouTube desktop watch page)"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Download Theme XML</span>
+            </a>
             <button
               type="button"
               onClick={handleOpenPreview}
