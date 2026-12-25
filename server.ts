@@ -72,6 +72,10 @@ import {
   type EmbedRemoteConfig,
 } from './server/embed-config-store.ts';
 import {
+  loadCelebrationsConfig,
+  saveCelebrationsConfig,
+} from './server/celebrations-store.ts';
+import {
   getCrossLingualChineseTerms,
   matchesGenreFilter,
   normalizeSearchText,
@@ -2726,6 +2730,12 @@ async function startServer() {
     res.json(loadEmbedConfig());
   });
 
+  // Public global celebration & smart welcome configuration (cached briefly for speed & offline use)
+  app.get('/api/celebrations', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.json(loadCelebrationsConfig());
+  });
+
   // Track real direct sponsor impressions & clicks
   app.post('/api/sponsor-ads/:id/event', (req, res) => {
     const id = String(req.params.id || '').trim();
@@ -4977,6 +4987,25 @@ async function startServer() {
     const body = (req.body || {}) as Partial<EmbedRemoteConfig>;
     const updated = saveEmbedConfig(body);
     res.json({ ok: true, config: updated });
+  });
+
+  // Admin Global Celebrations & Smart Welcome Management
+  app.get('/api/admin/celebrations', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(loadCelebrationsConfig());
+  });
+
+  app.put('/api/admin/celebrations', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    try {
+      const updated = saveCelebrationsConfig(req.body || {});
+      res.json({ ok: true, config: updated });
+    } catch {
+      res.status(400).json({ error: 'Invalid celebration configuration payload.' });
+    }
   });
 
   app.post('/api/admin/hongniu/health-check', async (req, res) => {

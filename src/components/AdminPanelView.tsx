@@ -20,6 +20,7 @@ import {
   Lock,
   Megaphone,
   MessageCircle,
+  PartyPopper,
   Plus,
   Radio,
   RefreshCw,
@@ -39,6 +40,7 @@ import { ExternalAnalyticsCard } from './ExternalAnalyticsCard';
 import { SponsorAdsManagerCard } from './SponsorAdsManagerCard';
 import { BloggerXmlExporterCard } from './BloggerXmlExporterCard';
 import { EmbedRemoteControlCard } from './EmbedRemoteControlCard';
+import { AdminCelebrationsCard } from './AdminCelebrationsCard';
 import { getStoredAdminSessionToken, setStoredAdminSessionToken } from '../lib/superVip';
 
 interface CustomMovieDraft {
@@ -284,7 +286,7 @@ interface AdminPanelViewProps {
   onCatalogUpdated: () => Promise<void> | void;
 }
 
-type AdminTab = 'overview' | 'analytics' | 'sponsors' | 'catalogue' | 'blogger' | 'hongniu' | 'translation' | 'publish' | 'android';
+type AdminTab = 'overview' | 'analytics' | 'sponsors' | 'catalogue' | 'blogger' | 'celebrations' | 'hongniu' | 'translation' | 'publish' | 'android';
 
 function countryCodeToFlag(code?: string): string {
   const upper = (code || '').trim().toUpperCase();
@@ -802,6 +804,7 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
     { id: 'sponsors', label: 'Sponsors & Ads', icon: <Megaphone className="h-4 w-4" /> },
     { id: 'catalogue', label: 'Catalogue & Skip-Ad', icon: <Film className="h-4 w-4" /> },
     { id: 'blogger', label: 'Blogger XML Exporter', icon: <FileCode2 className="h-4 w-4" /> },
+    { id: 'celebrations', label: 'Celebrations', icon: <PartyPopper className="h-4 w-4" /> },
     { id: 'hongniu', label: 'Hongniu API & Sync', icon: <Database className="h-4 w-4" /> },
     { id: 'translation', label: 'Gemini & TMDB', icon: <Languages className="h-4 w-4" /> },
     { id: 'publish', label: 'Publish & Domains', icon: <Plus className="h-4 w-4" /> },
@@ -1078,6 +1081,19 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
                 </div>
               )}
               <BloggerXmlExporterCard catalog={catalog} />
+            </div>
+          )}
+
+          {/* Dedicated Smart Welcome & Global Celebrations Management Tab */}
+          {activeTab === 'celebrations' && (
+            <div className="space-y-6">
+              {adminToken ? (
+                <AdminCelebrationsCard adminToken={adminToken} />
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-6 text-sm text-zinc-300">
+                  Sign in as admin to manage global celebrations, seasonal logos &amp; live previews.
+                </div>
+              )}
             </div>
           )}
 

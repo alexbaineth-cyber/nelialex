@@ -273,4 +273,10 @@ export interface UserPreferences {
   defaultQuality: VideoQualityPref;
   defaultSubtitle: SubtitlePref;
   autoplayNext: boolean;
+  countryCode?: string | null;
+  countryConfirmed?: boolean;
+  festiveThemeEnabled?: boolean;
+  welcomeShown?: boolean;
+  accountWelcomeShown?: boolean;
+  dismissedHolidays?: string[];
 }

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { NELIPLAY_LOGO_ICON, NeliBrandWordmark } from './BrandMark';
+import { NeliBrandWordmark, NeliLogoMark } from './BrandMark';
+import { useCelebration } from '../lib/celebrationContext';
 
 interface SplashScreenProps {
   onComplete: () => void;
@@ -91,8 +92,11 @@ function playNeliCinemaIdent(audioCtxRef: React.MutableRefObject<AudioContext | 
 }
 
 export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
+  const { activeCelebration, festiveEnabled } = useCelebration();
   const [wordVisible, setWordVisible] = useState(false);
   const [fading, setFading] = useState(false);
+  const splashAccent =
+    festiveEnabled && activeCelebration?.accentColor ? activeCelebration.accentColor : '#F41E83';
   const audioCtxRef = useRef<AudioContext | null>(null);
   const hasPlayedSoundRef = useRef(false);
   const onCompleteRef = useRef(onComplete);
@@ -152,33 +156,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
       {/* Subtle Cinema Theater Vignette */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(244,30,131,0.10)_0%,rgba(4,4,7,0.92)_58%,#040407_100%)]"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background: `radial-gradient(ellipse at center, ${splashAccent}1F 0%, rgba(4,4,7,0.92) 58%, #040407 100%)`,
+        }}
       />
 
       {/* Main TV Theater Stage */}
       <div className="relative z-10 flex flex-col items-center justify-center px-4 text-center max-w-full">
         {/* Horizontal Cinema Lockup: Icon animates center -> slides smoothly as NeliPlay word emerges */}
         <div className="flex items-center justify-center">
-          {/* Animated NeliPlay Icon */}
+          {/* Animated NeliPlay Icon (preserves official N shape with optional seasonal frame) */}
           <div className="relative flex items-center justify-center shrink-0 animate-[neliLogoPop_0.95s_cubic-bezier(0.22,1,0.36,1)_forwards] transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]">
-            <div
-              className={`relative overflow-hidden bg-white shadow-2xl ring-1 ring-white/20 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                wordVisible
-                  ? 'h-16 w-16 sm:h-24 sm:w-24 rounded-2xl'
-                  : 'h-24 w-24 sm:h-28 sm:w-28 rounded-2xl sm:rounded-3xl'
-              }`}
-            >
-              <img
-                src={NELIPLAY_LOGO_ICON}
-                alt="NeliPlay"
-                draggable={false}
-                className="h-full w-full object-cover scale-110"
+            <div className="relative">
+              <NeliLogoMark
+                size={wordVisible ? 88 : 104}
+                className="rounded-2xl sm:rounded-3xl shadow-2xl transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
               />
               {/* Subtle Cinema Light Sweep */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-[neliSheenSweep_1.1s_ease-in-out_0.45s_forwards]"
-              />
+                className="pointer-events-none absolute inset-0 overflow-hidden rounded-2xl sm:rounded-3xl"
+              >
+                <div className="h-full w-1/2 bg-gradient-to-r from-transparent via-white/45 to-transparent animate-[neliSheenSweep_1.1s_ease-in-out_0.45s_forwards]" />
+              </div>
             </div>
           </div>
 
@@ -193,6 +194,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
             {wordVisible && (
               <div className="flex flex-col items-start text-left animate-[neliWordReveal_0.75s_cubic-bezier(0.22,1,0.36,1)_forwards]">
                 <NeliBrandWordmark className="text-4xl min-[400px]:text-5xl sm:text-6xl font-black leading-none" />
+                {festiveEnabled && activeCelebration && (
+                  <span
+                    className="mt-1.5 text-xs sm:text-sm font-semibold tracking-wide"
+                    style={{ color: activeCelebration.secondaryColor || '#FDE047' }}
+                  >
+                    {activeCelebration.name}
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -204,7 +213,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
             wordVisible ? 'opacity-100' : 'opacity-65'
           }`}
         >
-          <div className="h-full w-full origin-left animate-[neliSplashBar_3.55s_ease-out_forwards] rounded-full bg-[#F41E83]" />
+          <div
+            className="h-full w-full origin-left animate-[neliSplashBar_3.55s_ease-out_forwards] rounded-full"
+            style={{ backgroundColor: splashAccent }}
+          />
         </div>
       </div>
     </div>

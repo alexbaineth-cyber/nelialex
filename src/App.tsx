@@ -76,6 +76,13 @@ import { OfflineContainersView } from './components/OfflineContainersView';
 import { SplashScreen } from './components/SplashScreen';
 import { AgeVerificationModal } from './components/AgeVerificationModal';
 import { DesktopUpdateBanner } from './components/DesktopUpdateBanner';
+import { CelebrationProvider, useCelebration } from './lib/celebrationContext';
+import {
+  CelebrationAtmosphere,
+  CelebrationBanner,
+  SimulationBanner,
+} from './components/CelebrationAtmosphere';
+import { CelebrationPopup } from './components/CelebrationPopup';
 import {
   ADULT_THEME_LABEL,
   isAdultGenreLabel,
@@ -85,6 +92,14 @@ import {
 } from './lib/ageVerification';
 import { MobileAppLanding } from './components/MobileAppLanding';
 import { isInstalledAppContext } from './lib/deepLink';
+
+const CelebrationGuardedRecommendation: React.FC<
+  React.ComponentProps<typeof RecommendationPopup>
+> = (props) => {
+  const { activePopup } = useCelebration();
+  if (activePopup) return null;
+  return <RecommendationPopup {...props} />;
+};
 
 const CatalogView = lazy(() =>
   import('./components/CatalogView').then((m) => ({ default: m.CatalogView }))
@@ -1736,11 +1751,23 @@ export default function App() {
 
   return (
     <RegionProvider value={regionContextValue}>
+    <CelebrationProvider
+      user={user}
+      authResolved={authResolved}
+      detectedCountryCode={detectedRegion.countryCode}
+      detectedCountryName={detectedRegion.countryName}
+      language={language}
+      preferences={preferences}
+      onUpdatePreferences={setPreferences}
+      isPlaybackActive={Boolean(playerState && !isPlayerMinimized)}
+      suppressPopups={showSplash || activePage === 'admin' || Boolean(pendingAudioChoice) || Boolean(showAppDownload) || Boolean(shareModalState)}
+    >
     <AdBlockGate language={language} authResolved={authResolved} />
     <AdsterraSocialBarLoader
       disabled={Boolean(playerState)}
     />
-    <div className="min-h-screen bg-[#09090D] text-zinc-100 flex flex-col select-none">
+    <CelebrationAtmosphere />
+    <div className="relative z-10 min-h-screen bg-transparent text-zinc-100 flex flex-col select-none">
       <Header
         activePage={activePage}
         user={user}
@@ -1753,6 +1780,7 @@ export default function App() {
       />
 
       <main className="flex-1 pb-[calc(4.75rem+env(safe-area-inset-bottom,0px))] md:pb-8">
+        {activePage === 'home' && <CelebrationBanner language={language} />}
         {!isOnline ? (
           <OfflineContainersView
             records={offlineRecords}
@@ -2060,7 +2088,7 @@ export default function App() {
         !playerState &&
         !pendingAudioChoice &&
         activePage === 'home' && (
-          <RecommendationPopup
+          <CelebrationGuardedRecommendation
             item={recommendedItem}
             language={language}
             onOpenDetails={handleOpenDetails}
@@ -2197,8 +2225,11 @@ export default function App() {
       )}
 
       <OfflineIndicator />
+      <CelebrationPopup />
+      <SimulationBanner />
       {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
     </div>
+    </CelebrationProvider>
     </RegionProvider>
   );
 }

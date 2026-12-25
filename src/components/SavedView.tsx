@@ -12,6 +12,7 @@ import {
   Lock,
   LogIn,
   LogOut,
+  PartyPopper,
   RefreshCw,
   Settings,
   ShieldCheck,
@@ -43,6 +44,7 @@ import {
 } from '../lib/ageVerification';
 import { DesktopAppInfo, DesktopUpdateState } from '../types/desktop';
 import { AdsterraResponsiveLeaderboard } from './AdsterraAds';
+import { COUNTRY_OPTIONS as CELEBRATION_COUNTRY_OPTIONS } from '../lib/celebrations';
 
 type AccountTab = 'list' | 'history' | 'downloads' | 'settings';
 
@@ -630,6 +632,82 @@ export const SavedView: React.FC<SavedViewProps> = ({
                     </button>
                   );
                 })}
+              </div>
+            </div>
+
+            {/* Country & Global Celebrations Preferences */}
+            <div className="rounded-xl bg-[#131317] border border-white/8 p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <PartyPopper className="h-5 w-5 text-[#F41E83]" />
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-white">Country &amp; Celebrations</h2>
+                    <p className="text-xs text-zinc-400">
+                      Set your country for national holidays &amp; choose whether festive themes appear.
+                    </p>
+                  </div>
+                </div>
+                {preferences.countryConfirmed && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdatePreferences({
+                        ...preferences,
+                        countryCode: undefined,
+                        countryConfirmed: false,
+                      })
+                    }
+                    className="rounded-md bg-white/10 hover:bg-white/15 px-3 py-1.5 text-[11px] font-semibold text-zinc-200 transition-colors"
+                  >
+                    Use Auto-Detected
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-400 mb-1.5">
+                    Your Country (for local celebrations)
+                  </label>
+                  <select
+                    value={preferences.countryConfirmed && preferences.countryCode ? preferences.countryCode : ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      onUpdatePreferences({
+                        ...preferences,
+                        countryCode: val || undefined,
+                        countryConfirmed: Boolean(val),
+                      });
+                    }}
+                    className="w-full rounded-lg border border-white/15 bg-[#191920] px-3 py-2.5 text-xs text-white focus:border-[#F41E83] focus:outline-none"
+                  >
+                    <option value="">
+                      Auto-Detected{detectedCountryName ? ` (${detectedCountryName})` : ''}
+                    </option>
+                    {CELEBRATION_COUNTRY_OPTIONS.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.flag} {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-white/10 bg-[#191920] px-3.5 py-2.5 cursor-pointer self-end min-h-[42px]">
+                  <span className="text-xs font-medium text-zinc-200">
+                    Festive Themes &amp; Animations
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={preferences.festiveThemeEnabled !== false}
+                    onChange={(e) =>
+                      onUpdatePreferences({
+                        ...preferences,
+                        festiveThemeEnabled: e.target.checked,
+                      })
+                    }
+                    className="h-4 w-4 accent-[#F41E83]"
+                  />
+                </label>
               </div>
             </div>
 
