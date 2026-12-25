@@ -236,125 +236,144 @@ export const SearchView: React.FC<SearchViewProps> = ({
           stream: append ? '0' : '1',
         });
 
-        const res = await fetch(`/api/search?${params.toString()}`, { signal });
-        if (!res.ok) throw new Error(`Search failed (${res.status})`);
+        const timeoutController = new AbortController();
+        const onParentAbort = () => timeoutController.abort();
+        if (signal) {
+          if (signal.aborted) timeoutController.abort();
+          else signal.addEventListener('abort', onParentAbort, { once: true });
+        }
+        const searchTimeoutId = window.setTimeout(() => timeoutController.abort(), 12000);
 
-        if (append || !res.body) {
-          const data = (await res.json()) as {
-            items?: unknown[];
-            total?: number;
-            page?: number;
-            hasMore?: boolean;
-            providers?: Record<string, ProviderStateInfo>;
-          };
-          if (mySeq !== requestSeqRef.current) return;
-          const hydrated = hydrateMediaList(
-            (data.items || []) as Parameters<typeof hydrateMediaList>[0],
-            CAST_DIRECTORY,
-            STREAM_DOMAINS
-          );
-          setRemoteTotal(Number(data.total || hydrated.length));
-          setRemotePage(Number(data.page || pageNum));
-          setHasMore(Boolean(data.hasMore));
-          if (data.providers) setProviders(data.providers);
-          if (!append) trackSearchQuery(debouncedQuery, Number(data.total || hydrated.length));
-          if (append) {
-            setRemoteMedia((prev) => {
-              const base = prev || [];
-              const seen = new Set(base.map((m) => m.id));
-              return [...base, ...hydrated.filter((m) => !seen.has(m.id))];
-            });
-          } else {
-            setRemoteMedia(hydrated);
-          }
-          return;
+        const res = await fetch(`/api/search?${params.toString()}`, {
+          signal: timeoutController.signal,
+        });
+        if (!res.ok) {
+          window.clearTimeout(searchTimeoutId);
+          if (signal) signal.removeEventListener('abort', onParentAbort);
+          throw new Error(`Search failed (${res.status})`);
         }
 
-        const reader = res.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        let latestProviders: Record<string, ProviderStateInfo> = {};
-
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          if (mySeq !== requestSeqRef.current) {
-            try {
-              await reader.cancel();
-            } catch {
-              // Ignore cancel error
+        try {
+          if (append || !res.body) {
+            const data = (await res.json()) as {
+              items?: unknown[];
+              total?: number;
+              page?: number;
+              hasMore?: boolean;
+              providers?: Record<string, ProviderStateInfo>;
+            };
+            if (mySeq !== requestSeqRef.current) return;
+            const hydrated = hydrateMediaList(
+              (data.items || []) as Parameters<typeof hydrateMediaList>[0],
+              CAST_DIRECTORY,
+              STREAM_DOMAINS
+            );
+            setRemoteTotal(Number(data.total || hydrated.length));
+            setRemotePage(Number(data.page || pageNum));
+            setHasMore(Boolean(data.hasMore));
+            if (data.providers) setProviders(data.providers);
+            if (!append) trackSearchQuery(debouncedQuery, Number(data.total || hydrated.length));
+            if (append) {
+              setRemoteMedia((prev) => {
+                const base = prev || [];
+                const seen = new Set(base.map((m) => m.id));
+                return [...base, ...hydrated.filter((m) => !seen.has(m.id))];
+              });
+            } else {
+              setRemoteMedia(hydrated);
             }
             return;
           }
 
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split('\n');
-          buffer = lines.pop() || '';
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          let latestProviders: Record<string, ProviderStateInfo> = {};
 
-          for (const line of lines) {
-            const trimmed = line.trim();
-            if (!trimmed) continue;
-            try {
-              const evt = JSON.parse(trimmed) as {
-                type: 'provider' | 'done';
-                provider?: string;
-                status?: ProviderStateInfo['status'];
-                message?: string;
-                latencyMs?: number;
-                items?: unknown[];
-                totalSoFar?: number;
-                total?: number;
-                page?: number;
-                hasMore?: boolean;
-                providers?: Record<string, ProviderStateInfo>;
-              };
-
-              if (mySeq !== requestSeqRef.current) return;
-
-              if (evt.type === 'provider' && evt.provider) {
-                const hydrated = hydrateMediaList(
-                  (evt.items || []) as Parameters<typeof hydrateMediaList>[0],
-                  CAST_DIRECTORY,
-                  STREAM_DOMAINS
-                );
-                latestProviders = {
-                  ...latestProviders,
-                  [evt.provider]: {
-                    status: evt.status || 'ok',
-                    count: hydrated.length,
-                    latencyMs: evt.latencyMs,
-                    message: evt.message,
-                  },
-                };
-                setProviders((prev) => ({ ...prev, ...latestProviders }));
-                setRemoteMedia(hydrated);
-                setRemoteTotal(Number(evt.totalSoFar ?? hydrated.length));
-              } else if (evt.type === 'done') {
-                const hydrated = hydrateMediaList(
-                  (evt.items || []) as Parameters<typeof hydrateMediaList>[0],
-                  CAST_DIRECTORY,
-                  STREAM_DOMAINS
-                );
-                const finalProviders = evt.providers || latestProviders;
-                setProviders(finalProviders);
-                setRemoteMedia(hydrated);
-                setRemoteTotal(Number(evt.total || hydrated.length));
-                setRemotePage(Number(evt.page || 1));
-                setHasMore(Boolean(evt.hasMore));
-                trackSearchQuery(debouncedQuery, Number(evt.total || hydrated.length));
-                if (clientCacheRef.current.size >= 25) clientCacheRef.current.clear();
-                clientCacheRef.current.set(cacheKey, {
-                  items: hydrated,
-                  total: Number(evt.total || hydrated.length),
-                  hasMore: Boolean(evt.hasMore),
-                  providers: finalProviders,
-                  cachedAt: Date.now(),
-                });
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (mySeq !== requestSeqRef.current) {
+              try {
+                await reader.cancel();
+              } catch {
+                // Ignore cancel error
               }
-            } catch {
-              // Ignore malformed partial chunk
+              return;
+            }
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+              const trimmed = line.trim();
+              if (!trimmed) continue;
+              try {
+                const evt = JSON.parse(trimmed) as {
+                  type: 'provider' | 'done';
+                  provider?: string;
+                  status?: ProviderStateInfo['status'];
+                  message?: string;
+                  latencyMs?: number;
+                  items?: unknown[];
+                  totalSoFar?: number;
+                  total?: number;
+                  page?: number;
+                  hasMore?: boolean;
+                  providers?: Record<string, ProviderStateInfo>;
+                };
+
+                if (mySeq !== requestSeqRef.current) return;
+
+                if (evt.type === 'provider' && evt.provider) {
+                  const hydrated = hydrateMediaList(
+                    (evt.items || []) as Parameters<typeof hydrateMediaList>[0],
+                    CAST_DIRECTORY,
+                    STREAM_DOMAINS
+                  );
+                  latestProviders = {
+                    ...latestProviders,
+                    [evt.provider]: {
+                      status: evt.status || 'ok',
+                      count: hydrated.length,
+                      latencyMs: evt.latencyMs,
+                      message: evt.message,
+                    },
+                  };
+                  setProviders((prev) => ({ ...prev, ...latestProviders }));
+                  setRemoteMedia(hydrated);
+                  setRemoteTotal(Number(evt.totalSoFar ?? hydrated.length));
+                } else if (evt.type === 'done') {
+                  const hydrated = hydrateMediaList(
+                    (evt.items || []) as Parameters<typeof hydrateMediaList>[0],
+                    CAST_DIRECTORY,
+                    STREAM_DOMAINS
+                  );
+                  const finalProviders = evt.providers || latestProviders;
+                  setProviders(finalProviders);
+                  setRemoteMedia(hydrated);
+                  setRemoteTotal(Number(evt.total || hydrated.length));
+                  setRemotePage(Number(evt.page || 1));
+                  setHasMore(Boolean(evt.hasMore));
+                  trackSearchQuery(debouncedQuery, Number(evt.total || hydrated.length));
+                  if (clientCacheRef.current.size >= 25) clientCacheRef.current.clear();
+                  clientCacheRef.current.set(cacheKey, {
+                    items: hydrated,
+                    total: Number(evt.total || hydrated.length),
+                    hasMore: Boolean(evt.hasMore),
+                    providers: finalProviders,
+                    cachedAt: Date.now(),
+                  });
+                }
+              } catch {
+                // Ignore malformed partial chunk
+              }
             }
           }
+        } finally {
+          window.clearTimeout(searchTimeoutId);
+          if (signal) signal.removeEventListener('abort', onParentAbort);
         }
       } catch (err) {
         if ((err as Error)?.name === 'AbortError') return;
