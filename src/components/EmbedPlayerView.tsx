@@ -255,6 +255,7 @@ export const EmbedPlayerView: React.FC = () => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
   const [episodesOpen, setEpisodesOpen] = useState(false);
+  const [embedDrawerSeason, setEmbedDrawerSeason] = useState<number>(0);
   const [audioMenuOpen, setAudioMenuOpen] = useState(false);
   const [ccMenuOpen, setCcMenuOpen] = useState(false);
   const [subtitleLang, setSubtitleLang] = useState<SubtitlePref>('off');
@@ -731,7 +732,7 @@ export const EmbedPlayerView: React.FC = () => {
             video.currentTime = pendingResume;
           }
           resumeTargetRef.current = null;
-          if (routeInfo.autoplay || isPlayingRef.current) {
+          if (effectiveAutoplay || isPlayingRef.current) {
             tryAutoPlay();
           }
         });
@@ -1604,46 +1605,80 @@ export const EmbedPlayerView: React.FC = () => {
       )}
 
       {/* Episode Drawer */}
-      {episodesOpen && episodes.length > 0 && (
-        <div className="absolute right-0 top-0 bottom-0 z-30 w-72 max-w-full bg-[#101016]/96 backdrop-blur-xl border-l border-white/12 flex flex-col">
-          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-            <p className="font-display text-sm font-bold">Episodes ({episodes.length})</p>
-            <button
-              type="button"
-              onClick={() => setEpisodesOpen(false)}
-              className="flex h-8 w-8 items-center justify-center rounded text-zinc-400 hover:text-white"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            {episodes.map((ep) => {
-              const active = ep.id === activeEpisode?.id;
-              return (
-                <button
-                  key={ep.id}
-                  type="button"
-                  onClick={() => {
-                    resumeTargetRef.current = null;
-                    setCurrentTime(0);
-                    setActiveEpisodeId(ep.id);
-                    setEpisodesOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${
-                    active
-                      ? 'bg-[#F41E83] text-white font-semibold'
-                      : 'text-zinc-300 hover:bg-white/10'
-                  }`}
+      {episodesOpen && episodes.length > 0 && (() => {
+        const seasons = Array.from(
+          new Set(episodes.map((e) => Number(e.season || 1)))
+        ).sort((a, b) => a - b);
+        const currentSeason =
+          embedDrawerSeason > 0 && seasons.includes(embedDrawerSeason)
+            ? embedDrawerSeason
+            : Number(activeEpisode?.season || seasons[0] || 1);
+        const visibleEps =
+          seasons.length > 1
+            ? episodes.filter((e) => Number(e.season || 1) === currentSeason)
+            : episodes;
+        return (
+          <div className="absolute right-0 top-0 bottom-0 z-30 w-72 max-w-full bg-[#101016]/96 backdrop-blur-xl border-l border-white/12 flex flex-col">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 gap-2">
+              <p className="font-display text-sm font-bold whitespace-nowrap">
+                Episodes ({visibleEps.length})
+              </p>
+              {seasons.length > 1 && (
+                <select
+                  value={currentSeason}
+                  onChange={(e) => setEmbedDrawerSeason(Number(e.target.value) || seasons[0])}
+                  aria-label="Select Season"
+                  className="rounded-md border border-white/15 bg-[#1B1B27] px-2 py-1 text-[11px] font-bold text-white outline-none focus:border-[#F41E83]"
                 >
-                  <span className="truncate">
-                    Ep {ep.number}. {ep.titleEn}
-                  </span>
-                </button>
-              );
-            })}
+                  {seasons.map((sNum) => (
+                    <option key={sNum} value={sNum}>
+                      Season {sNum}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                type="button"
+                onClick={() => setEpisodesOpen(false)}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-zinc-400 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 space-y-1">
+              {visibleEps.map((ep) => {
+                const active = ep.id === activeEpisode?.id;
+                const sNum = Number(ep.season || 1);
+                return (
+                  <button
+                    key={ep.id}
+                    type="button"
+                    onClick={() => {
+                      resumeTargetRef.current = null;
+                      setCurrentTime(0);
+                      setHasUserInitiatedPlay(true);
+                      setIsPlaying(true);
+                      isPlayingRef.current = true;
+                      setActiveEpisodeId(ep.id);
+                      setEpisodesOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                      active
+                        ? 'text-white font-semibold'
+                        : 'text-zinc-300 hover:bg-white/10'
+                    }`}
+                    style={active ? { backgroundColor: accentHex } : undefined}
+                  >
+                    <span className="truncate">
+                      {seasons.length > 1 ? `S${sNum}E${ep.number}` : `Ep ${ep.number}`}. {ep.titleEn}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
         </>
       )}
     </div>

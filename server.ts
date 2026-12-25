@@ -2018,6 +2018,9 @@ async function startServer() {
       if (isManifest) {
         const text = await upstream.text();
         const base = upstream.url || safeUrl.href;
+        const useAbs = String(req.query.abs || '') === '1';
+        const proxyPrefix = useAbs ? `${getBaseUrl(req)}/api/stream-proxy` : '/api/stream-proxy';
+        const absSuffix = useAbs ? '&abs=1' : '';
         const rewritten = text
           .split('\n')
           .map((line) => {
@@ -2027,7 +2030,7 @@ async function startServer() {
               return line.replace(/URI="([^"]+)"/g, (_m, uri) => {
                 try {
                   const abs = new URL(uri, base).href;
-                  return `URI="/api/stream-proxy?url=${encodeURIComponent(abs)}"`;
+                  return `URI="${proxyPrefix}?url=${encodeURIComponent(abs)}${absSuffix}"`;
                 } catch {
                   return `URI="${uri}"`;
                 }
@@ -2035,7 +2038,7 @@ async function startServer() {
             }
             try {
               const abs = new URL(trimmed, base).href;
-              return `/api/stream-proxy?url=${encodeURIComponent(abs)}`;
+              return `${proxyPrefix}?url=${encodeURIComponent(abs)}${absSuffix}`;
             } catch {
               return line;
             }
@@ -6181,7 +6184,101 @@ async function startServer() {
   });
 
   // --- Embeddable Player Metadata & oEmbed Discovery API ---
+  const upscaleTmdbForEmbed = (raw?: string | null, size = 'w1280'): string | null => {
+    const clean = String(raw || '').trim();
+    if (!clean) return null;
+    if (/image\.tmdb\.org\/t\/p\//i.test(clean)) {
+      return clean.replace(/\/t\/p\/(w\d+|original)\//i, `/t/p/${size}/`);
+    }
+    return clean;
+  };
+
+  app.options('/api/embed/:token', (_req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.status(204).end();
+  });
+
+  app.options('/api/embed-lookup', (_req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.status(204).end();
+  });
+
+  app.get('/api/embed-lookup', async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+    const origin = getBaseUrl(req);
+    const rawTitle = String(req.query.title || '').trim();
+    const rawId = String(req.query.watchId || req.query.id || '').trim();
+    const { media } = loadCatalogData();
+
+    let found = rawId ? findMediaByDeepLinkToken(media, rawId) : undefined;
+    if (!found && rawTitle) {
+      const stripSeason = (s: string) =>
+        s
+          .toLowerCase()
+          .replace(/\bseason\s*\d+(\s*-\s*\d+)?\b/gi, '')
+          .replace(/\bs\d+\s*e?\d*\b/gi, '')
+          .replace(/[^\p{L}\p{N}]+/gu, ' ')
+          .trim();
+      const targetExact = rawTitle.toLowerCase().trim();
+      const targetClean = stripSeason(rawTitle);
+      found =
+        media.find((m) => (m.title || '').toLowerCase().trim() === targetExact) ||
+        media.find((m) => (m.originalTitle || '').toLowerCase().trim() === targetExact) ||
+        (targetClean
+          ? media.find((m) => stripSeason(m.title || '') === targetClean) ||
+            media.find((m) => stripSeason(m.originalTitle || '') === targetClean) ||
+            media.find((m) => stripSeason(m.title || '').includes(targetClean) || (targetClean.length >= 4 && targetClean.includes(stripSeason(m.title || ''))))
+          : undefined);
+    }
+
+    if (!found) {
+      res.setHeader('Cache-Control', 'public, max-age=30');
+      res.status(404).json({ error: 'Media item not found' });
+      return;
+    }
+
+    const superVip = await isRequestSuperVip(req);
+    const safeItem = superVip ? { ...found, appOnly: false } : sanitizeAppOnlyForWeb(found);
+    res.setHeader('Cache-Control', superVip ? 'no-store, private' : 'public, max-age=60');
+    res.json({
+      provider: 'NeliPlay',
+      watchId: found.watchId,
+      contentId: found.contentId,
+      embedUrl: `${origin}/embed/${found.watchId}`,
+      watchUrl: `${origin}/watch/${found.watchId}?s=${found.shareId}`,
+      metadata: {
+        title: found.title,
+        year: found.year,
+        rating: found.rating,
+        genres: found.genres,
+        poster: upscaleTmdbForEmbed(found.image || found.providerPoster, 'w500'),
+        backdrop: upscaleTmdbForEmbed(found.backdropImage || found.image || found.providerPoster, 'w1280'),
+        videoAspectRatio: found.videoAspectRatio || '16:9',
+        totalEpisodes: found.episodes?.length || found.totalEpisodes || 1,
+      },
+      episodes: Array.isArray(safeItem.episodes)
+        ? safeItem.episodes.map((ep, idx) => ({
+            id: ep.id || `s${ep.season || 1}e${ep.number || idx + 1}`,
+            season: Number(ep.season || 1),
+            num: Number(ep.number || idx + 1),
+            title: (ep.titleEn || ep.titleSw || `Episode ${ep.number || idx + 1}`).trim(),
+            duration: ep.durationMinutes > 0 ? `${ep.durationMinutes} min` : undefined,
+            streamUrl: ep.streamUrl || `${origin}/embed/${found.watchId}?autoplay=1&ep=${encodeURIComponent(ep.id)}`,
+            embedUrl: `${origin}/embed/${found.watchId}?autoplay=1&ep=${encodeURIComponent(ep.id)}`,
+            poster: upscaleTmdbForEmbed(ep.posterImage || found.backdropImage || found.image, 'w780') || undefined,
+          }))
+        : [],
+    });
+  });
+
   app.get('/api/embed/:token', async (req, res) => {
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
     const origin = getBaseUrl(req);
     const rawToken = String(req.params.token || '').trim();
     const isLive = String(req.query.type || '').toLowerCase() === 'live' || rawToken.toLowerCase().startsWith('live-');
@@ -6241,9 +6338,7 @@ async function startServer() {
     const embedUrl = `${origin}/embed/${found.watchId}`;
     const watchUrl = `${origin}/watch/${found.watchId}?s=${found.shareId}`;
     const superVip = await isRequestSuperVip(req);
-    if (superVip) {
-      res.set('Cache-Control', 'no-store, private');
-    }
+    res.set('Cache-Control', superVip ? 'no-store, private' : 'public, max-age=60');
     res.json({
       type: found.contentType || found.kind,
       provider: 'NeliPlay',
@@ -6270,8 +6365,8 @@ async function startServer() {
         synopsisEn: found.synopsisEn,
         synopsisSw: found.synopsisSw || found.synopsisEn,
         actorNames: found.actorNames || [],
-        poster: found.image || null,
-        backdrop: found.backdropImage || found.image || null,
+        poster: upscaleTmdbForEmbed(found.image, 'w500'),
+        backdrop: upscaleTmdbForEmbed(found.backdropImage || found.image, 'w1280'),
         videoAspectRatio: found.videoAspectRatio || '16:9',
         totalEpisodes: found.episodes?.length || found.totalEpisodes || 1,
         source: 'NeliPlay',

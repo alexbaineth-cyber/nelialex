@@ -79,6 +79,14 @@ function toAbsoluteUrl(rawUrl?: string | null): string {
   return `${LIVE_APP_URL}${clean.startsWith('/') ? '' : '/'}${clean}`;
 }
 
+function upscaleTmdbImage(rawUrl: string, size: 'w500' | 'w780' | 'w1280'): string {
+  if (!rawUrl) return '';
+  if (/image\.tmdb\.org\/t\/p\//i.test(rawUrl)) {
+    return rawUrl.replace(/\/t\/p\/(w\d+|original)\//i, `/t/p/${size}/`);
+  }
+  return rawUrl;
+}
+
 function isSeriesItem(item: MediaItem): boolean {
   return (
     item.kind === 'series' ||
@@ -113,16 +121,20 @@ function buildPostTitle(item: MediaItem): string {
   return `${rawTitle} Season ${seasonNum}`;
 }
 
-function toSlug(value: string): string {
-  return (
-    String(value || 'movie')
-      .toLowerCase()
-      .normalize('NFKD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 56) || 'movie'
-  );
+function toSlug(value: string, fallbackId?: string): string {
+  const clean = String(value || '')
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 56);
+  if (clean && !/^season-\d+(-\d+)?$/.test(clean)) return clean;
+  const suffix = String(fallbackId || 'movie')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '')
+    .slice(-10);
+  return clean ? `${clean}-${suffix || 'item'}` : `title-${suffix || 'item'}`;
 }
 
 function toBloggerNumericPostId(rawId: string, usedIds: Set<string>): string {
@@ -267,7 +279,7 @@ function buildEpisodesManifest(item: MediaItem, options: ExportOptions): ExportE
       streamUrl: activeUrl,
       streamKind: classifyStreamKind(activeUrl),
       embedUrl,
-      poster: ep.posterImage ? toAbsoluteUrl(ep.posterImage) : undefined,
+      poster: ep.posterImage ? upscaleTmdbImage(toAbsoluteUrl(ep.posterImage), 'w780') : undefined,
     };
   });
 }
@@ -278,8 +290,14 @@ function safeJsonForHtmlScript(value: unknown): string {
 
 function buildPostHtml(item: MediaItem, options: ExportOptions): string {
   const displayTitle = buildPostTitle(item);
-  const posterUrl = toAbsoluteUrl(item.image || item.providerPoster || item.backdropImage);
-  const backdropUrl = toAbsoluteUrl(item.backdropImage || item.image || item.providerPoster);
+  const posterUrl = upscaleTmdbImage(
+    toAbsoluteUrl(item.image || item.providerPoster || item.backdropImage),
+    'w500'
+  );
+  const backdropUrl = upscaleTmdbImage(
+    toAbsoluteUrl(item.backdropImage || item.image || item.providerPoster),
+    'w1280'
+  );
   const coverUrl = options.thumbType === '16:9' ? backdropUrl : posterUrl;
   const seriesFlag = isSeriesItem(item);
   const episodesManifest = buildEpisodesManifest(item, options);
@@ -295,29 +313,34 @@ function buildPostHtml(item: MediaItem, options: ExportOptions): string {
     Boolean(directProviderUrl);
   const directKind = useDirectPlayer ? classifyStreamKind(directProviderUrl) : 'iframe';
 
-  const watchUrl = `${LIVE_APP_URL}/watch/${encodeURIComponent(item.watchId || item.id)}`;
+  const watchIdValue = item.watchId || item.id;
+  const watchUrl = `${LIVE_APP_URL}/watch/${encodeURIComponent(watchIdValue)}`;
   const synopsis = (item.synopsisEn || item.synopsisSw || '').trim();
   const genres = Array.from(new Set((item.genres || []).filter(Boolean)));
   const safeTitleAttr = escapeHtmlAttr(displayTitle);
 
   const parts: string[] = [];
 
-  // Hidden feed-only cover thumbnail + real backdrop/poster metadata used by homepage hero slider
+  // Hidden feed-only cover thumbnail + real HD TMDB backdrop/poster & watchId metadata used by Blogger hero slider and player hydration
   if (coverUrl) {
     parts.push(
-      `<div class="neliplay-thumb-cover" data-kind="${seriesFlag ? 'series' : 'movie'}" data-title="${safeTitleAttr}" data-poster="${escapeHtmlAttr(posterUrl)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-year="${escapeHtmlAttr(String(item.year || ''))}" data-rating="${escapeHtmlAttr(item.rating ? item.rating.toFixed(1) : '')}" data-watch-url="${escapeHtmlAttr(watchUrl)}" style="display:none;overflow:hidden;height:0;width:0;max-height:0;max-width:0;opacity:0;"><img src="${escapeHtmlAttr(coverUrl)}" alt="${safeTitleAttr}" style="display:none;width:0;height:0;" /></div>`
+      `<div class="neliplay-thumb-cover" data-kind="${seriesFlag ? 'series' : 'movie'}" data-title="${safeTitleAttr}" data-watch-id="${escapeHtmlAttr(watchIdValue)}" data-tmdb-id="${escapeHtmlAttr(item.tmdbId ? String(item.tmdbId) : '')}" data-poster="${escapeHtmlAttr(posterUrl)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-year="${escapeHtmlAttr(String(item.year || ''))}" data-rating="${escapeHtmlAttr(item.rating ? item.rating.toFixed(1) : '')}" data-watch-url="${escapeHtmlAttr(watchUrl)}" style="display:none;overflow:hidden;height:0;width:0;max-height:0;max-width:0;opacity:0;"><img src="${escapeHtmlAttr(coverUrl)}" alt="${safeTitleAttr}" style="display:none;width:0;height:0;" /></div>`
     );
   }
 
-  // Player Markup: Direct Provider (raw .m3u8/.mp4/iframe) OR NeliPlay Embed iframe
+  const safeFallbackEmbed = escapeHtmlAttr(
+    primaryEmbedUrl || `${LIVE_APP_URL}/embed/${encodeURIComponent(watchIdValue)}?autoplay=1`
+  );
+
+  // Player Markup: Direct Provider (raw .m3u8/.mp4/iframe) OR NeliPlay Embed iframe (with automatic fallback)
   if (useDirectPlayer && (directKind === 'hls' || directKind === 'video')) {
     parts.push(
-      `<div class="np-direct-player" data-kind="${directKind}" data-src="${escapeHtmlAttr(directProviderUrl)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><video autoplay="autoplay" muted="muted" controls="controls" playsinline="playsinline" preload="auto" poster="${escapeHtmlAttr(backdropUrl)}" src="${escapeHtmlAttr(directKind === 'video' ? directProviderUrl : '')}" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;"></video></div>`
+      `<div class="np-direct-player" data-kind="${directKind}" data-src="${escapeHtmlAttr(directProviderUrl)}" data-embed-url="${safeFallbackEmbed}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><video autoplay="autoplay" muted="muted" controls="controls" playsinline="playsinline" preload="auto" poster="${escapeHtmlAttr(backdropUrl)}" src="${escapeHtmlAttr(directKind === 'video' ? directProviderUrl : '')}" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;"></video></div>`
     );
   } else {
     const iframeSrc = useDirectPlayer ? directProviderUrl : primaryEmbedUrl;
     parts.push(
-      `<div class="np-direct-player" data-kind="iframe" data-src="${escapeHtmlAttr(iframeSrc)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${escapeHtmlAttr(iframeSrc)}" title="${safeTitleAttr}" width="100%" height="480" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></div>`
+      `<div class="np-direct-player" data-kind="iframe" data-src="${escapeHtmlAttr(iframeSrc)}" data-embed-url="${safeFallbackEmbed}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><iframe src="${escapeHtmlAttr(iframeSrc)}" title="${safeTitleAttr}" width="100%" height="480" style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;" frameborder="0" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen="true"></iframe></div>`
     );
   }
 
@@ -474,7 +497,7 @@ function buildBloggerAtomFeed(items: MediaItem[], options: ExportOptions): strin
       const pubDate = new Date(pubMs);
       const yyyy = pubDate.getUTCFullYear();
       const mm = String(pubDate.getUTCMonth() + 1).padStart(2, '0');
-      const baseSlug = toSlug(displayTitle);
+      const baseSlug = toSlug(displayTitle, item.watchId || item.id);
       let filename = `/${yyyy}/${mm}/${baseSlug}.html`;
       let suffix = 2;
       while (usedFilenames.has(filename)) {
@@ -707,7 +730,7 @@ export const BloggerXmlExporterCard: React.FC<BloggerXmlExporterCardProps> = ({ 
       String(previewItem.id || previewItem.watchId || previewItem.contentId || 'movie'),
       new Set<string>()
     );
-    const slug = toSlug(buildPostTitle(previewItem));
+    const slug = toSlug(buildPostTitle(previewItem), previewItem.watchId || previewItem.id);
     const yr = new Date().getUTCFullYear();
     const mo = String(new Date().getUTCMonth() + 1).padStart(2, '0');
     return buildEntryXml(
