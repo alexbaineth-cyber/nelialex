@@ -183,7 +183,7 @@ function resolveDirectEmbedUrl(rawUrl?: string, bunnyLibraryId?: string, bunnyVi
   if (bunnyLibraryId && bunnyVideoId) {
     return `https://iframe.mediadelivery.net/embed/${encodeURIComponent(
       bunnyLibraryId
-    )}/${encodeURIComponent(bunnyVideoId)}`;
+    )}/${encodeURIComponent(bunnyVideoId)}?autoplay=true&preload=true`;
   }
   const raw = (rawUrl || '').trim();
   if (!raw) return null;
@@ -193,22 +193,23 @@ function resolveDirectEmbedUrl(rawUrl?: string, bunnyLibraryId?: string, bunnyVi
     const pathLower = parsed.pathname.toLowerCase();
     if (host.includes('youtube.com') || host.includes('youtube-nocookie.com')) {
       const v = parsed.searchParams.get('v');
-      if (v) return `https://www.youtube.com/embed/${encodeURIComponent(v)}?rel=0`;
+      if (v) return `https://www.youtube.com/embed/${encodeURIComponent(v)}?autoplay=1&rel=0`;
       if (pathLower.startsWith('/embed/') || pathLower.startsWith('/shorts/')) {
         const vidId = pathLower.split('/').filter(Boolean)[1];
-        if (vidId) return `https://www.youtube.com/embed/${encodeURIComponent(vidId)}?rel=0`;
+        if (vidId) return `https://www.youtube.com/embed/${encodeURIComponent(vidId)}?autoplay=1&rel=0`;
       }
     }
     if (host === 'youtu.be') {
       const id = parsed.pathname.replace(/^\/+/, '').split('/')[0];
-      if (id) return `https://www.youtube.com/embed/${encodeURIComponent(id)}?rel=0`;
+      if (id) return `https://www.youtube.com/embed/${encodeURIComponent(id)}?autoplay=1&rel=0`;
     }
     if (host.includes('vimeo.com')) {
       const id = parsed.pathname.split('/').filter(Boolean).pop();
-      if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}`;
+      if (id && /^\d+$/.test(id)) return `https://player.vimeo.com/video/${id}?autoplay=1`;
     }
     if (host.includes('iframe.mediadelivery.net')) {
-      return raw.replace('/play/', '/embed/');
+      const sep = raw.includes('?') ? '&' : '?';
+      return raw.replace('/play/', '/embed/') + `${sep}autoplay=true&preload=true`;
     }
     return raw;
   } catch {
@@ -235,7 +236,7 @@ function buildEmbedUrl(
   const token = encodeURIComponent(item.watchId || item.id);
   const thumbParam = thumbType === '16:9' ? '16x9' : '9x16';
   const epParam = episode ? `&ep=${encodeURIComponent(episode.id)}` : '';
-  return `${LIVE_APP_URL}/embed/${token}?thumb=${thumbParam}${epParam}`;
+  return `${LIVE_APP_URL}/embed/${token}?thumb=${thumbParam}&autoplay=1${epParam}`;
 }
 
 function buildEpisodesManifest(item: MediaItem, options: ExportOptions): ExportEpisodeEntry[] {
@@ -251,7 +252,7 @@ function buildEpisodesManifest(item: MediaItem, options: ExportOptions): ExportE
     const embedUrl = buildEmbedUrl(item, options.embedMode, options.thumbType, ep) ||
       `${LIVE_APP_URL}/embed/${encodeURIComponent(item.watchId || item.id)}?thumb=${
         options.thumbType === '16:9' ? '16x9' : '9x16'
-      }&ep=${encodeURIComponent(ep.id)}`;
+      }&autoplay=1&ep=${encodeURIComponent(ep.id)}`;
     const activeUrl =
       options.embedMode === 'direct_provider' || options.embedMode === 'direct_or_neliplay'
         ? directUrl || embedUrl
@@ -311,7 +312,7 @@ function buildPostHtml(item: MediaItem, options: ExportOptions): string {
   // Player Markup: Direct Provider (raw .m3u8/.mp4/iframe) OR NeliPlay Embed iframe
   if (useDirectPlayer && (directKind === 'hls' || directKind === 'video')) {
     parts.push(
-      `<div class="np-direct-player" data-kind="${directKind}" data-src="${escapeHtmlAttr(directProviderUrl)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><video controls="controls" playsinline="playsinline" preload="metadata" poster="${escapeHtmlAttr(backdropUrl)}" src="${escapeHtmlAttr(directKind === 'video' ? directProviderUrl : '')}" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;"></video></div>`
+      `<div class="np-direct-player" data-kind="${directKind}" data-src="${escapeHtmlAttr(directProviderUrl)}" data-backdrop="${escapeHtmlAttr(backdropUrl)}" data-title="${safeTitleAttr}" style="position:relative;display:block;width:100%;padding-bottom:56.25%;height:0;overflow:hidden;background:#000;border-radius:10px;"><video autoplay="autoplay" muted="muted" controls="controls" playsinline="playsinline" preload="auto" poster="${escapeHtmlAttr(backdropUrl)}" src="${escapeHtmlAttr(directKind === 'video' ? directProviderUrl : '')}" style="position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;background:#000;"></video></div>`
     );
   } else {
     const iframeSrc = useDirectPlayer ? directProviderUrl : primaryEmbedUrl;

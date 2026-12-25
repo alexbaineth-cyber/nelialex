@@ -188,11 +188,12 @@ export const EmbedPlayerView: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     const liveMatch = pathname.match(/^\/embed\/live\/([^/]+)$/i);
     const mediaMatch = pathname.match(/^\/embed\/([^/]+)$/i);
+    const apParam = params.get('autoplay');
     return {
       isLive: Boolean(liveMatch) || params.get('type') === 'live',
       token: liveMatch?.[1] || mediaMatch?.[1] || params.get('watch') || params.get('id') || '',
       epParam: params.get('ep') || undefined,
-      autoplay: params.get('autoplay') === '1' || params.get('autoplay') === 'true',
+      autoplay: apParam === '0' || apParam === 'false' ? false : true,
     };
   }, []);
 
@@ -209,7 +210,7 @@ export const EmbedPlayerView: React.FC = () => {
   const hlsRef = useRef<Hls | null>(null);
 
   const [isPlaying, setIsPlaying] = useState(routeInfo.autoplay);
-  const [isMuted, setIsMuted] = useState(routeInfo.autoplay);
+  const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [durationSec, setDurationSec] = useState(0);
   const [isBuffering, setIsBuffering] = useState(true);
@@ -632,6 +633,21 @@ export const EmbedPlayerView: React.FC = () => {
         ? resumeTargetRef.current.time
         : undefined;
 
+    const tryAutoPlay = () => {
+      video.play().then(() => {
+        setIsPlaying(true);
+      }).catch(() => {
+        // Browser blocked unmuted autoplay — retry muted so content always autostarts smoothly
+        video.muted = true;
+        setIsMuted(true);
+        video.play().then(() => {
+          setIsPlaying(true);
+        }).catch(() => {
+          setIsPlaying(false);
+        });
+      });
+    };
+
     if (resolvedStream.kind === 'hls') {
       if (Hls.isSupported()) {
         const hls = new Hls({
@@ -649,9 +665,7 @@ export const EmbedPlayerView: React.FC = () => {
           }
           resumeTargetRef.current = null;
           if (routeInfo.autoplay || isPlayingRef.current) {
-            video.play().catch(() => {
-              setIsPlaying(false);
-            });
+            tryAutoPlay();
           }
         });
         hls.on(Hls.Events.ERROR, (_evt, data) => {
@@ -674,17 +688,13 @@ export const EmbedPlayerView: React.FC = () => {
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = srcUrl;
         if (routeInfo.autoplay || isPlayingRef.current) {
-          video.play().catch(() => {
-            setIsPlaying(false);
-          });
+          tryAutoPlay();
         }
       }
     } else {
       video.src = srcUrl;
       if (routeInfo.autoplay || isPlayingRef.current) {
-        video.play().catch(() => {
-          setIsPlaying(false);
-        });
+        tryAutoPlay();
       }
     }
 
@@ -1197,6 +1207,29 @@ export const EmbedPlayerView: React.FC = () => {
                 }`}
               />
             </span>
+          </button>
+        )}
+
+      {/* Subtle Unmute Pill when browser required muted autoplay */}
+      {resolvedStream &&
+        resolvedStream.kind !== 'iframe' &&
+        isPlaying &&
+        isMuted &&
+        !streamError && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsMuted(false);
+              if (videoRef.current) {
+                videoRef.current.muted = false;
+                videoRef.current.play().catch(() => {});
+              }
+            }}
+            className="absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-black/75 hover:bg-[#F41E83] border border-white/25 px-3 py-1.5 text-[11px] font-bold text-white backdrop-blur-sm transition-colors shadow-lg"
+          >
+            <VolumeX className="h-3.5 w-3.5" />
+            <span>Tap for Sound</span>
           </button>
         )}
 

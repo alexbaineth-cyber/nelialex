@@ -53,7 +53,7 @@ export const ShareTitleModal: React.FC<ShareTitleModalProps> = ({
 
   const shareUrl = `${origin}/watch/${encodeURIComponent(item.watchId)}?s=${encodeURIComponent(item.shareId)}`;
   const embedThumbParam = embedThumbType === '16:9' ? '16x9' : '9x16';
-  const embedSrcUrl = `${origin}/embed/${encodeURIComponent(item.watchId)}?thumb=${embedThumbParam}`;
+  const embedSrcUrl = `${origin}/embed/${encodeURIComponent(item.watchId)}?thumb=${embedThumbParam}&autoplay=1`;
 
   const embedThumbUrl = useMemo(() => {
     const rawThumb =
