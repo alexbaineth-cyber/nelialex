@@ -1220,26 +1220,46 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
 .np-player-stage-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
+  height: 0;
+  padding-top: 56.25%;
   background: #000000;
   overflow: hidden;
 }
 .np-player-stage {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
   height: 100%;
+  overflow: hidden;
 }
+.np-player-stage > iframe,
+.np-player-stage > video,
+.np-player-stage > embed,
+.np-player-stage > object,
 .np-player-stage iframe,
-.np-player-stage video,
-.np-player-stage embed,
-.np-player-stage object {
+.np-player-stage video {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
   width: 100% !important;
   height: 100% !important;
+  min-width: 100% !important;
+  min-height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
   border: 0 !important;
-  display: block;
-  background: #000000;
+  transform: none !important;
+  display: block !important;
+  background: #000000 !important;
 }
+.np-player-stage video { object-fit: contain; }
 .np-player-fallback {
   width: 100%; height: 100%;
   display: flex; align-items: center; justify-content: center;
@@ -1989,7 +2009,9 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
 }
 .np-player-stage-wrap.is-vertical-short {
   max-width: 390px;
-  aspect-ratio: 9 / 16;
+  width: 100%;
+  height: 0;
+  padding-top: 177.78%;
   margin: 0 auto;
 }
 .np-top-btn {
@@ -2015,7 +2037,9 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
 .np-top-btn:hover { background: var(--accent-hover); }
 @media (max-width: 767px) {
   .np-quick-strip { padding: 0 12px; margin-top: 10px; }
-  .np-player-stage-wrap.is-vertical-short { max-width: 100%; }
+  .np-player-card { width: 100%; max-width: 100%; }
+  .np-player-stage-wrap { width: 100%; max-width: 100%; height: 0; padding-top: 56.25%; }
+  .np-player-stage-wrap.is-vertical-short { max-width: 100%; width: 100%; padding-top: 177.78%; }
   .np-top-btn { right: 12px; bottom: 16px; width: 38px; height: 38px; }
 }
 ]]></b:skin>
@@ -3410,37 +3434,135 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
     }
   });
 
-  /* ---------- 8. Endless Infinite Scroll Grid ---------- */
+  /* ---------- 8. Endless Infinite Scroll Grid + Exact Scroll Position Restore on Back ---------- */
   var movieGrid = document.getElementById('np-movie-grid');
   var sentinel = document.getElementById('np-infinite-sentinel');
   var isLoadingMore = false;
+  var SCROLL_STORE_PREFIX = 'np_scroll_pos_v1:';
+  var scrollKey = SCROLL_STORE_PREFIX + window.location.pathname + window.location.search;
+  var isListPage = Boolean(movieGrid || document.getElementById('np-rows-wrap'));
+
+  function saveListScrollState() {
+    if (!isListPage) return;
+    try {
+      var y = window.scrollY || window.pageYOffset || document.documentElement.scrollTop || 0;
+      var count = movieGrid ? movieGrid.querySelectorAll('.movie-card').length : 0;
+      sessionStorage.setItem(scrollKey, JSON.stringify({ y: Math.round(y), cards: count, ts: Date.now() }));
+    } catch (e) {}
+  }
+
   function loadMorePosts() {
     var btn = document.getElementById('np-load-more');
-    if (!btn || !movieGrid || isLoadingMore) return;
+    if (!btn || !movieGrid || isLoadingMore) return Promise.resolve(false);
     var nextUrl = btn.getAttribute('data-next-url');
-    if (!nextUrl) return;
+    if (!nextUrl) return Promise.resolve(false);
     isLoadingMore = true;
     btn.innerHTML = '<span class="np-spinner"></span><span>Loading more...</span>';
-    fetch(nextUrl)
+    return fetch(nextUrl)
       .then(function (r) { return r.text(); })
       .then(function (html) {
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var newCards = doc.querySelectorAll('#np-movie-grid .movie-card');
         Array.prototype.forEach.call(newCards, function (c) { movieGrid.appendChild(document.importNode(c, true)); });
         var nextBtn = doc.getElementById('np-load-more');
+        var hasMore = false;
         if (nextBtn && nextBtn.getAttribute('data-next-url')) {
           btn.setAttribute('data-next-url', nextBtn.getAttribute('data-next-url'));
           btn.innerHTML = '<span>Load More</span>';
+          hasMore = true;
         } else if (sentinel) {
           sentinel.innerHTML = '<span class="np-no-more">All titles loaded</span>';
         }
         isLoadingMore = false;
+        return hasMore;
       })
       .catch(function () {
         isLoadingMore = false;
         btn.innerHTML = '<span>Load More</span>';
+        return false;
       });
   }
+
+  function restoreListScrollState() {
+    if (!isListPage) return;
+    var raw = null;
+    try { raw = sessionStorage.getItem(scrollKey); } catch (e) {}
+    if (!raw) return;
+    var saved = null;
+    try { saved = JSON.parse(raw); } catch (e) {}
+    if (!saved || !saved.y || saved.y < 30 || (Date.now() - (saved.ts || 0)) > 1800000) return;
+
+    if ('scrollRestoration' in window.history) {
+      try { window.history.scrollRestoration = 'manual'; } catch (e) {}
+    }
+
+    var targetY = Number(saved.y) || 0;
+    var targetCards = Number(saved.cards) || 0;
+    var maxExtraPages = 6;
+    var applied = false;
+
+    function scrollNow() {
+      try { window.scrollTo({ top: targetY, left: 0, behavior: 'instant' }); }
+      catch (e) { window.scrollTo(0, targetY); }
+      applied = true;
+    }
+
+    function ensureCardsAndScroll(attempt) {
+      var curCards = movieGrid ? movieGrid.querySelectorAll('.movie-card').length : 0;
+      var hasBtn = Boolean(document.getElementById('np-load-more'));
+      if (movieGrid && hasBtn && targetCards > curCards && attempt < maxExtraPages) {
+        loadMorePosts().then(function (more) {
+          if (more) ensureCardsAndScroll(attempt + 1);
+          else scrollNow();
+        });
+        return;
+      }
+      scrollNow();
+    }
+
+    ensureCardsAndScroll(0);
+    setTimeout(function () { if (applied) scrollNow(); }, 350);
+    setTimeout(function () { if (applied) scrollNow(); }, 900);
+  }
+
+  var skipSaveOnLeave = false;
+  if (isListPage) {
+    document.addEventListener('click', function (e) {
+      var link = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+      if (!link) return;
+      if (link.closest('.np-logo') || link.closest('.np-nav')) {
+        skipSaveOnLeave = true;
+        try { sessionStorage.removeItem(scrollKey); } catch (err) {}
+        return;
+      }
+      if (link.closest('.movie-card') || link.closest('#np-rows-wrap') || link.closest('#np-hero') || link.closest('.np-live-results')) {
+        skipSaveOnLeave = false;
+        saveListScrollState();
+      }
+    }, true);
+    window.addEventListener('pagehide', function () {
+      if (!skipSaveOnLeave) saveListScrollState();
+    });
+    restoreListScrollState();
+    window.addEventListener('pageshow', function (ev) {
+      if (ev.persisted) {
+        skipSaveOnLeave = false;
+        restoreListScrollState();
+      }
+    });
+  }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.np-back-btn'), function (backBtn) {
+    backBtn.addEventListener('click', function (e) {
+      var ref = document.referrer || '';
+      var sameOrigin = ref && ref.indexOf(window.location.origin) === 0;
+      if (sameOrigin && window.history.length > 1) {
+        e.preventDefault();
+        window.history.back();
+      }
+    });
+  });
+
   if (movieGrid && sentinel) {
     sentinel.addEventListener('click', function (e) {
       if (e.target.closest('#np-load-more')) { e.preventDefault(); loadMorePosts(); }
@@ -3609,6 +3731,8 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
       });
     }
 
+    var FULL_BLEED_STYLE = 'position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;border:0!important;margin:0!important;padding:0!important;transform:none!important;display:block!important;background:#000!important;';
+
     if (detected === 'hls' || detected === 'video') {
       var vid = document.createElement('video');
       vid.controls = true;
@@ -3616,6 +3740,9 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
       vid.autoplay = true;
       vid.setAttribute('playsinline', 'playsinline');
       vid.setAttribute('preload', 'auto');
+      vid.setAttribute('width', '100%');
+      vid.setAttribute('height', '100%');
+      vid.style.cssText = FULL_BLEED_STYLE + 'object-fit:contain!important;';
       if (backdropUrl) vid.poster = backdropUrl;
       if (typeof onEnded === 'function') vid.addEventListener('ended', onEnded);
       vid.addEventListener('error', function () {
@@ -3659,9 +3786,13 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
     var ifr = document.createElement('iframe');
     ifr.src = ensureAutoplayParam(srcUrl);
     ifr.title = titleText || 'Video Player';
+    ifr.setAttribute('width', '100%');
+    ifr.setAttribute('height', '100%');
     ifr.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
     ifr.setAttribute('allowfullscreen', 'true');
     ifr.setAttribute('frameborder', '0');
+    ifr.setAttribute('scrolling', 'no');
+    ifr.style.cssText = FULL_BLEED_STYLE;
     stageEl.appendChild(ifr);
   }
 
@@ -3785,36 +3916,16 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
       filterEpisodesView();
     }
 
-    function playEpisode(index) {
+    function syncActiveEpisodeUI(index) {
       if (!episodes.length) return;
       if (index < 0) index = 0;
       if (index >= episodes.length) index = episodes.length - 1;
       currentEpIdx = index;
       var ep = episodes[index];
-      var src = ep.streamUrl || ep.embedUrl || '';
       var epSeason = Number(ep.season || 1);
       var epTag = 'S' + epSeason + ' E' + (ep.num || (index + 1));
 
       if (activeSeason && epSeason !== activeSeason) setSeason(epSeason);
-
-      mountStream(
-        playerStage,
-        playerWrap,
-        src,
-        ep.streamKind,
-        upscaleImgUrl(ep.poster || postBackdrop, 'w1280'),
-        baseTitle + ' ' + epTag,
-        function () {
-          if (liveAutoAdvance && currentEpIdx + 1 < episodes.length) {
-            toast('Playing next episode...');
-            playEpisode(currentEpIdx + 1);
-          } else {
-            handleSingleMovieEnded();
-          }
-        },
-        ep.embedUrl || (postWatchId ? 'https://neliplay.ai.studio/embed/' + encodeURIComponent(postWatchId) + '?autoplay=1&ep=' + encodeURIComponent(ep.id || '') : ''),
-        false
-      );
 
       if (headEpChip) {
         headEpChip.textContent = epTag + (ep.title ? ' · ' + ep.title : '');
@@ -3837,6 +3948,48 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
       }
     }
 
+    function playEpisode(index) {
+      if (!episodes.length) return;
+      if (index < 0) index = 0;
+      if (index >= episodes.length) index = episodes.length - 1;
+      var ep = episodes[index];
+      var src = ep.streamUrl || ep.embedUrl || '';
+      var epSeason = Number(ep.season || 1);
+      var epTag = 'S' + epSeason + ' E' + (ep.num || (index + 1));
+
+      syncActiveEpisodeUI(index);
+
+      var liveIfr = playerStage.querySelector('iframe');
+      var liveSrc = (liveIfr && liveIfr.getAttribute('src')) || '';
+      var isNeliLive = liveIfr && liveIfr.contentWindow && /\/embed\//i.test(liveSrc) && /neliplay\.ai\.studio|aistudio|run\.app/i.test(liveSrc);
+      var targetIsNeli = /\/embed\//i.test(src) || !src;
+      if (isNeliLive && targetIsNeli && ep.id) {
+        try {
+          liveIfr.contentWindow.postMessage({ type: 'neliplay:select-episode', episodeId: ep.id, index: index }, '*');
+          return;
+        } catch (e) {}
+      }
+
+      mountStream(
+        playerStage,
+        playerWrap,
+        src,
+        ep.streamKind,
+        upscaleImgUrl(ep.poster || postBackdrop, 'w1280'),
+        baseTitle + ' ' + epTag,
+        function () {
+          if (liveAutoAdvance && currentEpIdx + 1 < episodes.length) {
+            toast('Playing next episode...');
+            playEpisode(currentEpIdx + 1);
+          } else {
+            handleSingleMovieEnded();
+          }
+        },
+        ep.embedUrl || (postWatchId ? 'https://neliplay.ai.studio/embed/' + encodeURIComponent(postWatchId) + '?autoplay=1&ep=' + encodeURIComponent(ep.id || '') : ''),
+        false
+      );
+    }
+
     function renderEpisodesUI(autoStartFirst) {
       if (!episodes.length) return;
       var seasonsSet = {};
@@ -3846,7 +3999,8 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
         if (!seasonsSet[s]) { seasonsSet[s] = true; seasons.push(s); }
       });
       seasons.sort(function (a, b) { return a - b; });
-      activeSeason = seasons.length > 1 ? seasons[0] : 0;
+      if (currentEpIdx >= episodes.length) currentEpIdx = 0;
+      activeSeason = seasons.length > 1 ? Number((episodes[currentEpIdx] && episodes[currentEpIdx].season) || seasons[0]) : 0;
 
       if (epBar && episodes.length > 1) epBar.classList.add('show');
       if (epPanel) epPanel.classList.add('show');
@@ -3862,16 +4016,16 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
           seasonSelect.appendChild(opt);
         });
         seasonSelect.classList.toggle('show', seasons.length >= 1);
-        seasonSelect.value = String(seasons[0]);
+        seasonSelect.value = String(activeSeason || seasons[0]);
       }
 
       if (seasonTabsWrap) {
         seasonTabsWrap.innerHTML = '';
         if (seasons.length > 1) {
-          seasons.forEach(function (sNum, sIdx) {
+          seasons.forEach(function (sNum) {
             var tab = document.createElement('button');
             tab.type = 'button';
-            tab.className = 'np-season-tab' + (sIdx === 0 ? ' active' : '');
+            tab.className = 'np-season-tab' + (sNum === (activeSeason || seasons[0]) ? ' active' : '');
             tab.setAttribute('data-season', String(sNum));
             tab.textContent = 'Season ' + sNum;
             tab.addEventListener('click', function () {
@@ -3942,7 +4096,10 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
 
       filterEpisodesView();
       if (autoStartFirst) playEpisode(0);
+      else syncActiveEpisodeUI(currentEpIdx);
     }
+
+    var FULL_MEDIA_INLINE = 'position:absolute!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;border:0!important;margin:0!important;padding:0!important;transform:none!important;display:block!important;background:#000!important;';
 
     if (episodes.length > 0) {
       renderEpisodesUI(true);
@@ -3963,28 +4120,53 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
       if (fb) fb.remove();
       fallbackMedia.removeAttribute('width');
       fallbackMedia.removeAttribute('height');
+      fallbackMedia.removeAttribute('style');
       if (fallbackMedia.tagName === 'IFRAME') {
         var origSrc = fallbackMedia.getAttribute('src') || '';
         if (origSrc) fallbackMedia.setAttribute('src', ensureAutoplayParam(origSrc));
+        fallbackMedia.setAttribute('width', '100%');
+        fallbackMedia.setAttribute('height', '100%');
+        fallbackMedia.setAttribute('scrolling', 'no');
         fallbackMedia.setAttribute('allowfullscreen', 'true');
         fallbackMedia.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture');
+        fallbackMedia.style.cssText = FULL_MEDIA_INLINE;
         playerStage.appendChild(fallbackMedia);
       } else if (fallbackMedia.tagName === 'VIDEO') {
         if (postBackdrop && !fallbackMedia.getAttribute('poster')) fallbackMedia.setAttribute('poster', postBackdrop);
         fallbackMedia.setAttribute('playsinline', 'playsinline');
         fallbackMedia.setAttribute('controls', 'controls');
+        fallbackMedia.style.cssText = FULL_MEDIA_INLINE + 'object-fit:contain!important;';
         fallbackMedia.addEventListener('ended', handleSingleMovieEnded);
         playerStage.appendChild(fallbackMedia);
         attemptVideoAutoplay(fallbackMedia, playerWrap);
       } else {
+        fallbackMedia.style.cssText = FULL_MEDIA_INLINE;
         playerStage.appendChild(fallbackMedia);
       }
     } else {
       playerStage.innerHTML = '<div class="np-player-fallback">No stream found for this post.</div>';
     }
 
-    /* Live NeliPlay hydration for older Blogger posts lacking np-episodes-json or HD TMDB backdrop */
-    if (!episodes.length || !postBackdrop || /\/s\d+/i.test(postBackdrop)) {
+    /* Two-way postMessage sync with NeliPlay Embed Player (episodes list + active episode chip) */
+    window.addEventListener('message', function (ev) {
+      var msg = ev.data;
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'neliplay:episodes' && Array.isArray(msg.episodes) && msg.episodes.length > episodes.length) {
+        episodes = msg.episodes;
+        renderEpisodesUI(false);
+      } else if (msg.type === 'neliplay:episode' && episodes.length > 0) {
+        var targetId = msg.episodeId || '';
+        var mIdx = episodes.findIndex(function (e) {
+          return (targetId && e.id === targetId) || (Number(e.season || 1) === Number(msg.season || 1) && Number(e.num || 0) === Number(msg.num || -1));
+        });
+        if (mIdx !== -1) syncActiveEpisodeUI(mIdx);
+      } else if (msg.type === 'neliplay:ready' && msg.aspectRatio === '9:16' && playerWrap) {
+        playerWrap.classList.add('is-vertical-short');
+      }
+    });
+
+    /* Live NeliPlay hydration for older Blogger posts lacking full np-episodes-json or HD TMDB backdrop */
+    if (episodes.length <= 1 || !postBackdrop || /\/s\d+/i.test(postBackdrop)) {
       fetchNeliPlayMeta(baseTitle, postWatchId).then(function (data) {
         if (!data) return;
         if (data.metadata && data.metadata.backdrop) {
@@ -3992,19 +4174,9 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
           var activeVid = playerStage.querySelector('video');
           if (activeVid && !activeVid.getAttribute('poster')) activeVid.setAttribute('poster', postBackdrop);
         }
-        if (!episodes.length && Array.isArray(data.episodes) && data.episodes.length > 0) {
+        if (Array.isArray(data.episodes) && data.episodes.length > episodes.length) {
           episodes = data.episodes;
           renderEpisodesUI(false);
-          var firstEp = episodes[0];
-          if (headEpChip && firstEp) {
-            headEpChip.textContent = 'S' + (firstEp.season || 1) + ' E' + (firstEp.num || 1) + (firstEp.title ? ' · ' + firstEp.title : '');
-            headEpChip.style.display = 'inline-flex';
-          }
-          if (epStatus && firstEp) {
-            epStatus.innerHTML = 'Playing <strong>S' + escAttr(firstEp.season || 1) + ' E' + escAttr(firstEp.num || 1) + '</strong> (1 / ' + episodes.length + ')';
-          }
-          if (epPrevBtn) epPrevBtn.disabled = true;
-          if (epNextBtn) epNextBtn.disabled = episodes.length <= 1;
         }
       });
     }

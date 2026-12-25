@@ -252,8 +252,25 @@ function buildEmbedUrl(
 }
 
 function buildEpisodesManifest(item: MediaItem, options: ExportOptions): ExportEpisodeEntry[] {
-  if (!isSeriesItem(item)) return [];
-  const rawEps = Array.isArray(item.episodes) ? item.episodes : [];
+  const candidates: Episode[][] = [];
+  if (Array.isArray(item.playbackVersions)) {
+    item.playbackVersions.forEach((v) => {
+      if (Array.isArray(v?.episodes) && v.episodes.length) candidates.push(v.episodes);
+    });
+  }
+  if (Array.isArray(item.audioTracks)) {
+    item.audioTracks.forEach((t) => {
+      if (Array.isArray(t?.episodes) && t.episodes.length) candidates.push(t.episodes);
+    });
+  }
+  if (Array.isArray(item.episodes) && item.episodes.length) {
+    candidates.push(item.episodes);
+  }
+  let rawEps: Episode[] = [];
+  candidates.forEach((list) => {
+    if (list.length > rawEps.length) rawEps = list;
+  });
+  if (!isSeriesItem(item) && rawEps.length <= 1) return [];
   if (rawEps.length === 0) return [];
 
   return rawEps.map((ep, idx) => {

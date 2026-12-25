@@ -315,14 +315,18 @@ export const EmbedPlayerView: React.FC = () => {
     };
   }, [remoteConfig.showIntro]);
 
-  // Lock document/body cleanly to 100% of any host iframe (prevents iOS/Android overflow & clipping)
+  // Size document/body/root cleanly to 100% of any host iframe (avoids mobile WebKit/Chrome position:fixed collapse)
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const html = document.documentElement;
     const body = document.body;
+    const rootEl = document.getElementById('root');
     const prevHtmlOverflow = html.style.overflow;
     const prevHtmlHeight = html.style.height;
     const prevHtmlWidth = html.style.width;
+    const prevHtmlMargin = html.style.margin;
+    const prevHtmlPadding = html.style.padding;
+    const prevHtmlBg = html.style.background;
     const prevBodyOverflow = body.style.overflow;
     const prevBodyMargin = body.style.margin;
     const prevBodyPadding = body.style.padding;
@@ -330,20 +334,39 @@ export const EmbedPlayerView: React.FC = () => {
     const prevBodyHeight = body.style.height;
     const prevBodyWidth = body.style.width;
     const prevBodyPosition = body.style.position;
+    const prevRootHeight = rootEl?.style.height || '';
+    const prevRootWidth = rootEl?.style.width || '';
+    const prevRootMargin = rootEl?.style.margin || '';
+    const prevRootPadding = rootEl?.style.padding || '';
+    const prevRootPosition = rootEl?.style.position || '';
+
     html.style.overflow = 'hidden';
     html.style.height = '100%';
     html.style.width = '100%';
+    html.style.margin = '0';
+    html.style.padding = '0';
+    html.style.background = '#000';
     body.style.overflow = 'hidden';
     body.style.margin = '0';
     body.style.padding = '0';
     body.style.background = '#000';
     body.style.height = '100%';
     body.style.width = '100%';
-    body.style.position = 'fixed';
+    body.style.position = 'relative';
+    if (rootEl) {
+      rootEl.style.height = '100%';
+      rootEl.style.width = '100%';
+      rootEl.style.margin = '0';
+      rootEl.style.padding = '0';
+      rootEl.style.position = 'relative';
+    }
     return () => {
       html.style.overflow = prevHtmlOverflow;
       html.style.height = prevHtmlHeight;
       html.style.width = prevHtmlWidth;
+      html.style.margin = prevHtmlMargin;
+      html.style.padding = prevHtmlPadding;
+      html.style.background = prevHtmlBg;
       body.style.overflow = prevBodyOverflow;
       body.style.margin = prevBodyMargin;
       body.style.padding = prevBodyPadding;
@@ -351,6 +374,13 @@ export const EmbedPlayerView: React.FC = () => {
       body.style.height = prevBodyHeight;
       body.style.width = prevBodyWidth;
       body.style.position = prevBodyPosition;
+      if (rootEl) {
+        rootEl.style.height = prevRootHeight;
+        rootEl.style.width = prevRootWidth;
+        rootEl.style.margin = prevRootMargin;
+        rootEl.style.padding = prevRootPadding;
+        rootEl.style.position = prevRootPosition;
+      }
     };
   }, []);
 
@@ -589,6 +619,80 @@ export const EmbedPlayerView: React.FC = () => {
     if (!episodes.length) return undefined;
     return episodes.find((ep) => ep.id === activeEpisodeId) || episodes[0];
   }, [activeEpisodeId, episodes]);
+
+  // Push complete episodes list to host Blogger/web page so sidebars stay 100% in sync
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.parent || window.parent === window || !payload || !episodes.length) return;
+    try {
+      const origin = window.location.origin;
+      const watchId = payload.metadata.watchId;
+      window.parent.postMessage(
+        {
+          type: 'neliplay:episodes',
+          watchId,
+          episodes: episodes.map((ep, idx) => ({
+            id: ep.id || `s${ep.season || 1}e${ep.number || idx + 1}`,
+            season: Number(ep.season || 1),
+            num: Number(ep.number || idx + 1),
+            title: (ep.titleEn || ep.titleSw || `Episode ${ep.number || idx + 1}`).trim(),
+            duration: ep.durationMinutes > 0 ? `${ep.durationMinutes} min` : undefined,
+            embedUrl: `${origin}/embed/${encodeURIComponent(watchId)}?autoplay=1&ep=${encodeURIComponent(ep.id)}`,
+            poster: ep.posterImage || payload.metadata.backdrop || payload.metadata.poster || undefined,
+          })),
+        },
+        '*'
+      );
+    } catch {
+      // Ignore cross-origin restrictions
+    }
+  }, [episodes, payload]);
+
+  // Sync currently playing episode back to host page header chip & sidebar highlight
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.parent || window.parent === window || !payload || !activeEpisode) return;
+    try {
+      window.parent.postMessage(
+        {
+          type: 'neliplay:episode',
+          watchId: payload.metadata.watchId,
+          episodeId: activeEpisode.id,
+          season: Number(activeEpisode.season || 1),
+          num: Number(activeEpisode.number || 1),
+          title: (activeEpisode.titleEn || activeEpisode.titleSw || `Episode ${activeEpisode.number || 1}`).trim(),
+        },
+        '*'
+      );
+    } catch {
+      // Ignore cross-origin restrictions
+    }
+  }, [activeEpisode, payload]);
+
+  // Allow host Blogger sidebar / Prev / Next buttons to switch episodes smoothly without reloading iframe
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onParentMsg = (ev: MessageEvent) => {
+      const data = ev.data;
+      if (!data || typeof data !== 'object') return;
+      if (data.type === 'neliplay:select-episode' && episodes.length > 0) {
+        const targetId = typeof data.episodeId === 'string' ? data.episodeId : '';
+        const targetIdx = typeof data.index === 'number' ? data.index : -1;
+        const found =
+          (targetId && episodes.find((e) => e.id === targetId)) ||
+          (targetIdx >= 0 && targetIdx < episodes.length ? episodes[targetIdx] : undefined);
+        if (found) {
+          resumeTargetRef.current = null;
+          setCurrentTime(0);
+          setHasUserInitiatedPlay(true);
+          setIsPlaying(true);
+          isPlayingRef.current = true;
+          setActiveEpisodeId(found.id);
+          setEpisodesOpen(false);
+        }
+      }
+    };
+    window.addEventListener('message', onParentMsg);
+    return () => window.removeEventListener('message', onParentMsg);
+  }, [episodes]);
 
   const resolvedStream = useMemo(() => {
     if (payload?.channel) {
@@ -885,7 +989,7 @@ export const EmbedPlayerView: React.FC = () => {
 
   const renderNetflixIntro = (isOverlay = false) => (
     <div
-      className={`fixed inset-0 z-50 flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#040407] text-white select-none transition-all duration-500 ease-out ${
+      className={`absolute inset-0 z-50 flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#040407] text-white select-none transition-all duration-500 ease-out ${
         isOverlay && introFading ? 'opacity-0 scale-105 pointer-events-none' : 'opacity-100 scale-100'
       }`}
     >
@@ -966,7 +1070,7 @@ export const EmbedPlayerView: React.FC = () => {
 
   if (errorMsg || !payload) {
     return (
-      <div className="fixed inset-0 flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#09090D] p-6 text-center text-white space-y-4">
+      <div className="absolute inset-0 flex h-full w-full flex-col items-center justify-center overflow-hidden bg-[#09090D] p-6 text-center text-white space-y-4">
         <NeliLogoMark size={36} />
         <p className="font-display text-base font-bold">NeliPlay Embed Player</p>
         <p className="text-xs text-zinc-400 max-w-sm">
@@ -997,7 +1101,7 @@ export const EmbedPlayerView: React.FC = () => {
       ref={containerRef}
       onMouseMove={resetIdleTimer}
       onTouchStart={resetIdleTimer}
-      className="fixed inset-0 h-full w-full max-w-full overflow-hidden bg-black text-white select-none touch-manipulation"
+      className="absolute inset-0 h-full w-full max-w-full overflow-hidden bg-black text-white select-none touch-manipulation"
     >
       {/* Keep Netflix-style NeliPlay Intro smoothly fading over the loaded stage */}
       {!introDone && remoteConfig.showIntro && renderNetflixIntro(true)}

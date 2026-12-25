@@ -6244,6 +6244,28 @@ async function startServer() {
 
     const superVip = await isRequestSuperVip(req);
     const safeItem = superVip ? { ...found, appOnly: false } : sanitizeAppOnlyForWeb(found);
+    const collectBestEpisodes = (item: typeof safeItem) => {
+      const candidates: NonNullable<typeof item.episodes>[] = [];
+      if (Array.isArray(item.playbackVersions)) {
+        item.playbackVersions.forEach((v) => {
+          if (Array.isArray(v?.episodes) && v.episodes.length) candidates.push(v.episodes);
+        });
+      }
+      if (Array.isArray(item.audioTracks)) {
+        item.audioTracks.forEach((t) => {
+          if (Array.isArray(t?.episodes) && t.episodes.length) candidates.push(t.episodes);
+        });
+      }
+      if (Array.isArray(item.episodes) && item.episodes.length) {
+        candidates.push(item.episodes);
+      }
+      let best: NonNullable<typeof item.episodes> = [];
+      candidates.forEach((list) => {
+        if (list.length > best.length) best = list;
+      });
+      return best;
+    };
+    const bestEpisodes = collectBestEpisodes(safeItem);
     res.setHeader('Cache-Control', superVip ? 'no-store, private' : 'public, max-age=60');
     res.json({
       provider: 'NeliPlay',
@@ -6259,20 +6281,18 @@ async function startServer() {
         poster: upscaleTmdbForEmbed(found.image || found.providerPoster, 'w500'),
         backdrop: upscaleTmdbForEmbed(found.backdropImage || found.image || found.providerPoster, 'w1280'),
         videoAspectRatio: found.videoAspectRatio || '16:9',
-        totalEpisodes: found.episodes?.length || found.totalEpisodes || 1,
+        totalEpisodes: Math.max(bestEpisodes.length, found.totalEpisodes || 1),
       },
-      episodes: Array.isArray(safeItem.episodes)
-        ? safeItem.episodes.map((ep, idx) => ({
-            id: ep.id || `s${ep.season || 1}e${ep.number || idx + 1}`,
-            season: Number(ep.season || 1),
-            num: Number(ep.number || idx + 1),
-            title: (ep.titleEn || ep.titleSw || `Episode ${ep.number || idx + 1}`).trim(),
-            duration: ep.durationMinutes > 0 ? `${ep.durationMinutes} min` : undefined,
-            streamUrl: ep.streamUrl || `${origin}/embed/${found.watchId}?autoplay=1&ep=${encodeURIComponent(ep.id)}`,
-            embedUrl: `${origin}/embed/${found.watchId}?autoplay=1&ep=${encodeURIComponent(ep.id)}`,
-            poster: upscaleTmdbForEmbed(ep.posterImage || found.backdropImage || found.image, 'w780') || undefined,
-          }))
-        : [],
+      episodes: bestEpisodes.map((ep, idx) => ({
+        id: ep.id || `s${ep.season || 1}e${ep.number || idx + 1}`,
+        season: Number(ep.season || 1),
+        num: Number(ep.number || idx + 1),
+        title: (ep.titleEn || ep.titleSw || `Episode ${ep.number || idx + 1}`).trim(),
+        duration: ep.durationMinutes > 0 ? `${ep.durationMinutes} min` : undefined,
+        streamUrl: ep.streamUrl || `${origin}/embed/${found.watchId}?autoplay=1&ep=${encodeURIComponent(ep.id)}`,
+        embedUrl: `${origin}/embed/${found.watchId}?autoplay=1&ep=${encodeURIComponent(ep.id)}`,
+        poster: upscaleTmdbForEmbed(ep.posterImage || found.backdropImage || found.image, 'w780') || undefined,
+      })),
     });
   });
 
