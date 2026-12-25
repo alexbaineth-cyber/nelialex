@@ -41,8 +41,7 @@
     <link crossorigin='anonymous' href='https://fonts.gstatic.com' rel='preconnect'/>
     <link href='https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&amp;family=JetBrains+Mono:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap' rel='stylesheet'/>
 
-    <b:if cond='not data:view.isLayoutMode'>
-      <b:skin version='4.0.0'><![CDATA[/*
+    <b:skin version='4.1.0'><![CDATA[/*
 <Variable name="keycolor" description="NeliPlay Primary Accent" type="color" default="#F41E83" value="#F41E83"/>
 <Variable name="keycolor2" description="Secondary Green Accent" type="color" default="#1CC749" value="#1CC749"/>
 <Variable name="startSide" description="Start side" type="automatic" default="left" hideEditor="true"/>
@@ -1760,22 +1759,81 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
   .np-ep-nav-btn { padding: 7px 11px; font-size: 12px; }
   .np-upnext-thumb { width: 122px; }
 }
-]]></b:skin>
-    </b:if>
 
-    <b:if cond='data:view.isLayoutMode'>
-      <b:template-skin><![CDATA[
+/* ==================== v4.1 EXTRAS (Parked Ad Slots, Shorts Mode, Quick Strip, Back-to-Top) ==================== */
+.np-ad-park { display: none; }
+.np-quick-strip {
+  max-width: 1720px;
+  margin: 14px auto 0;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.np-quick-strip::-webkit-scrollbar { display: none; }
+.np-autonext-pill {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.np-autonext-pill.active {
+  background: rgba(244, 30, 131, 0.2);
+  color: #FF8BC2;
+  border-color: rgba(244, 30, 131, 0.5);
+}
+.np-player-stage-wrap.is-vertical-short {
+  max-width: 390px;
+  aspect-ratio: 9 / 16;
+  margin: 0 auto;
+}
+.np-top-btn {
+  position: fixed;
+  right: 18px;
+  bottom: 22px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 26px rgba(244, 30, 131, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity .2s ease, transform .2s ease;
+  z-index: 880;
+}
+.np-top-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.np-top-btn:hover { background: var(--accent-hover); }
+@media (max-width: 767px) {
+  .np-quick-strip { padding: 0 12px; margin-top: 10px; }
+  .np-player-stage-wrap.is-vertical-short { max-width: 100%; }
+  .np-top-btn { right: 12px; bottom: 16px; width: 38px; height: 38px; }
+}
+]]></b:skin>
+
+    <b:template-skin><![CDATA[
         body#layout { background: #0f1118 !important; color: #f4f4f5 !important; font-family: Arial, sans-serif; padding: 14px; }
         body#layout .np-header { position: static !important; height: auto !important; background: #171923 !important; border: 1px solid #2b2f40; border-radius: 10px; padding: 10px; margin-bottom: 12px; }
         body#layout .np-header-inner { display: block !important; padding: 0 !important; }
-        body#layout .np-nav, body#layout .np-header-right, body#layout .np-drawer, body#layout .np-saved-panel, body#layout .np-modal, body#layout .np-hero, body#layout .np-rows-wrap, body#layout .np-toast, body#layout .np-mobile-search, body#layout .np-drawer-backdrop { display: none !important; }
+        body#layout .np-nav, body#layout .np-header-right, body#layout .np-drawer, body#layout .np-saved-panel, body#layout .np-modal, body#layout .np-hero, body#layout .np-rows-wrap, body#layout .np-toast, body#layout .np-mobile-search, body#layout .np-drawer-backdrop, body#layout .np-top-btn, body#layout .np-quick-strip { display: none !important; }
         body#layout .section { background: #1a1d28 !important; border: 1px dashed #F41E83 !important; border-radius: 10px !important; padding: 10px !important; margin: 10px 0 !important; }
         body#layout .section h4 { color: #F41E83 !important; font-size: 12px !important; text-transform: uppercase !important; letter-spacing: 0.06em !important; margin: 0 0 8px !important; }
         body#layout .np-main { padding-top: 0 !important; }
-        body#layout .np-ad-desktop, body#layout .np-ad-mobile { display: block !important; }
+        body#layout .np-ad-desktop, body#layout .np-ad-mobile, body#layout .np-ad-park { display: block !important; }
         body#layout .widget-content { color: #d4d4d8 !important; }
       ]]></b:template-skin>
-    </b:if>
   </head>
 
   <body expr:class='data:view.isHomepage ? &quot;is-home&quot; : (data:view.isPost ? &quot;is-post&quot; : &quot;is-archive&quot;)'>
@@ -1790,7 +1848,16 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
 
         <div class='np-logo'>
           <b:section id='header-logo' maxwidgets='1' name='Logo &amp; Site Title' showaddelement='no'>
-            <b:widget id='Header1' locked='true' title='NeliPlay (Header)' type='Header' version='2'>
+            <b:widget id='Header1' locked='true' title='NeliPlay (Header)' type='Header' version='2' visible='true'>
+              <b:widget-settings>
+                <b:widget-setting name='displayUrl'/>
+                <b:widget-setting name='displayHeight'>0</b:widget-setting>
+                <b:widget-setting name='sectionWidth'>150</b:widget-setting>
+                <b:widget-setting name='useImage'>false</b:widget-setting>
+                <b:widget-setting name='shrinkToFit'>false</b:widget-setting>
+                <b:widget-setting name='imagePlacement'>BEHIND</b:widget-setting>
+                <b:widget-setting name='displayWidth'>0</b:widget-setting>
+              </b:widget-settings>
               <b:includable id='main'>
                 <a expr:href='data:blog.homepageUrl'>
                   <b:if cond='data:image'>
@@ -1816,7 +1883,7 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
           <a expr:href='data:blog.homepageUrl + &quot;search/label/Animation&quot;'>Animation</a>
           <a expr:href='data:blog.homepageUrl + &quot;search/label/Short%20Drama&quot;'>Shorts</a>
           <b:section id='pages-nav' maxwidgets='1' name='Pages Menu (Add/Edit/Delete Pages)' showaddelement='yes'>
-            <b:widget id='PageList1' locked='false' title='Pages' type='PageList' version='2'>
+            <b:widget id='PageList1' locked='false' title='Pages' type='PageList' version='2' visible='true'>
               <b:includable id='main'>
                 <b:loop values='data:links' var='link'>
                   <a expr:class='data:link.isCurrentPage ? &quot;active&quot; : &quot;&quot;' expr:href='data:link.href'><data:link.title/></a>
@@ -1913,7 +1980,7 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
 
     <!-- ==================== MAIN CONTENT ==================== -->
     <main class='np-main'>
-      <!-- HOME ONLY: Compact Hero Showcase + Dynamic Carousels + Adsterra Top & Native -->
+      <!-- HOME ONLY VISUAL BLOCKS (no b:section nested inside b:if!) -->
       <b:if cond='data:view.isHomepage'>
         <section aria-label='Featured Titles' class='np-hero' id='np-hero'>
           <div id='np-slides-track'/>
@@ -1926,26 +1993,40 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
           <div class='np-hero-dots' id='np-hero-dots'/>
         </section>
 
-        <!-- Adsterra Top Banner (Editable in Blogger Layout: 728x90 Desktop / 320x50 Mobile) -->
-        <div class='np-ad-zone'>
-          <b:section id='ad-top-banner' name='Adsterra Top Banner (728x90 PC / 320x50 Mobile)' showaddelement='yes'>
-            <b:widget id='HTML1' locked='false' title='Adsterra Banner 728x90 (Desktop)' type='HTML' version='2'>
-              <b:widget-settings>
-                <b:widget-setting name='content'>&lt;div class=&quot;np-ad-frame-wrap np-ad-desktop&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;div class=&quot;np-adsterra-slot&quot; data-key=&quot;9fb3e5b3218c68210c5a27755da6acbe&quot; data-w=&quot;728&quot; data-h=&quot;90&quot; data-src=&quot;https://bancadeltempoidea.org/22/9fb3e5b3218c68210c5a27755da6acbe&quot; data-device=&quot;desktop&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
-              </b:widget-settings>
-              <b:includable id='main'><data:content/></b:includable>
-            </b:widget>
-            <b:widget id='HTML2' locked='false' title='Adsterra Banner 320x50 (Mobile)' type='HTML' version='2'>
-              <b:widget-settings>
-                <b:widget-setting name='content'>&lt;div class=&quot;np-ad-frame-wrap np-ad-mobile&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;div class=&quot;np-adsterra-slot&quot; data-key=&quot;83b3bc4a3ec76c0b48c11456cc5305c9&quot; data-w=&quot;320&quot; data-h=&quot;50&quot; data-src=&quot;https://bancadeltempoidea.org/22/83b3bc4a3ec76c0b48c11456cc5305c9&quot; data-device=&quot;mobile&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
-              </b:widget-settings>
-              <b:includable id='main'><data:content/></b:includable>
-            </b:widget>
-          </b:section>
+        <!-- Genre Quick Strip -->
+        <div class='np-quick-strip' id='np-quick-strip'>
+          <a class='np-filter-pill active' expr:href='data:blog.homepageUrl'>All</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Movie&quot;'>Movies</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Series&quot;'>Series</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Short%20Drama&quot;'>Shorts</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Animation&quot;'>Animation</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Action&quot;'>Action</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Drama&quot;'>Drama</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Comedy&quot;'>Comedy</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Horror&quot;'>Horror</a>
+          <a class='np-filter-pill' expr:href='data:blog.homepageUrl + &quot;search/label/Sci-Fi&quot;'>Sci-Fi</a>
         </div>
+
+        <!-- Visual mount slot for Top Adsterra Banner -->
+        <div class='np-ad-zone' id='np-top-ad-slot'/>
 
         <!-- Auto-updating NeliPlay Horizontal Rows -->
         <div class='np-rows-wrap' id='np-rows-wrap'>
+          <section class='np-row-section' id='np-row-continue'>
+            <div class='np-row-head'>
+              <h2 class='np-row-title'>Continue Watching</h2>
+            </div>
+            <div class='np-carousel-wrap'>
+              <button aria-label='Scroll left' class='np-row-arrow prev' data-scroll='-1' type='button'>
+                <svg fill='none' height='18' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='18'><polyline points='15 18 9 12 15 6'/></svg>
+              </button>
+              <div class='np-carousel' id='np-carousel-continue'/>
+              <button aria-label='Scroll right' class='np-row-arrow next' data-scroll='1' type='button'>
+                <svg fill='none' height='18' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='18'><polyline points='9 18 15 12 9 6'/></svg>
+              </button>
+            </div>
+          </section>
+
           <section class='np-row-section' id='np-row-trending'>
             <div class='np-row-head'>
               <h2 class='np-row-title'>Trending Now</h2>
@@ -1955,6 +2036,22 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
                 <svg fill='none' height='18' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='18'><polyline points='15 18 9 12 15 6'/></svg>
               </button>
               <div class='np-carousel' id='np-carousel-trending'/>
+              <button aria-label='Scroll right' class='np-row-arrow next' data-scroll='1' type='button'>
+                <svg fill='none' height='18' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='18'><polyline points='9 18 15 12 9 6'/></svg>
+              </button>
+            </div>
+          </section>
+
+          <section class='np-row-section' id='np-row-shorts'>
+            <div class='np-row-head'>
+              <h2 class='np-row-title'>Short Dramas &amp; Shorts</h2>
+              <a class='np-row-more' expr:href='data:blog.homepageUrl + &quot;search/label/Short%20Drama&quot;'>See all &#8250;</a>
+            </div>
+            <div class='np-carousel-wrap'>
+              <button aria-label='Scroll left' class='np-row-arrow prev' data-scroll='-1' type='button'>
+                <svg fill='none' height='18' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='18'><polyline points='15 18 9 12 15 6'/></svg>
+              </button>
+              <div class='np-carousel' id='np-carousel-shorts'/>
               <button aria-label='Scroll right' class='np-row-arrow next' data-scroll='1' type='button'>
                 <svg fill='none' height='18' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='18'><polyline points='9 18 15 12 9 6'/></svg>
               </button>
@@ -1994,22 +2091,67 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
           </section>
         </div>
 
-        <!-- Adsterra Native Banner (Editable in Blogger Layout) -->
-        <div class='np-ad-native-wrap'>
-          <b:section id='ad-native-mid' name='Adsterra Native Banner (Between Rows &amp; Grid)' showaddelement='yes'>
-            <b:widget id='HTML3' locked='false' title='Adsterra Native Banner' type='HTML' version='2'>
-              <b:widget-settings>
-                <b:widget-setting name='content'>&lt;div class=&quot;np-ad-native-inner&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;script async=&quot;async&quot; data-cfasync=&quot;false&quot; src=&quot;https://bancadeltempoidea.org/21/fa00d4b93a73cdef94b621d2d6cab65a&quot;&gt;&lt;/script&gt;&lt;div id=&quot;container-fa00d4b93a73cdef94b621d2d6cab65a&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
-              </b:widget-settings>
-              <b:includable id='main'><data:content/></b:includable>
-            </b:widget>
-          </b:section>
-        </div>
+        <!-- Visual mount slot for Mid-Page Native Adsterra Banner -->
+        <div class='np-ad-native-wrap' id='np-native-ad-slot'/>
       </b:if>
+
+      <!-- TOP-LEVEL ADSTERRA SECTIONS (Required top-level placement for Blogger Theme Restore!) -->
+      <div class='np-ad-park' id='np-ad-top-holder'>
+        <b:section cond='data:view.isLayoutMode or data:view.isHomepage' id='ad-top-banner' name='Adsterra Top Banner (728x90 PC / 320x50 Mobile)' showaddelement='yes'>
+          <b:widget id='HTML1' locked='false' title='Adsterra Banner 728x90 (Desktop)' type='HTML' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='content'>&lt;div class=&quot;np-ad-frame-wrap np-ad-desktop&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;div class=&quot;np-adsterra-slot&quot; data-key=&quot;9fb3e5b3218c68210c5a27755da6acbe&quot; data-w=&quot;728&quot; data-h=&quot;90&quot; data-src=&quot;https://bancadeltempoidea.org/22/9fb3e5b3218c68210c5a27755da6acbe&quot; data-device=&quot;desktop&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'><data:content/></b:includable>
+          </b:widget>
+          <b:widget id='HTML2' locked='false' title='Adsterra Banner 320x50 (Mobile)' type='HTML' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='content'>&lt;div class=&quot;np-ad-frame-wrap np-ad-mobile&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;div class=&quot;np-adsterra-slot&quot; data-key=&quot;83b3bc4a3ec76c0b48c11456cc5305c9&quot; data-w=&quot;320&quot; data-h=&quot;50&quot; data-src=&quot;https://bancadeltempoidea.org/22/83b3bc4a3ec76c0b48c11456cc5305c9&quot; data-device=&quot;mobile&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'><data:content/></b:includable>
+          </b:widget>
+        </b:section>
+      </div>
+
+      <div class='np-ad-park' id='np-ad-native-holder'>
+        <b:section cond='data:view.isLayoutMode or data:view.isHomepage' id='ad-native-mid' name='Adsterra Native Banner (Between Rows &amp; Grid)' showaddelement='yes'>
+          <b:widget id='HTML3' locked='false' title='Adsterra Native Banner' type='HTML' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='content'>&lt;div class=&quot;np-ad-native-inner&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;script async=&quot;async&quot; data-cfasync=&quot;false&quot; src=&quot;https://bancadeltempoidea.org/21/fa00d4b93a73cdef94b621d2d6cab65a&quot;&gt;&lt;/script&gt;&lt;div id=&quot;container-fa00d4b93a73cdef94b621d2d6cab65a&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'><data:content/></b:includable>
+          </b:widget>
+        </b:section>
+      </div>
+
+      <div class='np-ad-park' id='np-ad-player-holder'>
+        <b:section cond='data:view.isLayoutMode or data:view.isPost' id='ad-player-side' name='Adsterra Player Sidebar Ad (300x250)' showaddelement='yes'>
+          <b:widget id='HTML4' locked='false' title='Adsterra Banner 300x250 (Player Sidebar)' type='HTML' version='2' visible='true'>
+            <b:widget-settings>
+              <b:widget-setting name='content'>&lt;div class=&quot;np-ad-frame-wrap&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;div class=&quot;np-adsterra-slot&quot; data-key=&quot;182a767ff07f94949772eb29b052bc43&quot; data-w=&quot;300&quot; data-h=&quot;250&quot; data-src=&quot;https://bancadeltempoidea.org/22/182a767ff07f94949772eb29b052bc43&quot; data-device=&quot;all&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
+            </b:widget-settings>
+            <b:includable id='main'><data:content/></b:includable>
+          </b:widget>
+        </b:section>
+      </div>
 
       <!-- SINGLE BLOG WIDGET (Handles Home Grid, Search/Labels, Player Page, Static Page, 404) -->
       <b:section id='main-blog' maxwidgets='1' name='Main Movie Catalog &amp; Player' showaddelement='no'>
-        <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog' version='2'>
+        <b:widget id='Blog1' locked='true' title='Blog Posts' type='Blog' version='2' visible='true'>
+          <b:widget-settings>
+            <b:widget-setting name='showDateHeader'>false</b:widget-setting>
+            <b:widget-setting name='showCommentLink'>false</b:widget-setting>
+            <b:widget-setting name='showAuthor'>false</b:widget-setting>
+            <b:widget-setting name='showAuthorProfile'>false</b:widget-setting>
+            <b:widget-setting name='showLabels'>true</b:widget-setting>
+            <b:widget-setting name='showLocation'>false</b:widget-setting>
+            <b:widget-setting name='showTimestamp'>false</b:widget-setting>
+            <b:widget-setting name='postsPerAd'>0</b:widget-setting>
+            <b:widget-setting name='showBacklinks'>false</b:widget-setting>
+            <b:widget-setting name='showInlineAds'>false</b:widget-setting>
+            <b:widget-setting name='showReactions'>false</b:widget-setting>
+            <b:widget-setting name='showShareButtons'>false</b:widget-setting>
+          </b:widget-settings>
           <b:includable id='main'>
             <b:if cond='data:view.isError'>
               <div class='np-404'>
@@ -2036,11 +2178,15 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
                             <span class='np-player-ep-chip' id='np-head-ep-chip'/>
                           </div>
                           <div class='np-player-tools'>
-                            <button class='np-tool-btn' id='np-theater-toggle' title='Theater Mode' type='button'>
+                            <button class='np-tool-btn' id='np-aspect-toggle' style='display:none;' title='Toggle 9:16 Shorts Reel / 16:9 Wide' type='button'>
+                              <svg fill='none' height='14' stroke='currentColor' stroke-width='2' viewBox='0 0 24 24' width='14'><rect height='18' rx='2' width='12' x='6' y='3'/></svg>
+                              <span id='np-aspect-label'>9:16</span>
+                            </button>
+                            <button class='np-tool-btn' id='np-theater-toggle' title='Theater Mode (T)' type='button'>
                               <svg fill='none' height='14' stroke='currentColor' stroke-width='2' viewBox='0 0 24 24' width='14'><rect height='14' rx='2' width='20' x='2' y='5'/></svg>
                               <span>Theater</span>
                             </button>
-                            <button class='np-tool-btn' id='np-fullscreen-btn' title='Fullscreen' type='button'>
+                            <button class='np-tool-btn' id='np-fullscreen-btn' title='Fullscreen (F)' type='button'>
                               <svg fill='none' height='14' stroke='currentColor' stroke-width='2' viewBox='0 0 24 24' width='14'><path d='M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3'/></svg>
                               <span>Full</span>
                             </button>
@@ -2054,15 +2200,18 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
                         </div>
                       </div>
 
-                      <!-- Prev / Next Episode Controls (shown automatically for Series) -->
+                      <!-- Prev / Next Episode + Auto-Next Controls (shown automatically for Series & Shorts) -->
                       <div class='np-ep-bar' id='np-ep-bar'>
                         <button class='np-ep-nav-btn' id='np-ep-prev' type='button'>
                           <svg fill='none' height='15' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='15'><polyline points='15 18 9 12 15 6'/></svg>
-                          <span>Prev Episode</span>
+                          <span>Prev</span>
                         </button>
-                        <div class='np-ep-status' id='np-ep-status'/>
+                        <div style='display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;'>
+                          <div class='np-ep-status' id='np-ep-status'/>
+                          <button class='np-autonext-pill active' id='np-autonext-toggle' type='button'>Auto-Next: ON</button>
+                        </div>
                         <button class='np-ep-nav-btn' id='np-ep-next' type='button'>
-                          <span>Next Episode</span>
+                          <span>Next</span>
                           <svg fill='none' height='15' stroke='currentColor' stroke-width='2.4' viewBox='0 0 24 24' width='15'><polyline points='9 18 15 12 9 6'/></svg>
                         </button>
                       </div>
@@ -2115,17 +2264,8 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
                         <div class='np-ep-list' id='np-ep-list'/>
                       </div>
 
-                      <!-- Adsterra Player Sidebar Ad (300x250 Editable in Layout) -->
-                      <div class='np-ad-sidebar-wrap'>
-                        <b:section id='ad-player-side' name='Adsterra Player Sidebar Ad (300x250)' showaddelement='yes'>
-                          <b:widget id='HTML4' locked='false' title='Adsterra Banner 300x250 (Player Sidebar)' type='HTML' version='2'>
-                            <b:widget-settings>
-                              <b:widget-setting name='content'>&lt;div class=&quot;np-ad-frame-wrap&quot;&gt;&lt;span class=&quot;np-ad-label&quot;&gt;Sponsored&lt;/span&gt;&lt;div class=&quot;np-adsterra-slot&quot; data-key=&quot;182a767ff07f94949772eb29b052bc43&quot; data-w=&quot;300&quot; data-h=&quot;250&quot; data-src=&quot;https://bancadeltempoidea.org/22/182a767ff07f94949772eb29b052bc43&quot; data-device=&quot;all&quot;&gt;&lt;/div&gt;&lt;/div&gt;</b:widget-setting>
-                            </b:widget-settings>
-                            <b:includable id='main'><data:content/></b:includable>
-                          </b:widget>
-                        </b:section>
-                      </div>
+                      <!-- Visual mount slot for Player Sidebar Ad (300x250 Editable in Layout) -->
+                      <div class='np-ad-sidebar-wrap' id='np-player-ad-slot'/>
 
                       <div class='np-upnext-panel'>
                         <h3 class='np-upnext-heading'>More to Watch</h3>
@@ -2185,7 +2325,13 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
                           <b:if cond='data:post.labels'>
                             <b:loop index='i' values='data:post.labels' var='label'>
                               <b:if cond='data:i == 0'>
-                                <span expr:class='data:label.name == &quot;Series&quot; or data:label.name == &quot;Short Drama&quot; ? &quot;np-card-badge series&quot; : &quot;np-card-badge&quot;'><data:label.name/></span>
+                                <b:if cond='data:label.name == &quot;Series&quot;'>
+                                  <span class='np-card-badge series'><data:label.name/></span>
+                                <b:elseif cond='data:label.name == &quot;Short Drama&quot;'/>
+                                  <span class='np-card-badge series'><data:label.name/></span>
+                                <b:else/>
+                                  <span class='np-card-badge'><data:label.name/></span>
+                                </b:if>
                               </b:if>
                             </b:loop>
                           </b:if>
@@ -2244,7 +2390,7 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
     <!-- Global Adsterra Social Bar (Editable in Blogger Layout) -->
     <div class='np-social-bar-section'>
       <b:section id='ad-social-bar' name='Adsterra Social Bar (Global Floating Script)' showaddelement='yes'>
-        <b:widget id='HTML5' locked='false' title='Adsterra Social Bar' type='HTML' version='2'>
+        <b:widget id='HTML5' locked='false' title='Adsterra Social Bar' type='HTML' version='2' visible='true'>
           <b:widget-settings>
             <b:widget-setting name='content'>&lt;script type=&quot;text/javascript&quot; data-cfasync=&quot;false&quot; src=&quot;https://bancadeltempoidea.org/14/47bc2c729f24262ef313f2f525bceee9&quot;&gt;&lt;/script&gt;</b:widget-setting>
           </b:widget-settings>
@@ -2289,6 +2435,9 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
     </div>
 
     <div class='np-toast' id='np-toast'/>
+    <button aria-label='Back to top' class='np-top-btn' id='np-top-btn' type='button'>
+      <svg fill='none' height='18' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.6' viewBox='0 0 24 24' width='18'><polyline points='18 15 12 9 6 15'/></svg>
+    </button>
 
     <!-- ==================== NELIPLAY ENGINE JS ==================== -->
     <script type='text/javascript'>//<![CDATA[
@@ -2373,7 +2522,48 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
       }
     });
   }
+
+  /* Move top-level Blogger Adsterra sections into their visual page slots (keeps XML 100% Restore-safe!) */
+  function placeAdSection(sectionId, targetSlotId) {
+    var sec = document.getElementById(sectionId);
+    var slot = document.getElementById(targetSlotId);
+    if (sec && slot) slot.appendChild(sec);
+  }
+  placeAdSection('ad-top-banner', 'np-top-ad-slot');
+  placeAdSection('ad-native-mid', 'np-native-ad-slot');
+  placeAdSection('ad-player-side', 'np-player-ad-slot');
+
   mountAdsterraBanners();
+
+  /* Live Remote Embed Config Sync (updates accent color & Shorts auto-advance from NeliPlay Admin!) */
+  var liveAutoAdvance = true;
+  var HISTORY_KEY = 'neliplay_blogger_history_v1';
+  fetch('https://neliplay.ai.studio/api/embed-config', { cache: 'no-store' })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (cfg) {
+      if (!cfg) return;
+      if (typeof cfg.shortsAutoAdvance === 'boolean') liveAutoAdvance = cfg.shortsAutoAdvance;
+      if (cfg.accentColor && /^#[0-9a-fA-F]{6}$/.test(cfg.accentColor)) {
+        document.documentElement.style.setProperty('--accent', cfg.accentColor);
+      }
+      var autoPill = document.getElementById('np-autonext-toggle');
+      if (autoPill && typeof cfg.shortsAutoAdvance === 'boolean') {
+        autoPill.classList.toggle('active', cfg.shortsAutoAdvance);
+        autoPill.textContent = 'Auto-Next: ' + (cfg.shortsAutoAdvance ? 'ON' : 'OFF');
+      }
+    })
+    .catch(function () {});
+
+  /* Back-to-top button */
+  var topBtn = document.getElementById('np-top-btn');
+  if (topBtn) {
+    window.addEventListener('scroll', function () {
+      topBtn.classList.toggle('show', window.scrollY > 520);
+    }, { passive: true });
+    topBtn.addEventListener('click', function () {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
 
   /* ---------- 1. Sticky Header ---------- */
   var header = document.getElementById('np-header');
@@ -2762,10 +2952,33 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
       var trending = items.slice().sort(function (a, b) {
         return (parseFloat(b.rating) || 0) - (parseFloat(a.rating) || 0);
       });
+      var shortsList = items.filter(function (x) {
+        var lab = (x.labels || []).join(' ').toLowerCase();
+        return /short drama|shorts/.test(lab) || x.kind === 'short_drama';
+      });
       var seriesList = items.filter(function (x) { return x.kind === 'series'; });
       var moviesList = items.filter(function (x) { return x.kind !== 'series'; });
 
+      // Continue Watching Row (auto-pruned against live Blogger posts!)
+      try {
+        var rawHist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+        if (Array.isArray(rawHist) && rawHist.length) {
+          var liveMap = {};
+          items.forEach(function (m) { liveMap[m.postId] = m; liveMap[m.url.replace(/^https?:\/\/[^/]+/i, '')] = m; });
+          var histItems = rawHist
+            .map(function (h) { return liveMap[h.id] || liveMap[(h.url || '').replace(/^https?:\/\/[^/]+/i, '')]; })
+            .filter(Boolean);
+          if (histItems.length) populateRow('np-row-continue', 'np-carousel-continue', histItems);
+          if (histItems.length !== rawHist.length) {
+            localStorage.setItem(HISTORY_KEY, JSON.stringify(rawHist.filter(function (h) {
+              return Boolean(liveMap[h.id] || liveMap[(h.url || '').replace(/^https?:\/\/[^/]+/i, '')]);
+            })));
+          }
+        }
+      } catch (e) {}
+
       populateRow('np-row-trending', 'np-carousel-trending', trending);
+      if (shortsList.length >= 2) populateRow('np-row-shorts', 'np-carousel-shorts', shortsList);
       if (seriesList.length >= 2) populateRow('np-row-series', 'np-carousel-series', seriesList);
       if (moviesList.length >= 2) populateRow('np-row-movies', 'np-carousel-movies', moviesList);
 
@@ -3103,6 +3316,45 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
     var epSearchInput = document.getElementById('np-ep-search');
 
     var currentEpIdx = 0;
+    var autoNextBtn = document.getElementById('np-autonext-toggle');
+    var aspectBtn = document.getElementById('np-aspect-toggle');
+    var aspectLabel = document.getElementById('np-aspect-label');
+
+    // Detect Shorts / Short Drama automatically
+    var labelTexts = Array.prototype.map.call(document.querySelectorAll('.np-watch-meta a'), function (a) {
+      return (a.textContent || '').toLowerCase();
+    }).join(' ');
+    var isShortDrama = /short drama|shorts/.test(labelTexts) || (coverMeta && /short/.test((coverMeta.getAttribute('data-kind') || '').toLowerCase()));
+
+    // Save to Continue Watching history
+    var saveBtnRef = document.getElementById('np-save-btn');
+    if (saveBtnRef) {
+      try {
+        var hId = saveBtnRef.getAttribute('data-post-id') || '';
+        var hUrl = saveBtnRef.getAttribute('data-post-url') || window.location.href;
+        var hist = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]').filter(function (x) { return x.id !== hId; });
+        hist.unshift({ id: hId, url: hUrl, title: baseTitle, ts: Date.now() });
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(hist.slice(0, 20)));
+      } catch (e) {}
+    }
+
+    if (autoNextBtn) {
+      autoNextBtn.addEventListener('click', function () {
+        liveAutoAdvance = !liveAutoAdvance;
+        autoNextBtn.classList.toggle('active', liveAutoAdvance);
+        autoNextBtn.textContent = 'Auto-Next: ' + (liveAutoAdvance ? 'ON' : 'OFF');
+        toast(liveAutoAdvance ? 'Auto-play next enabled' : 'Auto-play next paused');
+      });
+    }
+
+    if (isShortDrama && aspectBtn && playerWrap) {
+      aspectBtn.style.display = 'inline-flex';
+      aspectBtn.addEventListener('click', function () {
+        var vert = playerWrap.classList.toggle('is-vertical-short');
+        aspectBtn.classList.toggle('active', vert);
+        if (aspectLabel) aspectLabel.textContent = vert ? '16:9' : '9:16';
+      });
+    }
 
     function playEpisode(index) {
       if (!episodes.length) return;
@@ -3121,7 +3373,10 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
         ep.poster || postBackdrop,
         baseTitle + ' ' + epTag,
         function () {
-          if (currentEpIdx + 1 < episodes.length) playEpisode(currentEpIdx + 1);
+          if (liveAutoAdvance && currentEpIdx + 1 < episodes.length) {
+            toast('Playing next episode...');
+            playEpisode(currentEpIdx + 1);
+          }
         }
       );
 
@@ -3180,6 +3435,21 @@ h1, h2, h3, h4, h5, h6 { font-family: var(--font-display); margin: 0; }
         });
       }
       playEpisode(0);
+
+      // Keyboard shortcuts (Space, M, F, T, N, P, Left/Right seek)
+      document.addEventListener('keydown', function (e) {
+        if (/input|textarea|select/i.test((e.target && e.target.tagName) || '')) return;
+        var vid = playerStage.querySelector('video');
+        var k = e.key.toLowerCase();
+        if (k === 'n' && currentEpIdx + 1 < episodes.length) { playEpisode(currentEpIdx + 1); }
+        else if (k === 'p' && currentEpIdx > 0) { playEpisode(currentEpIdx - 1); }
+        else if (k === 'f') { var fb2 = document.getElementById('np-fullscreen-btn'); if (fb2) fb2.click(); }
+        else if (k === 't') { var tb = document.getElementById('np-theater-toggle'); if (tb) tb.click(); }
+        else if (k === 'm' && vid) { vid.muted = !vid.muted; toast(vid.muted ? 'Muted' : 'Unmuted'); }
+        else if (e.key === ' ' && vid) { e.preventDefault(); if (vid.paused) vid.play().catch(function () {}); else vid.pause(); }
+        else if (e.key === 'ArrowRight' && vid) { vid.currentTime = Math.min((vid.duration || 0), vid.currentTime + 10); }
+        else if (e.key === 'ArrowLeft' && vid) { vid.currentTime = Math.max(0, vid.currentTime - 10); }
+      });
     } else if (directBox && directBox.getAttribute('data-src')) {
       mountStream(
         playerStage,

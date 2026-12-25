@@ -193,9 +193,45 @@ export const EmbedPlayerView: React.FC = () => {
       isLive: Boolean(liveMatch) || params.get('type') === 'live',
       token: liveMatch?.[1] || mediaMatch?.[1] || params.get('watch') || params.get('id') || '',
       epParam: params.get('ep') || undefined,
+      autoplayExplicit: apParam === '0' || apParam === 'false' ? false : apParam === '1' || apParam === 'true' ? true : undefined,
       autoplay: apParam === '0' || apParam === 'false' ? false : true,
     };
   }, []);
+
+  const [remoteConfig, setRemoteConfig] = useState<{
+    autoplay: boolean;
+    shortsAutoAdvance: boolean;
+    showIntro: boolean;
+    showTitleBar: boolean;
+    showControls: boolean;
+    showEpisodesButton: boolean;
+    showAudioMenu: boolean;
+    showSubtitles: boolean;
+    forceAppOnly: boolean;
+    accentColor: string;
+    watermarkLabel: string;
+    customNoticeText: string;
+  }>({
+    autoplay: true,
+    shortsAutoAdvance: true,
+    showIntro: true,
+    showTitleBar: true,
+    showControls: true,
+    showEpisodesButton: true,
+    showAudioMenu: true,
+    showSubtitles: true,
+    forceAppOnly: false,
+    accentColor: '#F41E83',
+    watermarkLabel: '',
+    customNoticeText: '',
+  });
+  const [noticeDismissed, setNoticeDismissed] = useState(false);
+
+  const effectiveAutoplay =
+    routeInfo.autoplayExplicit !== undefined ? routeInfo.autoplayExplicit : remoteConfig.autoplay;
+  const accentHex = /^#[0-9a-fA-F]{6}$/.test(remoteConfig.accentColor)
+    ? remoteConfig.accentColor
+    : '#F41E83';
 
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -236,8 +272,38 @@ export const EmbedPlayerView: React.FC = () => {
   const [introFading, setIntroFading] = useState(false);
   const [introDone, setIntroDone] = useState(false);
 
-  // Brief Netflix-style NeliPlay Intro sequence (scales cleanly inside any iframe)
+  // Fetch live remote embed settings controlled from Admin Panel (auto-syncs all existing Blogger embeds)
   useEffect(() => {
+    let cancelled = false;
+    const syncRemoteConfig = () => {
+      fetch('/api/embed-config', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!cancelled && data && typeof data === 'object') {
+            setRemoteConfig((prev) => ({ ...prev, ...data }));
+            if (data.showIntro === false) {
+              setIntroDone(true);
+            }
+          }
+        })
+        .catch(() => {});
+    };
+    syncRemoteConfig();
+    const timer = window.setInterval(syncRemoteConfig, 60_000);
+    window.addEventListener('focus', syncRemoteConfig);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      window.removeEventListener('focus', syncRemoteConfig);
+    };
+  }, []);
+
+  // Brief Netflix-style NeliPlay Intro sequence (can be toggled live from Admin Panel)
+  useEffect(() => {
+    if (!remoteConfig.showIntro) {
+      setIntroDone(true);
+      return;
+    }
     const tReveal = window.setTimeout(() => setIntroWordVisible(true), 480);
     const tFade = window.setTimeout(() => setIntroFading(true), 1850);
     const tDone = window.setTimeout(() => setIntroDone(true), 2250);
@@ -246,7 +312,7 @@ export const EmbedPlayerView: React.FC = () => {
       window.clearTimeout(tFade);
       window.clearTimeout(tDone);
     };
-  }, []);
+  }, [remoteConfig.showIntro]);
 
   // Lock document/body cleanly to 100% of any host iframe (prevents iOS/Android overflow & clipping)
   useEffect(() => {
@@ -434,6 +500,7 @@ export const EmbedPlayerView: React.FC = () => {
 
   const isAppOnlyEmbed = useMemo(() => {
     if (isSuperVip || !payload || payload.channel) return false;
+    if (remoteConfig.forceAppOnly) return true;
     const rawItem = payload.item as { id?: string; appOnly?: boolean } | undefined;
     return (
       isAppOnlyItem(hydratedItem) ||
@@ -445,7 +512,7 @@ export const EmbedPlayerView: React.FC = () => {
         appOnly: Boolean(rawItem?.appOnly),
       })
     );
-  }, [hydratedItem, isSuperVip, payload]);
+  }, [hydratedItem, isSuperVip, payload, remoteConfig.forceAppOnly]);
 
   useEffect(() => {
     if (!isAppOnlyEmbed) return;
@@ -494,8 +561,8 @@ export const EmbedPlayerView: React.FC = () => {
   }, [apkDownloadUrl, isAppOnlyEmbed, isMobileDevice]);
 
   useEffect(() => {
-    setHasUserInitiatedPlay(routeInfo.autoplay);
-  }, [activeEpisodeId, routeInfo.autoplay, routeInfo.token]);
+    setHasUserInitiatedPlay(effectiveAutoplay);
+  }, [activeEpisodeId, effectiveAutoplay, routeInfo.token]);
 
   const handleStartFromThumbnail = useCallback(() => {
     setHasUserInitiatedPlay(true);
@@ -687,13 +754,13 @@ export const EmbedPlayerView: React.FC = () => {
         });
       } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
         video.src = srcUrl;
-        if (routeInfo.autoplay || isPlayingRef.current) {
+        if (effectiveAutoplay || isPlayingRef.current) {
           tryAutoPlay();
         }
       }
     } else {
       video.src = srcUrl;
-      if (routeInfo.autoplay || isPlayingRef.current) {
+      if (effectiveAutoplay || isPlayingRef.current) {
         tryAutoPlay();
       }
     }
@@ -706,11 +773,11 @@ export const EmbedPlayerView: React.FC = () => {
     };
   }, [
     activePlaybackUrl,
+    effectiveAutoplay,
     hydratedItem?.id,
     payload?.channel,
     payload?.metadata.contentId,
     resolvedStream,
-    routeInfo.autoplay,
     streamIdentityKey,
     useProxyFallback,
   ]);
@@ -932,10 +999,36 @@ export const EmbedPlayerView: React.FC = () => {
       className="fixed inset-0 h-full w-full max-w-full overflow-hidden bg-black text-white select-none touch-manipulation"
     >
       {/* Keep Netflix-style NeliPlay Intro smoothly fading over the loaded stage */}
-      {!introDone && renderNetflixIntro(true)}
+      {!introDone && remoteConfig.showIntro && renderNetflixIntro(true)}
+
+      {/* Optional live watermark controlled from Admin Panel */}
+      {remoteConfig.watermarkLabel && !isAppOnlyEmbed && (
+        <span
+          className="pointer-events-none absolute top-3 right-3 z-20 rounded bg-black/45 px-2 py-0.5 text-[10px] font-bold tracking-wide text-white/75 backdrop-blur-sm"
+          style={{ borderLeft: `2px solid ${accentHex}` }}
+        >
+          {remoteConfig.watermarkLabel}
+        </span>
+      )}
+
+      {/* Optional live announcement notice controlled from Admin Panel */}
+      {remoteConfig.customNoticeText && !noticeDismissed && !isAppOnlyEmbed && (
+        <div className="absolute top-12 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full bg-black/80 border border-white/15 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-md shadow-xl max-w-[92%]">
+          <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: accentHex }} />
+          <span className="truncate">{remoteConfig.customNoticeText}</span>
+          <button
+            type="button"
+            onClick={() => setNoticeDismissed(true)}
+            aria-label="Dismiss notice"
+            className="text-zinc-400 hover:text-white shrink-0"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {/* Top Title + Episode Header Bar (visible on hover/pause, copyable by highlight) */}
-      {!isAppOnlyEmbed && resolvedStream && resolvedStream.kind !== 'iframe' && (
+      {remoteConfig.showTitleBar && !isAppOnlyEmbed && resolvedStream && resolvedStream.kind !== 'iframe' && (
         <div
           className={`pointer-events-none absolute top-0 inset-x-0 z-20 bg-gradient-to-b from-black/85 via-black/45 to-transparent transition-opacity duration-200 ${
             isTinyFrame ? 'px-2.5 pt-2 pb-5' : 'px-4 pt-3 pb-7'
@@ -948,7 +1041,7 @@ export const EmbedPlayerView: React.FC = () => {
           >
             {meta.title}
             {activeEpisode ? (
-              <span className="ml-1.5 font-semibold text-[#ff79b8]">
+              <span className="ml-1.5 font-semibold" style={{ color: accentHex }}>
                 · S{activeEpisode.season || 1} E{activeEpisode.number}
                 {activeEpisode.titleEn && !/^episode\s+\d+$/i.test(activeEpisode.titleEn.trim())
                   ? ` ${activeEpisode.titleEn}`
@@ -1114,6 +1207,21 @@ export const EmbedPlayerView: React.FC = () => {
           onPause={() => {
             setIsPlaying(false);
           }}
+          onEnded={() => {
+            // Automatic Shorts / Series next-episode playback controlled live via remoteConfig
+            if (remoteConfig.shortsAutoAdvance && episodes.length > 1 && activeEpisode) {
+              const idx = episodes.findIndex((ep) => ep.id === activeEpisode.id);
+              if (idx >= 0 && idx + 1 < episodes.length) {
+                resumeTargetRef.current = null;
+                setCurrentTime(0);
+                setActiveEpisodeId(episodes[idx + 1].id);
+                setHasUserInitiatedPlay(true);
+                setIsPlaying(true);
+                return;
+              }
+            }
+            setIsPlaying(false);
+          }}
           onError={() => {
             if (!useProxyFallback && resolvedStream.rawUrl) {
               if (!payload?.channel && videoRef.current && videoRef.current.currentTime > 0.5) {
@@ -1197,9 +1305,10 @@ export const EmbedPlayerView: React.FC = () => {
             )}
             <span className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.18)_0%,rgba(0,0,0,0.56)_100%)] group-hover:bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.1)_0%,rgba(0,0,0,0.46)_100%)] transition-colors" />
             <span
-              className={`pointer-events-none absolute inset-0 m-auto flex items-center justify-center rounded-full bg-[#F41E83]/95 group-hover:bg-[#F41E83] text-white shadow-[0_14px_36px_rgba(0,0,0,0.7)] ring-4 ring-black/40 transition-transform duration-200 group-hover:scale-105 active:scale-95 ${
+              className={`pointer-events-none absolute inset-0 m-auto flex items-center justify-center rounded-full text-white shadow-[0_14px_36px_rgba(0,0,0,0.7)] ring-4 ring-black/40 transition-transform duration-200 group-hover:scale-105 active:scale-95 ${
                 isTinyFrame ? 'h-12 w-12' : isCompactFrame ? 'h-14 w-14' : 'h-[72px] w-[72px]'
               }`}
+              style={{ backgroundColor: accentHex }}
             >
               <Play
                 className={`fill-white translate-x-0.5 ${
@@ -1303,8 +1412,8 @@ export const EmbedPlayerView: React.FC = () => {
         </button>
       )}
 
-      {/* Bottom Controls (for native video/HLS streams) */}
-      {resolvedStream && resolvedStream.kind !== 'iframe' && (
+      {/* Bottom Controls (for native video/HLS streams, toggled live from Admin Panel) */}
+      {remoteConfig.showControls && resolvedStream && resolvedStream.kind !== 'iframe' && (
         <div
           className={`absolute bottom-0 inset-x-0 z-20 bg-gradient-to-t from-black/95 via-black/70 to-transparent transition-opacity duration-200 ${
             isTinyFrame ? 'px-2 pb-2 pt-5' : isCompactFrame ? 'px-2.5 pb-2.5 pt-7' : 'px-3 sm:px-5 pb-3 pt-10'
@@ -1323,7 +1432,8 @@ export const EmbedPlayerView: React.FC = () => {
                 setCurrentTime(nextSec);
               }}
               aria-label="Seek timeline"
-              className={`w-full cursor-pointer accent-[#F41E83] ${
+              style={{ accentColor: accentHex }}
+              className={`w-full cursor-pointer ${
                 isTinyFrame ? 'mb-1.5 h-1' : 'mb-2.5 h-1.5'
               }`}
             />
@@ -1367,7 +1477,7 @@ export const EmbedPlayerView: React.FC = () => {
             </div>
 
             <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-              {audioOptions.length > 1 && (
+              {remoteConfig.showAudioMenu && audioOptions.length > 1 && (
                 <div className="relative">
                   <button
                     type="button"
@@ -1418,7 +1528,7 @@ export const EmbedPlayerView: React.FC = () => {
                 </div>
               )}
 
-              {!isLive && (
+              {remoteConfig.showSubtitles && !isLive && (
                 <div className="relative">
                   <button
                     type="button"
@@ -1461,7 +1571,7 @@ export const EmbedPlayerView: React.FC = () => {
                 </div>
               )}
 
-              {episodes.length > 1 && (
+              {remoteConfig.showEpisodesButton && episodes.length > 1 && (
                 <button
                   type="button"
                   onClick={() => {

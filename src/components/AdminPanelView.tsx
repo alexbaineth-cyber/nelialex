@@ -38,6 +38,7 @@ import { syncAppAnalyticsSnapshotToFirestore } from '../lib/firebase';
 import { ExternalAnalyticsCard } from './ExternalAnalyticsCard';
 import { SponsorAdsManagerCard } from './SponsorAdsManagerCard';
 import { BloggerXmlExporterCard } from './BloggerXmlExporterCard';
+import { EmbedRemoteControlCard } from './EmbedRemoteControlCard';
 import { getStoredAdminSessionToken, setStoredAdminSessionToken } from '../lib/superVip';
 
 interface CustomMovieDraft {
@@ -1066,9 +1067,16 @@ export const AdminPanelView: React.FC<AdminPanelViewProps> = ({
             </div>
           )}
 
-          {/* Dedicated Blogger XML Exporter Tab */}
+          {/* Dedicated Blogger XML Exporter & Live Remote Embed Player Control Tab */}
           {activeTab === 'blogger' && (
             <div className="space-y-6">
+              {adminToken ? (
+                <EmbedRemoteControlCard adminToken={adminToken} />
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-[#12121A] p-4 text-xs text-zinc-300">
+                  Sign in as admin to control live embedded Blogger players remotely.
+                </div>
+              )}
               <BloggerXmlExporterCard catalog={catalog} />
             </div>
           )}

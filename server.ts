@@ -67,6 +67,11 @@ import {
   updateSponsorAd,
 } from './server/sponsor-ads-store.ts';
 import {
+  loadEmbedConfig,
+  saveEmbedConfig,
+  type EmbedRemoteConfig,
+} from './server/embed-config-store.ts';
+import {
   getCrossLingualChineseTerms,
   matchesGenreFilter,
   normalizeSearchText,
@@ -2711,6 +2716,13 @@ async function startServer() {
     res.json(getPublicSponsorPayload());
   });
 
+  // Live remote embed player config (controls all already-embedded Blogger players in real time)
+  app.get('/api/embed-config', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store, max-age=0');
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.json(loadEmbedConfig());
+  });
+
   // Track real direct sponsor impressions & clicks
   app.post('/api/sponsor-ads/:id/event', (req, res) => {
     const id = String(req.params.id || '').trim();
@@ -4946,6 +4958,22 @@ async function startServer() {
       settings: req.body?.settings,
     });
     res.json({ ok: true, store: updated });
+  });
+
+  // Admin Live Remote Embed Player Control (updates all existing Blogger embeds immediately)
+  app.get('/api/admin/embed-config', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    res.setHeader('Cache-Control', 'no-store');
+    res.json(loadEmbedConfig());
+  });
+
+  app.put('/api/admin/embed-config', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const body = (req.body || {}) as Partial<EmbedRemoteConfig>;
+    const updated = saveEmbedConfig(body);
+    res.json({ ok: true, config: updated });
   });
 
   app.post('/api/admin/hongniu/health-check', async (req, res) => {
