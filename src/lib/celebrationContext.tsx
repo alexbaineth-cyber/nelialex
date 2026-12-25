@@ -488,7 +488,7 @@ export const CelebrationProvider: React.FC<CelebrationProviderProps> = ({
           message: isSw
             ? 'Gundua filamu kali, tamthilia, anime na chaneli za moja kwa moja. Furahia safari yako ya burudani nasi.'
             : 'Discover amazing entertainment and enjoy your journey with us — movies, series, anime and live TV in one place.',
-          tagline: isSw ? 'Nyumbani Kwako kwa Burudani ya Kiswahili' : 'Your Home of Swahili Entertainment',
+          tagline: isSw ? 'Nyumbani Penye Furaha Tele' : 'Home Full Of Enjoyment',
           ctaLabel: isSw ? 'Anza Kutazama' : 'Start Exploring',
           accentColor: '#F41E83',
           secondaryColor: '#0099FF',
@@ -509,7 +509,7 @@ export const CelebrationProvider: React.FC<CelebrationProviderProps> = ({
           message: isSw
             ? 'Tunafurahi kukuona hapa. Orodha yako, historia na mapendeleo yatasawazishwa kwenye vifaa vyako vyote.'
             : "We're excited to have you here. Your entertainment journey starts now, synced across your devices.",
-          tagline: isSw ? 'Nyumbani Kwako kwa Burudani ya Kiswahili' : 'Your Home of Swahili Entertainment',
+          tagline: isSw ? 'Nyumbani Penye Furaha Tele' : 'Home Full Of Enjoyment',
           ctaLabel: isSw ? 'Karibu Sana' : "Let's Watch!",
           accentColor: '#F41E83',
           secondaryColor: '#7C1FFF',
@@ -529,7 +529,7 @@ export const CelebrationProvider: React.FC<CelebrationProviderProps> = ({
           theme: activeCelebration.theme,
           title: formatGreetingText(titleTpl || activeCelebration.name, displayName),
           message: msg || activeCelebration.messageEn,
-          tagline: tagline || 'Your Home of Swahili Entertainment',
+          tagline: tagline || 'Home Full Of Enjoyment',
           ctaLabel: ctaLabel || 'Thank You!',
           accentColor: activeCelebration.accentColor || '#F41E83',
           secondaryColor: activeCelebration.secondaryColor || '#F59E0B',
@@ -552,7 +552,7 @@ export const CelebrationProvider: React.FC<CelebrationProviderProps> = ({
           theme: 'appreciation',
           title: formatGreetingText(isSw ? appMsg.titleSw : appMsg.titleEn, displayName),
           message: isSw ? appMsg.messageSw : appMsg.messageEn,
-          tagline: isSw ? 'Nyumbani Kwako kwa Burudani ya Kiswahili' : 'Your Home of Swahili Entertainment',
+          tagline: isSw ? 'Nyumbani Penye Furaha Tele' : 'Home Full Of Enjoyment',
           ctaLabel: (isSw ? appMsg.ctaSw : appMsg.ctaEn) || 'Thank You!',
           accentColor: '#A855F7',
           secondaryColor: '#F41E83',

@@ -8,7 +8,7 @@ import {
   type CelebrationThemeKey,
   type CelebrationsStoreConfig,
   type HolidayRuleType,
-} from '../src/lib/celebrations';
+} from '../src/lib/celebrations.ts';
 
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const STORE_PATH = path.join(DATA_DIR, 'celebrations-config.json');
@@ -105,8 +105,8 @@ function cleanHolidayDef(raw: unknown): CelebrationDefinition | null {
     greetingSw: cleanText(obj.greetingSw, 120, `Heri ya ${name}, {name}!`),
     messageEn: cleanText(obj.messageEn, 240, 'Celebrating special moments together on NeliPlay.'),
     messageSw: cleanText(obj.messageSw, 240, 'Tukisherehekea pamoja kwenye NeliPlay.'),
-    taglineEn: cleanText(obj.taglineEn, 90, 'Your Home of Swahili Entertainment'),
-    taglineSw: cleanText(obj.taglineSw, 90, 'Nyumbani Kwako kwa Burudani ya Kiswahili'),
+    taglineEn: cleanText(obj.taglineEn, 90, 'Home Full Of Enjoyment'),
+    taglineSw: cleanText(obj.taglineSw, 90, 'Nyumbani Penye Furaha Tele'),
     ctaEn: cleanText(obj.ctaEn, 40, 'Thank You!'),
     ctaSw: cleanText(obj.ctaSw, 40, 'Asante!'),
     accentColor: cleanHex(obj.accentColor, '#F41E83'),
