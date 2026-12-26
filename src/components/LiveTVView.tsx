@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
+import * as dashjs from 'dashjs';
 import {
   ArrowLeft,
   Maximize,
@@ -82,6 +83,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
   const playerBoxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const dashRef = useRef<dashjs.MediaPlayerClass | null>(null);
   const hlsRecoverAttemptsRef = useRef(0);
 
   const showNotice = (msg: string) => {
@@ -157,10 +159,70 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
       hlsRef.current.destroy();
       hlsRef.current = null;
     }
+    if (dashRef.current) {
+      try {
+        dashRef.current.reset();
+      } catch {
+        // Ignore reset error
+      }
+      dashRef.current = null;
+    }
+
+    const rawUrl = activeWatchChannel.streamUrl.trim();
+    const lowerPath = (() => {
+      try {
+        return new URL(rawUrl).pathname.toLowerCase();
+      } catch {
+        return rawUrl.toLowerCase();
+      }
+    })();
+    const effectiveType =
+      activeWatchChannel.streamType && activeWatchChannel.streamType !== 'auto'
+        ? activeWatchChannel.streamType
+        : lowerPath.includes('.mpd')
+        ? 'dash'
+        : lowerPath.includes('.mp4') || lowerPath.includes('.webm')
+        ? 'mp4'
+        : 'hls';
+
+    if (effectiveType === 'dash') {
+      try {
+        const player = dashjs.MediaPlayer().create();
+        dashRef.current = player;
+        player.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
+          setBufferPercent(95);
+          setIsBuffering(false);
+        });
+        player.on(dashjs.MediaPlayer.events.ERROR, () => {
+          setIsBuffering(false);
+          setStreamFailed(true);
+        });
+        player.initialize(video, rawUrl, true);
+      } catch {
+        setIsBuffering(false);
+        setStreamFailed(true);
+      }
+      return () => {
+        if (dashRef.current) {
+          try {
+            dashRef.current.reset();
+          } catch {
+            // Ignore reset error
+          }
+          dashRef.current = null;
+        }
+      };
+    }
+
+    if (effectiveType === 'mp4') {
+      video.src = rawUrl;
+      video.play().catch(() => {});
+      return undefined;
+    }
 
     const src = useProxyFallback
-      ? `/api/stream-proxy?url=${encodeURIComponent(activeWatchChannel.streamUrl)}`
-      : activeWatchChannel.streamUrl;
+      ? `/api/stream-proxy?url=${encodeURIComponent(rawUrl)}`
+      : rawUrl;
 
     if (Hls.isSupported()) {
       const hls = new Hls(getAdaptiveHlsConfig(true));

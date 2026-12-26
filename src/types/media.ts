@@ -254,6 +254,7 @@ export interface LiveChannel {
   viewers: string;
   previewImage: string;
   streamUrl: string;
+  streamType?: 'auto' | 'hls' | 'dash' | 'mp4';
   shortCode: string;
   streamTag: 'news' | 'music' | 'cinema' | 'kids' | 'general';
 }

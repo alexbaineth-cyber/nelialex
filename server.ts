@@ -76,6 +76,16 @@ import {
   saveCelebrationsConfig,
 } from './server/celebrations-store.ts';
 import {
+  buildChannelsM3uPlaylist,
+  createManagedChannel,
+  deleteManagedChannel,
+  getManagedChannelByIdOrCode,
+  getPublicManagedChannels,
+  loadManagedChannels,
+  loadManagedChannelsStore,
+  updateManagedChannel,
+} from './server/live-channels-store.ts';
+import {
   getCrossLingualChineseTerms,
   matchesGenreFilter,
   normalizeSearchText,
@@ -1919,6 +1929,9 @@ async function startServer() {
       for (const ch of liveChannels) {
         addStreamUrlHost(knownHosts, ch.streamUrl);
       }
+      for (const mch of getPublicManagedChannels()) {
+        addStreamUrlHost(knownHosts, mch.streamUrl);
+      }
       knownStreamHostsCache = { expiresAt: Date.now() + 30_000, hosts: knownHosts };
     }
     return knownStreamHostsCache.hosts.has(lower);
@@ -2734,6 +2747,44 @@ async function startServer() {
   app.get('/api/celebrations', (_req, res) => {
     res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
     res.json(loadCelebrationsConfig());
+  });
+
+  // Public lightweight Live Channels API (for Web, Android APK, TV & Desktop — authorized streams only)
+  app.get('/api/channels', (req, res) => {
+    const category = String(req.query.category || '').trim();
+    const q = String(req.query.q || '').trim();
+    const store = loadManagedChannelsStore();
+    const channels = getPublicManagedChannels({ category, q });
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
+    res.json({
+      ok: true,
+      count: channels.length,
+      updatedAt: store.updatedAt,
+      channels,
+    });
+  });
+
+  app.get('/api/channels.m3u', (_req, res) => {
+    const channels = getPublicManagedChannels();
+    const m3u = buildChannelsM3uPlaylist(channels);
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
+    res.setHeader('Content-Type', 'application/x-mpegurl; charset=utf-8');
+    res.setHeader('Content-Disposition', 'inline; filename="neliplay-channels.m3u"');
+    res.send(m3u);
+  });
+
+  app.get('/api/channels/:idOrCode', (req, res) => {
+    const token = String(req.params.idOrCode || '').trim();
+    const channel = getManagedChannelByIdOrCode(token);
+    if (!channel) {
+      res.status(404).json({ ok: false, error: 'Channel not found' });
+      return;
+    }
+    res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Cache-Control', 'public, max-age=30, s-maxage=120, stale-while-revalidate=300');
+    res.json({ ok: true, channel });
   });
 
   // Track real direct sponsor impressions & clicks
@@ -5034,6 +5085,59 @@ async function startServer() {
     } catch {
       res.status(400).json({ error: 'Invalid celebration configuration payload.' });
     }
+  });
+
+  // Admin Managed Live Channels Server CRUD (authorized HLS/DASH/MP4 streams, zero third-party DRM keys)
+  app.get('/api/admin/channels', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    res.setHeader('Cache-Control', 'no-store');
+    const store = loadManagedChannelsStore();
+    res.json({
+      ok: true,
+      count: store.channels.length,
+      updatedAt: store.updatedAt,
+      channels: store.channels,
+    });
+  });
+
+  app.post('/api/admin/channels', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const result = createManagedChannel(req.body || {});
+    if (!result.ok) {
+      res.status(400).json({ ok: false, error: result.error });
+      return;
+    }
+    knownStreamHostsCache = null;
+    const all = loadManagedChannels();
+    res.status(201).json({ ok: true, channel: result.channel, count: all.length });
+  });
+
+  app.put('/api/admin/channels/:id', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const id = String(req.params.id || '').trim();
+    const result = updateManagedChannel(id, req.body || {});
+    if (!result.ok) {
+      res.status(result.notFound ? 404 : 400).json({ ok: false, error: result.error });
+      return;
+    }
+    knownStreamHostsCache = null;
+    res.json({ ok: true, channel: result.channel });
+  });
+
+  app.delete('/api/admin/channels/:id', async (req, res) => {
+    const authCtx = await requireAdmin(req, res);
+    if (!authCtx) return;
+    const id = String(req.params.id || '').trim();
+    const deleted = deleteManagedChannel(id);
+    if (!deleted) {
+      res.status(404).json({ ok: false, error: 'Channel not found.' });
+      return;
+    }
+    knownStreamHostsCache = null;
+    res.json({ ok: true, id });
   });
 
   app.post('/api/admin/hongniu/health-check', async (req, res) => {

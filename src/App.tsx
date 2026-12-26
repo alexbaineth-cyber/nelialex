@@ -604,6 +604,12 @@ export default function App() {
   const [activeWatchChannel, setActiveWatchChannel] = useState<LiveChannel | null>(
     initialRoute.liveChannel
   );
+  const [managedLiveChannels, setManagedLiveChannels] = useState<LiveChannel[]>([]);
+  const allLiveChannels = useMemo(() => {
+    if (managedLiveChannels.length === 0) return LIVE_CHANNELS;
+    const seen = new Set(managedLiveChannels.map((c) => c.id));
+    return [...managedLiveChannels, ...LIVE_CHANNELS.filter((c) => !seen.has(c.id))];
+  }, [managedLiveChannels]);
   const [user, setUser] = useState<User | null>(null);
   const [authResolved, setAuthResolved] = useState(false);
   const [language, setLanguage] = useState<LanguageCode>(() => {
@@ -1028,6 +1034,76 @@ export default function App() {
       typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/';
     trackPageView(currentPath, typeof document !== 'undefined' ? document.title : 'NeliPlay');
   }, [activePage, activeWatchChannel, catalogFilters, detailsItem]);
+
+  // Fetch active managed live channels from /api/channels (non-demo channels appear in Live TV)
+  useEffect(() => {
+    let active = true;
+    const loadManaged = async () => {
+      try {
+        const res = await fetch('/api/channels');
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          channels?: Array<{
+            id: string;
+            code: string;
+            name: string;
+            category: string;
+            country: string;
+            description: string;
+            currentShow: string;
+            nextShow: string;
+            logoUrl: string;
+            streamUrl: string;
+            streamType?: 'auto' | 'hls' | 'dash' | 'mp4';
+            isDemo?: boolean;
+          }>;
+        };
+        if (!active || !Array.isArray(data.channels)) return;
+        const mapped: LiveChannel[] = data.channels
+          .filter((ch) => !ch.isDemo)
+          .map((ch) => {
+            const tag: LiveChannel['streamTag'] =
+              ch.category === 'news' ||
+              ch.category === 'music' ||
+              ch.category === 'cinema' ||
+              ch.category === 'kids'
+                ? ch.category
+                : 'general';
+            const categoryLabel =
+              ch.category.charAt(0).toUpperCase() + ch.category.slice(1);
+            return {
+              id: `managed-${ch.id}`,
+              contentId: ch.code,
+              watchId: ch.code.toLowerCase(),
+              shareId: ch.code.toLowerCase(),
+              name: ch.name,
+              country: ch.country,
+              categorySw: categoryLabel,
+              categoryEn: categoryLabel,
+              currentShowSw: ch.currentShow || 'Live Broadcast',
+              currentShowEn: ch.currentShow || 'Live Broadcast',
+              nextShowSw: ch.nextShow || ch.name,
+              nextShowEn: ch.nextShow || ch.name,
+              descriptionSw: ch.description || `${ch.name} live stream`,
+              descriptionEn: ch.description || `${ch.name} live stream`,
+              viewers: 'LIVE',
+              previewImage: ch.logoUrl || '/assets/neliplay-logo.png',
+              streamUrl: ch.streamUrl,
+              streamType: ch.streamType || 'auto',
+              shortCode: ch.code,
+              streamTag: tag,
+            };
+          });
+        setManagedLiveChannels(mapped);
+      } catch {
+        // Keep existing LIVE_CHANNELS if network is unavailable
+      }
+    };
+    void loadManaged();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Support browser back/forward navigation
   useEffect(() => {
@@ -1648,8 +1724,8 @@ export default function App() {
   const handleSelectChannel = useCallback((channelOrId: LiveChannel | string) => {
     const target =
       typeof channelOrId === 'string'
-        ? LIVE_CHANNELS.find((c) => c.id === channelOrId || c.watchId === channelOrId) ||
-          LIVE_CHANNELS[0]
+        ? allLiveChannels.find((c) => c.id === channelOrId || c.watchId === channelOrId) ||
+          allLiveChannels[0]
         : channelOrId;
     setDetailsItem(null);
     setActiveWatchChannel(target);
@@ -1657,7 +1733,7 @@ export default function App() {
     pushPath(`/live/${target.watchId}`);
     trackLiveChannelWatch(target);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [allLiveChannels]);
 
   const handleBackToLiveGrid = useCallback(() => {
     setActiveWatchChannel(null);
@@ -1830,7 +1906,7 @@ export default function App() {
                 {activePage === 'home' && (
                   <HomeView
                     catalog={enrichedCatalog}
-                    liveChannels={LIVE_CHANNELS}
+                    liveChannels={allLiveChannels}
                     language={language}
                     savedIds={savedIds}
                     watchProgress={watchProgress}
@@ -1936,7 +2012,7 @@ export default function App() {
                 {activePage === 'search' && (
                   <SearchView
                     catalog={catalog}
-                    liveChannels={LIVE_CHANNELS}
+                    liveChannels={allLiveChannels}
                     castList={castList}
                     language={language}
                     savedIds={savedIds}
@@ -1950,7 +2026,7 @@ export default function App() {
 
                 {activePage === 'live' && (
                   <LiveTVView
-                    channels={LIVE_CHANNELS}
+                    channels={allLiveChannels}
                     activeWatchChannel={activeWatchChannel}
                     language={language}
                     onSelectChannel={handleSelectChannel}
