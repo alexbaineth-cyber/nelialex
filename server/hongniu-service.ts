@@ -1284,13 +1284,13 @@ export function initializeHongniuStartup(tmdbFetch: ((path: string) => Promise<u
     }, 1200);
   }
 
-  // Fast paced background translation worker (60 items every 6s, Short Dramas prioritized first)
+  // Polite background translation worker (20 items every 60s, Short Dramas prioritized first)
   setInterval(() => {
-    void runBackgroundTranslationPass({ limit: 60, tmdbFetch });
-  }, 6 * 1000);
+    void runBackgroundTranslationPass({ limit: 20, tmdbFetch });
+  }, 60 * 1000);
 
-  // Continuous 1-second guarded Hongniu live ingestion & 0CCCCS/t=21 category sync without tiny caps
+  // Guarded Hongniu live ingestion & 0CCCCS/t=21 category sync every 30s to avoid CPU/disk thrashing
   setInterval(() => {
     void runContinuousHongniuTick(tmdbFetch);
-  }, 1000);
+  }, 30 * 1000);
 }

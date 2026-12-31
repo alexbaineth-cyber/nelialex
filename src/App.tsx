@@ -12,11 +12,8 @@ import {
   resolveAudioOptionsForItem,
 } from './data/catalog';
 import { INTERNATIONAL_LANGUAGES, UI_COPY } from './data/translations';
-import { isTanzaniaCountry } from './data/tanzaniaAds';
 import { RegionProvider } from './lib/regionContext';
 import { isAppOnlyItem } from './lib/appOnly';
-import { AdsterraSocialBarLoader } from './components/AdsterraAds';
-import { AdBlockGate } from './components/AdBlockGate';
 import {
   getStoredAdminSessionToken,
   getSuperVipAuthToken,
@@ -1785,10 +1782,7 @@ export default function App() {
 
   const castList = Object.values(CAST_DIRECTORY);
   const navCopy = UI_COPY[language].nav;
-  const showTanzaniaAds = useMemo(
-    () => !isSuperVip && isTanzaniaCountry(detectedRegion.countryCode, detectedRegion.countryName),
-    [detectedRegion.countryCode, detectedRegion.countryName, isSuperVip]
-  );
+  const showTanzaniaAds = false;
 
   const regionContextValue = useMemo(
     () => ({ ...detectedRegion, regionResolved, isSuperVip }),
@@ -1809,8 +1803,6 @@ export default function App() {
   if (isMobileViewport && !allowMobileWeb && !isInstalledApp) {
     return (
       <RegionProvider value={regionContextValue}>
-        <AdBlockGate language={language} authResolved={authResolved} />
-        <AdsterraSocialBarLoader />
         <MobileAppLanding
           catalog={enrichedCatalog}
           language={language}
@@ -1819,7 +1811,7 @@ export default function App() {
           resolvingDeepLink={resolvingDeepLink}
           onChangeLanguage={handleSelectLanguage}
           onVisitWebsite={() => setAllowMobileWeb(true)}
-          showTanzaniaAds={showTanzaniaAds}
+          showTanzaniaAds={false}
         />
       </RegionProvider>
     );
@@ -1838,10 +1830,6 @@ export default function App() {
       isPlaybackActive={Boolean(playerState && !isPlayerMinimized)}
       suppressPopups={showSplash || activePage === 'admin' || Boolean(pendingAudioChoice) || Boolean(showAppDownload) || Boolean(shareModalState)}
     >
-    <AdBlockGate language={language} authResolved={authResolved} />
-    <AdsterraSocialBarLoader
-      disabled={Boolean(playerState)}
-    />
     <CelebrationAtmosphere />
     <div className="relative z-10 min-h-screen bg-transparent text-zinc-100 flex flex-col select-none">
       <Header

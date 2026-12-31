@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import * as dashjs from 'dashjs';
 import {
   ArrowLeft,
   Maximize,
@@ -83,7 +82,7 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
   const playerBoxRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
-  const dashRef = useRef<dashjs.MediaPlayerClass | null>(null);
+  const dashRef = useRef<{ reset: () => void } | null>(null);
   const hlsRecoverAttemptsRef = useRef(0);
 
   const showNotice = (msg: string) => {
@@ -186,23 +185,31 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
         : 'hls';
 
     if (effectiveType === 'dash') {
-      try {
-        const player = dashjs.MediaPlayer().create();
-        dashRef.current = player;
-        player.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
-          setBufferPercent(95);
-          setIsBuffering(false);
-        });
-        player.on(dashjs.MediaPlayer.events.ERROR, () => {
-          setIsBuffering(false);
-          setStreamFailed(true);
-        });
-        player.initialize(video, rawUrl, true);
-      } catch {
-        setIsBuffering(false);
-        setStreamFailed(true);
-      }
+      let cancelled = false;
+      void (async () => {
+        try {
+          const dashjs = await import('dashjs');
+          if (cancelled) return;
+          const player = dashjs.MediaPlayer().create();
+          dashRef.current = player;
+          player.on(dashjs.MediaPlayer.events.STREAM_INITIALIZED, () => {
+            setBufferPercent(95);
+            setIsBuffering(false);
+          });
+          player.on(dashjs.MediaPlayer.events.ERROR, () => {
+            setIsBuffering(false);
+            setStreamFailed(true);
+          });
+          player.initialize(video, rawUrl, true);
+        } catch {
+          if (!cancelled) {
+            setIsBuffering(false);
+            setStreamFailed(true);
+          }
+        }
+      })();
       return () => {
+        cancelled = true;
         if (dashRef.current) {
           try {
             dashRef.current.reset();

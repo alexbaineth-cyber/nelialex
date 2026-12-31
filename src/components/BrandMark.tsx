@@ -3,9 +3,20 @@ import { CastMember, MediaItem } from '../types/media';
 import { CelebrationThemeKey, sanitizeExternalAssetUrl } from '../lib/celebrations';
 import { useCelebration } from '../lib/celebrationContext';
 
-export const NELIPLAY_LOGO_ICON = '/assets/aistudio/channels4_profile_b4acac4b.jpg';
-export const NELIPLAY_LOGO_BANNER = '/assets/aistudio/238be2bf-f63f-41b4-a382-befa1d4309ba_1850ae2d.jpg';
-export const NELIPLAY_LOGO_WORD = '/assets/aistudio/bda27b22-712b-4373-8edd-ecf3617d9ffe_21fbe0a3.png';
+export const NELIPLAY_LOGO_ICON = '/assets/brand/logo-main.webp';
+export const NELIPLAY_LOGO_BANNER = '/assets/brand/logo-og.jpg';
+export const NELIPLAY_LOGO_WORD = '/assets/brand/logo-main.webp';
+
+export const FESTIVE_LOGO_MAP: Partial<Record<CelebrationThemeKey, string>> = {
+  christmas: '/assets/brand/festive-christmas.webp',
+  new_year: '/assets/brand/festive-new-year.webp',
+  tz_independence: '/assets/brand/festive-tz-independence.webp',
+  eid_fitr: '/assets/brand/festive-eid.webp',
+  eid_adha: '/assets/brand/festive-eid.webp',
+  easter: '/assets/brand/festive-easter.webp',
+  valentines: '/assets/brand/festive-valentines.webp',
+  diwali: '/assets/brand/festive-diwali.webp',
+};
 
 const THEME_RING_STYLES: Record<CelebrationThemeKey, string> = {
   christmas: 'ring-2 ring-sky-200/80 shadow-[0_0_16px_rgba(225,29,72,0.55)]',
@@ -177,28 +188,40 @@ export const NeliLogoMark: React.FC<{
   }, [candidateCustom]);
 
   const useCustom = Boolean(candidateCustom && !customImgError);
+  const festiveArtSrc = effectiveTheme && !useCustom ? FESTIVE_LOGO_MAP[effectiveTheme] : undefined;
+  const useFestiveArt = Boolean(festiveArtSrc);
+  const resolvedSrc = useCustom ? candidateCustom : festiveArtSrc || NELIPLAY_LOGO_ICON;
   const ringClass = effectiveTheme
     ? THEME_RING_STYLES[effectiveTheme]
-    : 'ring-1 ring-white/15';
+    : useCustom
+    ? 'ring-1 ring-white/15'
+    : '';
 
   return (
     <div
       style={{ width: size, height: size }}
       className={`relative rounded-lg shrink-0 ${className}`}
     >
-      <div className={`relative h-full w-full overflow-hidden rounded-[inherit] bg-white ${ringClass}`}>
+      <div
+        className={`relative h-full w-full overflow-hidden rounded-[inherit] ${
+          useFestiveArt ? 'bg-[#0A0A0F]' : 'bg-transparent'
+        } ${ringClass}`}
+      >
         <img
-          src={useCustom ? candidateCustom : NELIPLAY_LOGO_ICON}
+          src={resolvedSrc}
           alt="NeliPlay"
+          width={size}
+          height={size}
+          decoding="async"
           draggable={false}
           referrerPolicy="no-referrer"
           onError={() => {
             if (useCustom) setCustomImgError(true);
           }}
-          className={`h-full w-full object-cover ${useCustom ? '' : 'scale-110'}`}
+          className={`h-full w-full ${useFestiveArt || useCustom ? 'object-cover' : 'object-contain'}`}
         />
       </div>
-      {effectiveTheme && !useCustom && <SeasonalLogoOverlay theme={effectiveTheme} />}
+      {effectiveTheme && !useCustom && !useFestiveArt && <SeasonalLogoOverlay theme={effectiveTheme} />}
     </div>
   );
 };

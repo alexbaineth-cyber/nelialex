@@ -283,7 +283,7 @@ export const CelebrationPopup: React.FC = () => {
           {/* Official NeliPlay Logo with Seasonal Framing */}
           <div className="flex flex-col items-center">
             <NeliLogoMark
-              size={64}
+              size={activePopup.theme === 'welcome' ? 76 : 88}
               theme={activePopup.theme === 'welcome' ? null : activePopup.theme}
               customLogoUrl={activePopup.celebration?.customLogoUrl}
               disableSeasonal={activePopup.theme === 'welcome'}

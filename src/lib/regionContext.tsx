@@ -51,8 +51,8 @@ export const RegionProvider: React.FC<{
   );
   const regionResolved = Boolean(value.regionResolved);
   const isSuperVip = Boolean(value.isSuperVip);
-  // Super VIP (alexbaineth@gmail.com / admin) never sees any ads anywhere
-  const showAdsterraAds = !isSuperVip;
+  // Direct & third-party ads disabled for a fast, lightweight experience
+  const showAdsterraAds = false;
 
   return (
     <RegionContext.Provider

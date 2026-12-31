@@ -961,7 +961,7 @@ function injectPageSeoIntoHtml(html: string, req: express.Request): string {
 
   let title = '';
   let desc = '';
-  let imgUrl = `${origin}/assets/aistudio/238be2bf-f63f-41b4-a382-befa1d4309ba_1850ae2d.jpg`;
+  let imgUrl = `${origin}/assets/brand/logo-og.jpg`;
   let canonicalUrl = `${origin}${reqPath === '/' ? '/' : reqPath}`;
   let appDeepLinkUrl = '';
   let jsonLdPayload: Record<string, unknown> | null = null;
@@ -1475,6 +1475,41 @@ function formatTmdbSummary(raw: TmdbRawItem, forcedKind?: 'movie' | 'series') {
 async function startServer() {
   const app = express();
   app.use(express.json());
+
+  // Lightweight gzip compression for JSON API payloads >= 1 KB (cuts mobile bandwidth ~75-90%)
+  app.use((req, res, next) => {
+    const accept = String(req.headers['accept-encoding'] || '');
+    if (
+      !accept.includes('gzip') ||
+      req.path === '/api/catalog' ||
+      req.path.startsWith('/api/stream-proxy') ||
+      (req.path === '/api/search' && String(req.query.stream || '') === '1')
+    ) {
+      next();
+      return;
+    }
+    const origJson = res.json.bind(res);
+    res.json = ((body: unknown) => {
+      if (res.headersSent || res.getHeader('Content-Encoding')) {
+        return origJson(body);
+      }
+      try {
+        const str = JSON.stringify(body);
+        if (str.length < 1024) {
+          return origJson(body);
+        }
+        const raw = Buffer.from(str, 'utf8');
+        const gz = zlib.gzipSync(raw, { level: 4 });
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Content-Encoding', 'gzip');
+        res.setHeader('Vary', 'Accept-Encoding');
+        return res.send(gz);
+      } catch {
+        return origJson(body);
+      }
+    }) as typeof res.json;
+    next();
+  });
 
   // Allow third-party websites and platforms to embed /embed/* & consume /api/oembed
   app.use((req, res, next) => {
@@ -3328,11 +3363,24 @@ async function startServer() {
   function toCatalogSummaryRecord(item: CatalogMediaRecord): CatalogMediaRecord {
     const safeItem = sanitizeAppOnlyForWeb(item);
     const epTotal = safeItem.episodes?.length || safeItem.totalEpisodes;
-    if (!safeItem.episodes || safeItem.episodes.length <= 1) return safeItem;
+    // Strip heavy nested episode/version/alt arrays from list cards; MovieDetailsView hydrates full record via /api/catalog/item/:token
+    const {
+      playbackVersions: _pv,
+      audioTracks: _at,
+      alternativeTitles: _altT,
+      alternativeIds: _altIds,
+      ...light
+    } = safeItem as CatalogMediaRecord & {
+      alternativeTitles?: unknown;
+      alternativeIds?: unknown;
+    };
     return {
-      ...safeItem,
+      ...light,
       totalEpisodes: epTotal,
-      episodes: safeItem.episodes.slice(0, 1),
+      episodes:
+        safeItem.episodes && safeItem.episodes.length > 0
+          ? safeItem.episodes.slice(0, 1)
+          : safeItem.episodes,
     };
   }
 
@@ -3452,9 +3500,11 @@ async function startServer() {
     if (!catalogResponseCache || catalogResponseCache.key !== cacheKey) {
       const counts = computeCatalogCounts(data.media);
 
-      const protectedAndCustom = data.media.filter((m) => m.sourceProvider !== 'hongniu');
-      const hongniuItems = data.media
-        .filter((m) => m.sourceProvider === 'hongniu')
+      const isBulkProvider = (m: CatalogMediaRecord) =>
+        m.sourceProvider === 'hongniu' || m.sourceProvider === 'worker-catalog';
+      const protectedAndCustom = data.media.filter((m) => !isBulkProvider(m));
+      const bulkItems = data.media
+        .filter(isBulkProvider)
         .slice()
         .sort((a, b) => {
           const ta = a.translationStatus === 'translated' ? 1 : 0;
@@ -3468,10 +3518,17 @@ async function startServer() {
         });
 
       const pickTop = (type: ServerContentType, cap: number) =>
-        hongniuItems.filter((m) => m.contentType === type).slice(0, cap);
+        bulkItems.filter((m) => m.contentType === type).slice(0, cap);
 
-      const newestArrivals = data.media
-        .filter((m) => m.sourceProvider === 'hongniu')
+      const adultPreview = bulkItems
+        .filter(
+          (m) =>
+            m.ageRating === '18+' ||
+            (m.genres || []).some((g) => /^(adult theme|mature drama)/i.test(g))
+        )
+        .slice(0, 24);
+
+      const newestArrivals = bulkItems
         .slice()
         .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
         .slice(0, 40);
@@ -3483,6 +3540,7 @@ async function startServer() {
         ...pickTop('anime', 40),
         ...pickTop('series', 48),
         ...pickTop('movie', 64),
+        ...adultPreview,
       ];
 
       const seen = new Set<string>();
