@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import zlib from 'zlib';
 import type {
   AdminItemOverride,
   HongniuDomainConfig,
@@ -189,13 +190,21 @@ export function createDefaultSyncState(): HongniuSyncState {
 let cachedHongniuStore: Record<string, ServerMediaRecord> | null = null;
 let hongniuFlushTimer: ReturnType<typeof setTimeout> | null = null;
 
+const HONGNIU_GZ_FILE = 'hongniu-catalogue.json.gz';
+const HONGNIU_LEGACY_FILE = 'hongniu-catalogue.json';
+
 function flushHongniuStoreNow(): void {
   if (!cachedHongniuStore) return;
   try {
-    const file = safeDataPath('hongniu-catalogue.json');
+    const file = safeDataPath(HONGNIU_GZ_FILE);
     const tmpFile = `${file}.tmp`;
-    fs.writeFileSync(tmpFile, JSON.stringify(cachedHongniuStore), 'utf-8');
+    const compressed = zlib.gzipSync(Buffer.from(JSON.stringify(cachedHongniuStore), 'utf-8'), { level: 6 });
+    fs.writeFileSync(tmpFile, compressed);
     fs.renameSync(tmpFile, file);
+    const legacy = safeDataPath(HONGNIU_LEGACY_FILE);
+    if (fs.existsSync(legacy)) {
+      fs.unlinkSync(legacy);
+    }
   } catch {
     // Non-fatal disk write error
   }
@@ -203,10 +212,25 @@ function flushHongniuStoreNow(): void {
 
 export function loadHongniuCatalogueStore(): Record<string, ServerMediaRecord> {
   if (cachedHongniuStore) return cachedHongniuStore;
-  const raw = readJsonSafe<Record<string, ServerMediaRecord> | ServerMediaRecord[]>(
-    'hongniu-catalogue.json',
-    {}
-  );
+  let raw: Record<string, ServerMediaRecord> | ServerMediaRecord[] = {};
+  try {
+    const gzFile = safeDataPath(HONGNIU_GZ_FILE);
+    if (fs.existsSync(gzFile)) {
+      const buf = fs.readFileSync(gzFile);
+      const jsonText = zlib.gunzipSync(buf).toString('utf-8');
+      if (jsonText.trim()) raw = JSON.parse(jsonText);
+    } else {
+      raw = readJsonSafe<Record<string, ServerMediaRecord> | ServerMediaRecord[]>(
+        HONGNIU_LEGACY_FILE,
+        {}
+      );
+    }
+  } catch {
+    raw = readJsonSafe<Record<string, ServerMediaRecord> | ServerMediaRecord[]>(
+      HONGNIU_LEGACY_FILE,
+      {}
+    );
+  }
   if (Array.isArray(raw)) {
     const map: Record<string, ServerMediaRecord> = {};
     for (const item of raw) {

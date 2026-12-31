@@ -186,9 +186,44 @@ export const LiveTVView: React.FC<LiveTVViewProps> = ({
 
     if (effectiveType === 'dash') {
       let cancelled = false;
+      type DashGlobal = {
+        MediaPlayer: {
+          (): {
+            create: () => {
+              on: (event: string, cb: () => void) => void;
+              initialize: (el: HTMLVideoElement, url: string, autoPlay: boolean) => void;
+              reset: () => void;
+            };
+          };
+          events: { STREAM_INITIALIZED: string; ERROR: string };
+        };
+      };
+      const loadDashJs = (): Promise<DashGlobal> =>
+        new Promise((resolve, reject) => {
+          const w = window as unknown as { dashjs?: DashGlobal };
+          if (w.dashjs) {
+            resolve(w.dashjs);
+            return;
+          }
+          const existing = document.querySelector<HTMLScriptElement>('script[data-neliplay-dashjs="1"]');
+          if (existing) {
+            existing.addEventListener('load', () => (w.dashjs ? resolve(w.dashjs) : reject(new Error('dashjs missing'))));
+            existing.addEventListener('error', () => reject(new Error('dashjs load failed')));
+            return;
+          }
+          const script = document.createElement('script');
+          script.src = 'https://cdn.jsdelivr.net/npm/dashjs@5.3.0/dist/dash.all.min.js';
+          script.async = true;
+          script.crossOrigin = 'anonymous';
+          script.setAttribute('data-neliplay-dashjs', '1');
+          script.onload = () => (w.dashjs ? resolve(w.dashjs) : reject(new Error('dashjs missing')));
+          script.onerror = () => reject(new Error('dashjs load failed'));
+          document.head.appendChild(script);
+        });
+
       void (async () => {
         try {
-          const dashjs = await import('dashjs');
+          const dashjs = await loadDashJs();
           if (cancelled) return;
           const player = dashjs.MediaPlayer().create();
           dashRef.current = player;
